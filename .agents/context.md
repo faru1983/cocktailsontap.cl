@@ -41,6 +41,14 @@
 
 ## Ultimos Cambios
 
+### 29-11-2026 — Resguardo 48h en Recordatorios Draft y Tolerancia + Compactación en Servidor MCP
+
+- **Recordatorios automáticos ([`lib/services/reminderService.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/reminderService.ts)):**
+  - Agregada constante `MIN_DRAFT_AGE_HOURS_FOR_REMINDER = 48` y filtro `.lte('created_at', maxCreatedAtIso)` en `resolveDraftCandidates` para que el cron diario no envíe recordatorios a cotizaciones borrador recién creadas (menos de 48 horas desde su creación).
+- **Servidor MCP ([`lib/mcp/cocktailsMcpServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/cocktailsMcpServer.ts)):**
+  - Agregada normalización tolerante (`McpSizeSchema`, `resolveMcpItemsAgainstCatalog`, `extractQuoteToken`) en `calculate_event_proposal`, `create_event_quote_or_reservation`, `update_event_quote` y `create_keg_direct_sale`: acepta nombres exactos de cócteles o UUID en `productId`, tamaños flexibles (`5`, `"5"`, `"5L"`, `"5l"`), y token directo o URL completa `/cotizar/<token>` en `update_event_quote`.
+  - Compactado `get_catalog_and_delivery` por debajo de `4.000` caracteres (moviendo `mixerOptions` a `rules` y omitiendo UUIDs redundantes en `catalogSummary`), verificado con `npx tsc --noEmit` sin errores.
+
 ### 26-11-2026 — Anticipación Configurable (Días Hábiles vs. Corridos), Hora de Corte y Tránsito Blue Express (`Lun–Vie` / `Lun–Sáb`)
 
 - **Cálculo de fechas y hora de corte ([`lib/businessDays.ts`](file:///c:/Webs/cocktailsontap.cl/lib/businessDays.ts), [`lib/shippingMethods.ts`](file:///c:/Webs/cocktailsontap.cl/lib/shippingMethods.ts), [`lib/blueExpress.ts`](file:///c:/Webs/cocktailsontap.cl/lib/blueExpress.ts)):**

@@ -169,6 +169,9 @@ function isDirectQuote(q: Pick<QuoteRow, 'service_type' | 'dispenser'>): boolean
 /** Días hacia atrás para recuperar un cron que no-op o falló (Hobby = 1 disparo/día). */
 const CRON_CATCHUP_DAYS = 1;
 
+/** Antigüedad mínima (horas) de una cotización draft antes de disparar recordatorios automáticos. */
+export const MIN_DRAFT_AGE_HOURS_FOR_REMINDER = 48;
+
 /**
  * Próximo aniversario (≥ 1 año después de la reserva) cuyo día de envío
  * (aniversario - daysBefore) cae en `todayYmd` o hasta CRON_CATCHUP_DAYS antes.
@@ -676,17 +679,22 @@ async function loadAutoTemplates(): Promise<ReminderTemplate[]> {
 async function resolveDraftCandidates(
     template: ReminderTemplate,
     today: string,
-    suppressed: Set<string>
+    suppressed: Set<string>,
+    now: Date
 ): Promise<ReminderCandidate[]> {
     const latestEventDate = shiftYmd(today, template.days_before);
     const earliestEventDate = shiftYmd(today, template.days_before - CRON_CATCHUP_DAYS);
+    const maxCreatedAtIso = new Date(
+        now.getTime() - MIN_DRAFT_AGE_HOURS_FOR_REMINDER * 60 * 60 * 1000
+    ).toISOString();
     const db = createServerClient();
     const { data, error } = await db
         .from('quotes')
-        .select('id, client_id, client_name, client_lastname, client_email, client_phone, event_date, total_price, token, status, service_type, dispenser')
+        .select('id, client_id, client_name, client_lastname, client_email, client_phone, event_date, total_price, token, status, service_type, dispenser, created_at')
         .eq('status', 'draft')
         .gte('event_date', earliestEventDate)
-        .lte('event_date', latestEventDate);
+        .lte('event_date', latestEventDate)
+        .lte('created_at', maxCreatedAtIso);
     if (error) {
         console.error('[reminderService] draft audience:', error.message);
         return [];
@@ -963,7 +971,7 @@ export async function runReminderJob(opts: {
     for (const tpl of templates) {
         let candidates: ReminderCandidate[] = [];
         if (tpl.trigger === 'draft_event') {
-            candidates = await resolveDraftCandidates(tpl, today, suppressed);
+            candidates = await resolveDraftCandidates(tpl, today, suppressed, now);
         } else if (tpl.trigger === 'anniversary_event') {
             candidates = await resolveAnniversaryCandidates(tpl, today, 'event');
         } else if (tpl.trigger === 'anniversary_direct') {

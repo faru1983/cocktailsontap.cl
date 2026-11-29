@@ -12,7 +12,6 @@ import {
     applyContactRegionFromCatalog,
     mapDirectSaleToWizardState,
     mapEventQuoteToWizardState,
-    validateItemsAgainstCatalog,
 } from '@/lib/integrationMapper';
 import { validateConfirmNowState } from '@/lib/confirmNowValidation';
 import { normalizeQuoteSource } from '@/lib/quoteSource';
@@ -95,6 +94,94 @@ function normalizeText(value: string): string {
         .replace(/[\u0300-\u036f]/g, '')
         .toLowerCase()
         .trim();
+}
+
+const McpSizeSchema = z
+    .union([z.string(), z.number()])
+    .transform((val) => {
+        if (typeof val === 'number') {
+            return `${val}L`;
+        }
+        const trimmed = val.trim();
+        const numericOnly = trimmed.match(/^(\d+(?:[.,]\d+)?)\s*(?:l|lt|lts|litro|litros)?$/i);
+        if (numericOnly) {
+            return `${numericOnly[1].replace(',', '.')}L`;
+        }
+        return trimmed;
+    })
+    .refine((val) => val.length > 0, 'Tamaño requerido');
+
+function extractQuoteToken(raw: string): string {
+    const trimmed = raw.trim();
+    const match = trimmed.match(/\/cotizar\/([a-zA-Z0-9_-]+)/);
+    return match ? match[1] : trimmed;
+}
+
+type RawMcpItem = {
+    productId: string;
+    size: string;
+    quantity: number;
+    variant?: string | null;
+};
+
+/**
+ * Resuelve `productId` (acepta UUID exacto o nombre/slug normalizado del catálogo)
+ * y `size` (acepta "5L", "5l", "5", 5, etc.) contra los precios reales del producto.
+ */
+function resolveMcpItemsAgainstCatalog(
+    items: RawMcpItem[],
+    cocktails: CocktailForWizard[]
+): { resolved: RawMcpItem[]; error: null } | { resolved: null; error: string } {
+    const byId = new Map(cocktails.map((c) => [c.id, c]));
+    const resolved: RawMcpItem[] = [];
+
+    for (const item of items) {
+        const rawKey = item.productId.trim();
+        let product = byId.get(rawKey);
+
+        if (!product) {
+            const needle = normalizeText(rawKey.replace(/[-_]+/g, ' '));
+            const exact = cocktails.filter((c) => normalizeText(c.name) === needle);
+            if (exact.length === 1) {
+                product = exact[0];
+            } else {
+                const partial = cocktails.filter((c) => normalizeText(c.name).includes(needle));
+                if (partial.length === 1) {
+                    product = partial[0];
+                } else if (partial.length > 1) {
+                    return {
+                        resolved: null,
+                        error: `Producto ambiguo "${item.productId}". Especifica uno exacto: ${partial.map((p) => p.name).join(', ')}.`,
+                    };
+                }
+            }
+        }
+
+        if (!product) {
+            return { resolved: null, error: `Producto no encontrado: ${item.productId}` };
+        }
+
+        const targetSizeNorm = normalizeText(item.size);
+        const matchedSizeKey = Object.keys(product.prices).find(
+            (key) => normalizeText(key) === targetSizeNorm
+        );
+
+        if (!matchedSizeKey) {
+            const available = Object.keys(product.prices).join(', ');
+            return {
+                resolved: null,
+                error: `Tamaño "${item.size}" no válido para ${product.name}. Disponibles: ${available}.`,
+            };
+        }
+
+        resolved.push({
+            ...item,
+            productId: product.id,
+            size: matchedSizeKey,
+        });
+    }
+
+    return { resolved, error: null };
 }
 
 function findComuna(comunas: Comuna[], query?: string): Comuna | undefined {
@@ -291,6 +378,12 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                           })),
                       }));
 
+                const mixerOptions = Array.from(
+                    new Set(
+                        matchedProducts.flatMap((p) => p.variant_config?.options ?? [])
+                    )
+                );
+
                 const catalogSummary = isBroadList
                     ? matchedProducts.reduce<Record<string, string[]>>((acc, p) => {
                           const cat = p.category || 'Otros';
@@ -298,8 +391,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                           const prices = p.sizes
                               .map((s) => `${s.sizeValue}${s.unit}:$${s.offerPrice ?? s.price}`)
                               .join(',');
-                          const variantNote = p.variant_config ? ` (${p.variant_config.options.join('/')})` : '';
-                          acc[cat].push(`${p.name}${variantNote} (id:${p.id}) [${prices}]`);
+                          acc[cat].push(`${p.name} [${prices}]`);
                           return acc;
                       }, {})
                     : undefined;
@@ -381,6 +473,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                                   muroMinLiters: MURO_MIN_LITERS,
                                   muroSizes: [20, 30],
                                   muroInstallationCostClp: MURO_INSTALLATION_COST,
+                                  ...(mixerOptions.length > 0 ? { mixerOptions } : {}),
                                   ...(eventSchedulePolicy ? { eventSchedulePolicy } : {}),
                               },
                           }
@@ -389,7 +482,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                     ...(catalogSummary
                         ? {
                               catalogSummary,
-                              note: 'Usa search o category en get_catalog_and_delivery para obtener productId y detalles exactos.',
+                              note: 'Puedes pasar el nombre exacto del cóctel o su UUID como productId y tamaños "5L","10L","20L","30L".',
                           }
                         : {}),
                     ...(deliveryLookup ? { deliveryLookup } : {}),
@@ -440,8 +533,8 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 items: z
                     .array(
                         z.object({
-                            productId: z.string().min(1),
-                            size: z.string().min(1),
+                            productId: z.string().min(1).describe('UUID o nombre exacto del cóctel en el catálogo'),
+                            size: McpSizeSchema.describe('Tamaño del barril (ej. "5L", "10L", "20L", "30L")'),
                             quantity: z.number().int().min(1).max(50),
                             variant: z.string().max(120).optional().describe('Variante/mezclador opcional (ej. Coca Zero, Sprite). Si se omite usa la opción por defecto.'),
                         })
@@ -464,17 +557,18 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 let exactSummary: Record<string, unknown> | null = null;
 
                 if (args.items && args.items.length > 0) {
-                    const validationErr = validateItemsAgainstCatalog(args.items, catalog.cocktails);
-                    if (validationErr) {
-                        return errorResult(validationErr);
+                    const resolvedItemsRes = resolveMcpItemsAgainstCatalog(args.items, catalog.cocktails);
+                    if (resolvedItemsRes.error !== null) {
+                        return errorResult(resolvedItemsRes.error);
                     }
+                    const resolvedItems = resolvedItemsRes.resolved;
                     const inferredDispenser =
                         args.dispenser ??
-                        (args.serviceType === 'event' && args.items.every((i) => isEventBarrelSizeLabelCompatible(i.size, 'muro'))
+                        (args.serviceType === 'event' && resolvedItems.every((i) => isEventBarrelSizeLabelCompatible(i.size, 'muro'))
                             ? 'muro'
                             : 'portatil');
                     if (args.serviceType === 'event' && args.dispenser) {
-                        const dispenserErr = validateEventDispenserAndItems(args.dispenser, args.items, catalog.cocktails);
+                        const dispenserErr = validateEventDispenserAndItems(args.dispenser, resolvedItems, catalog.cocktails);
                         if (dispenserErr) {
                             return errorResult(dispenserErr);
                         }
@@ -495,7 +589,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                             guests: args.guests,
                             drinksPerPerson: args.drinksPerPerson,
                         },
-                        selections: args.items.map((i) => ({ id: i.productId, size: i.size, quantity: i.quantity })),
+                        selections: resolvedItems.map((i) => ({ id: i.productId, size: i.size, quantity: i.quantity })),
                         dispenser: args.serviceType === 'event' ? inferredDispenser : '',
                         expandedCocktailId: null,
                         expandedCategoryId: '',
@@ -591,8 +685,8 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 items: z
                     .array(
                         z.object({
-                            productId: z.string().min(1),
-                            size: z.string().min(1),
+                            productId: z.string().min(1).describe('UUID o nombre exacto del cóctel en el catálogo'),
+                            size: McpSizeSchema.describe('Tamaño del barril (ej. "5L", "10L", "20L", "30L")'),
                             quantity: z.number().int().min(1).max(50),
                             variant: z.string().max(120).optional().describe('Variante/mezclador opcional (ej. Coca Zero, Sprite). Si se omite usa la opción por defecto.'),
                         })
@@ -629,10 +723,11 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 }
 
                 const catalog = await fetchAllProductData();
-                const itemErr = validateItemsAgainstCatalog(parsed.data.items, catalog.cocktails);
-                if (itemErr) {
-                    return errorResult(itemErr);
+                const resolvedItemsRes = resolveMcpItemsAgainstCatalog(parsed.data.items, catalog.cocktails);
+                if (resolvedItemsRes.error !== null) {
+                    return errorResult(resolvedItemsRes.error);
                 }
+                parsed.data.items = resolvedItemsRes.resolved;
                 const dispenserErr = validateEventDispenserAndItems(
                     parsed.data.dispenser,
                     parsed.data.items,
@@ -737,8 +832,8 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 items: z
                     .array(
                         z.object({
-                            productId: z.string().min(1),
-                            size: z.string().min(1),
+                            productId: z.string().min(1).describe('UUID o nombre exacto del cóctel en el catálogo'),
+                            size: McpSizeSchema.describe('Tamaño del barril (ej. "5L", "10L", "20L", "30L")'),
                             quantity: z.number().int().min(1).max(50),
                             variant: z
                                 .string()
@@ -755,7 +850,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
         },
         async (args) => {
             try {
-                const token = args.token.trim();
+                const token = extractQuoteToken(args.token);
                 const db = createServerClient();
                 const { data: existingQuote, error: fetchErr } = await db
                     .from('quotes')
@@ -786,11 +881,11 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 }[];
 
                 if (args.items && args.items.length > 0) {
-                    const itemErr = validateItemsAgainstCatalog(args.items, catalog.cocktails);
-                    if (itemErr) {
-                        return errorResult(itemErr);
+                    const resolvedItemsRes = resolveMcpItemsAgainstCatalog(args.items, catalog.cocktails);
+                    if (resolvedItemsRes.error !== null) {
+                        return errorResult(resolvedItemsRes.error);
                     }
-                    nextItems = args.items.map((i) => ({
+                    nextItems = resolvedItemsRes.resolved.map((i) => ({
                         product_id: i.productId,
                         size: i.size,
                         quantity: i.quantity,
@@ -930,8 +1025,8 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 items: z
                     .array(
                         z.object({
-                            productId: z.string().min(1),
-                            size: z.string().min(1),
+                            productId: z.string().min(1).describe('UUID o nombre exacto del cóctel en el catálogo'),
+                            size: McpSizeSchema.describe('Tamaño del barril (ej. "5L")'),
                             quantity: z.number().int().min(1).max(50),
                             variant: z.string().max(120).optional().describe('Variante/mezclador opcional (ej. Coca Zero, Sprite). Si se omite usa la opción por defecto.'),
                         })
@@ -967,10 +1062,11 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 }
 
                 const catalog = await fetchAllProductData();
-                const itemErr = validateItemsAgainstCatalog(parsed.data.items, catalog.cocktails);
-                if (itemErr) {
-                    return errorResult(itemErr);
+                const resolvedItemsRes = resolveMcpItemsAgainstCatalog(parsed.data.items, catalog.cocktails);
+                if (resolvedItemsRes.error !== null) {
+                    return errorResult(resolvedItemsRes.error);
                 }
+                parsed.data.items = resolvedItemsRes.resolved;
 
                 const state = mapDirectSaleToWizardState(parsed.data);
                 applyContactRegionFromCatalog(state, catalog.comunas);
