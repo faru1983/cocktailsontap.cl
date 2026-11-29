@@ -117,12 +117,73 @@ function extractQuoteToken(raw: string): string {
     return match ? match[1] : trimmed;
 }
 
+const McpItemInputSchema = z.object({
+    productId: z.string().min(1).describe('UUID o nombre exacto del cóctel en el catálogo'),
+    size: McpSizeSchema.describe('Tamaño del barril (ej. "5L", "10L", "20L", "30L")'),
+    quantity: z.number().int().min(1).max(50).optional().describe('Cantidad de barriles (1..50)'),
+    qty: z.number().int().min(1).max(50).optional().describe('Alias de quantity'),
+    variant: z
+        .string()
+        .max(120)
+        .optional()
+        .describe('Variante/mezclador opcional (ej. Coca Zero, Sprite). Si se omite usa la opción por defecto.'),
+});
+
+type RawMcpItemInput = z.infer<typeof McpItemInputSchema>;
+
 type RawMcpItem = {
     productId: string;
     size: string;
     quantity: number;
     variant?: string | null;
 };
+
+function normalizeMcpItemsInput(
+    items: RawMcpItemInput[]
+): { items: RawMcpItem[]; error: null } | { items: null; error: string } {
+    const normalized: RawMcpItem[] = [];
+    for (const item of items) {
+        const qty = item.quantity ?? item.qty;
+        if (qty === undefined || !Number.isInteger(qty) || qty < 1 || qty > 50) {
+            return {
+                items: null,
+                error: `Cantidad inválida o faltante para "${item.productId}" (${item.size}). Indica quantity entre 1 y 50.`,
+            };
+        }
+        normalized.push({
+            productId: item.productId,
+            size: item.size,
+            quantity: qty,
+            ...(item.variant ? { variant: item.variant } : {}),
+        });
+    }
+    return { items: normalized, error: null };
+}
+
+function normalizeMcpClientName(input: {
+    firstName?: string;
+    lastName?: string;
+    name?: string;
+    fallbackFirstName?: string;
+}): { firstName: string; lastName: string } {
+    const rawFirst = (input.firstName ?? '').trim();
+    const rawLast = (input.lastName ?? '').trim();
+    if (rawFirst) {
+        return { firstName: rawFirst, lastName: rawLast };
+    }
+    const rawFull = (input.name ?? '').trim();
+    if (rawFull) {
+        if (rawLast) {
+            return { firstName: rawFull, lastName: rawLast };
+        }
+        const parts = rawFull.split(/\s+/).filter(Boolean);
+        if (parts.length >= 2) {
+            return { firstName: parts[0], lastName: parts.slice(1).join(' ') };
+        }
+        return { firstName: rawFull, lastName: '' };
+    }
+    return { firstName: input.fallbackFirstName ?? '', lastName: rawLast };
+}
 
 /**
  * Resuelve `productId` (acepta UUID exacto o nombre/slug normalizado del catálogo)
@@ -531,14 +592,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 comuna: z.string().optional().describe('Comuna de destino para calcular despacho exacto'),
                 dispenser: z.enum(['portatil', 'muro']).optional().describe('Tipo de dispensador para evento'),
                 items: z
-                    .array(
-                        z.object({
-                            productId: z.string().min(1).describe('UUID o nombre exacto del cóctel en el catálogo'),
-                            size: McpSizeSchema.describe('Tamaño del barril (ej. "5L", "10L", "20L", "30L")'),
-                            quantity: z.number().int().min(1).max(50),
-                            variant: z.string().max(120).optional().describe('Variante/mezclador opcional (ej. Coca Zero, Sprite). Si se omite usa la opción por defecto.'),
-                        })
-                    )
+                    .array(McpItemInputSchema)
                     .optional()
                     .describe('Ítems específicos elegidos por el cliente para cálculo exacto'),
             },
@@ -557,7 +611,11 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 let exactSummary: Record<string, unknown> | null = null;
 
                 if (args.items && args.items.length > 0) {
-                    const resolvedItemsRes = resolveMcpItemsAgainstCatalog(args.items, catalog.cocktails);
+                    const normalizedItemsRes = normalizeMcpItemsInput(args.items);
+                    if (normalizedItemsRes.error !== null) {
+                        return errorResult(normalizedItemsRes.error);
+                    }
+                    const resolvedItemsRes = resolveMcpItemsAgainstCatalog(normalizedItemsRes.items, catalog.cocktails);
                     if (resolvedItemsRes.error !== null) {
                         return errorResult(resolvedItemsRes.error);
                     }
@@ -657,23 +715,27 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
             inputSchema: {
                 confirmNow: z.boolean().optional().default(false),
                 client: z.object({
-                    firstName: z.string().min(2),
+                    firstName: z.string().min(1).optional().describe('Nombre del cliente (preferido; también se acepta alias name)'),
+                    name: z.string().min(1).optional().describe('Alias de firstName (si viene nombre completo se separa automáticamente)'),
                     lastName: z.string().optional().default(''),
                     email: z.string().email('Correo electrónico válido requerido'),
                     phone: z.string().optional(),
                     address: z.string().optional().default(''),
                     region: z.string().optional(),
-                    comuna: z.string().min(1),
+                    comuna: z.string().optional().describe('Comuna de entrega en RM'),
                     otherComuna: z.string().optional(),
                     comments: z.string().optional(),
                 }),
                 event: z.object({
                     type: z.string().optional(),
+                    eventType: z.string().optional().describe('Alias de type'),
                     otherType: z.string().optional(),
                     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
                     startTime: z.string().optional(),
                     pickupDate: z.string().optional(),
                     pickupTime: z.string().optional(),
+                    comuna: z.string().optional().describe('Alias de client.comuna si se pasa dentro de event'),
+                    address: z.string().optional().describe('Alias de client.address si se pasa dentro de event'),
                 }),
                 consumption: z
                     .object({
@@ -682,16 +744,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                     })
                     .optional(),
                 dispenser: z.enum(['portatil', 'muro']).default('portatil'),
-                items: z
-                    .array(
-                        z.object({
-                            productId: z.string().min(1).describe('UUID o nombre exacto del cóctel en el catálogo'),
-                            size: McpSizeSchema.describe('Tamaño del barril (ej. "5L", "10L", "20L", "30L")'),
-                            quantity: z.number().int().min(1).max(50),
-                            variant: z.string().max(120).optional().describe('Variante/mezclador opcional (ej. Coca Zero, Sprite). Si se omite usa la opción por defecto.'),
-                        })
-                    )
-                    .min(1),
+                items: z.array(McpItemInputSchema).min(1),
                 ctwaClid: z.string().optional(),
                 fbc: z.string().optional(),
                 fbp: z.string().optional(),
@@ -700,18 +753,45 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
         },
         async (args) => {
             try {
+                const normalizedItemsRes = normalizeMcpItemsInput(args.items);
+                if (normalizedItemsRes.error !== null) {
+                    return errorResult(normalizedItemsRes.error);
+                }
+                const { firstName, lastName } = normalizeMcpClientName({
+                    firstName: args.client.firstName,
+                    lastName: args.client.lastName,
+                    name: args.client.name,
+                    fallbackFirstName: args.confirmNow ? '' : 'Cliente',
+                });
+                const resolvedComuna = (args.client.comuna || args.event.comuna || '').trim();
+                const resolvedAddress = (args.client.address || args.event.address || '').trim();
+                const resolvedEventType = (args.event.type || args.event.eventType || '').trim() || undefined;
                 const phoneFallback = normalizeContactPhone(args.client.phone) ?? normalizeContactPhone(ctx.contactPhone);
                 const parsed = IntegrationEventQuoteSchema.safeParse({
                     source: 'whatsapp',
                     confirmNow: args.confirmNow,
                     client: {
-                        ...args.client,
+                        firstName,
+                        lastName,
+                        email: args.client.email,
+                        address: resolvedAddress,
+                        region: args.client.region,
+                        comuna: resolvedComuna,
+                        otherComuna: args.client.otherComuna,
+                        comments: args.client.comments,
                         ...(phoneFallback ? { phone: phoneFallback } : {}),
                     },
-                    event: args.event,
+                    event: {
+                        type: resolvedEventType,
+                        otherType: args.event.otherType,
+                        date: args.event.date,
+                        startTime: args.event.startTime,
+                        pickupDate: args.event.pickupDate,
+                        pickupTime: args.event.pickupTime,
+                    },
                     consumption: args.consumption,
                     dispenser: args.dispenser,
-                    items: args.items,
+                    items: normalizedItemsRes.items,
                     ctwaClid: args.ctwaClid,
                     fbc: args.fbc,
                     fbp: args.fbp,
@@ -830,18 +910,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 dispenser: z.enum(['portatil', 'muro']).optional().describe('Nuevo dispensador si cambió'),
                 email: z.string().optional().describe('Nuevo correo del cliente si lo corrigió'),
                 items: z
-                    .array(
-                        z.object({
-                            productId: z.string().min(1).describe('UUID o nombre exacto del cóctel en el catálogo'),
-                            size: McpSizeSchema.describe('Tamaño del barril (ej. "5L", "10L", "20L", "30L")'),
-                            quantity: z.number().int().min(1).max(50),
-                            variant: z
-                                .string()
-                                .max(120)
-                                .optional()
-                                .describe('Variante/mezclador opcional (ej. Coca Zero, Sprite). Si se omite usa la opción por defecto.'),
-                        })
-                    )
+                    .array(McpItemInputSchema)
                     .min(1)
                     .optional()
                     .describe('Lista completa y actualizada de productos si cambiaron los cócteles o cantidades'),
@@ -881,7 +950,11 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 }[];
 
                 if (args.items && args.items.length > 0) {
-                    const resolvedItemsRes = resolveMcpItemsAgainstCatalog(args.items, catalog.cocktails);
+                    const normalizedItemsRes = normalizeMcpItemsInput(args.items);
+                    if (normalizedItemsRes.error !== null) {
+                        return errorResult(normalizedItemsRes.error);
+                    }
+                    const resolvedItemsRes = resolveMcpItemsAgainstCatalog(normalizedItemsRes.items, catalog.cocktails);
                     if (resolvedItemsRes.error !== null) {
                         return errorResult(resolvedItemsRes.error);
                     }
@@ -1008,30 +1081,24 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 'Registra un pedido/venta directa de barriles desechables de 5L (despacho a domicilio o regiones vía Blue Express) y retorna el enlace web /cotizar/<token> con el resumen y transferencia.',
             inputSchema: {
                 client: z.object({
-                    firstName: z.string().min(1),
+                    firstName: z.string().min(1).optional(),
+                    name: z.string().min(1).optional().describe('Alias de firstName'),
                     lastName: z.string().optional().default(''),
                     email: z.string().optional(),
                     phone: z.string().optional(),
-                    address: z.string().min(3),
+                    address: z.string().optional().default(''),
                     region: z.string().optional(),
-                    comuna: z.string().min(1),
+                    comuna: z.string().optional(),
                     otherComuna: z.string().optional(),
                     comments: z.string().optional(),
                 }),
                 event: z.object({
                     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('Fecha solicitada de entrega (YYYY-MM-DD)'),
                     startTime: z.string().optional(),
+                    comuna: z.string().optional().describe('Alias de client.comuna'),
+                    address: z.string().optional().describe('Alias de client.address'),
                 }),
-                items: z
-                    .array(
-                        z.object({
-                            productId: z.string().min(1).describe('UUID o nombre exacto del cóctel en el catálogo'),
-                            size: McpSizeSchema.describe('Tamaño del barril (ej. "5L")'),
-                            quantity: z.number().int().min(1).max(50),
-                            variant: z.string().max(120).optional().describe('Variante/mezclador opcional (ej. Coca Zero, Sprite). Si se omite usa la opción por defecto.'),
-                        })
-                    )
-                    .min(1),
+                items: z.array(McpItemInputSchema).min(1),
                 comments: z.string().optional(),
                 ctwaClid: z.string().optional(),
                 fbc: z.string().optional(),
@@ -1041,15 +1108,36 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
         },
         async (args) => {
             try {
+                const normalizedItemsRes = normalizeMcpItemsInput(args.items);
+                if (normalizedItemsRes.error !== null) {
+                    return errorResult(normalizedItemsRes.error);
+                }
+                const { firstName, lastName } = normalizeMcpClientName({
+                    firstName: args.client.firstName,
+                    lastName: args.client.lastName,
+                    name: args.client.name,
+                });
+                const resolvedComuna = (args.client.comuna || args.event.comuna || '').trim();
+                const resolvedAddress = (args.client.address || args.event.address || '').trim();
                 const phoneFallback = normalizeContactPhone(args.client.phone) ?? normalizeContactPhone(ctx.contactPhone);
                 const parsed = IntegrationDirectSaleSchema.safeParse({
                     source: 'whatsapp',
                     client: {
-                        ...args.client,
+                        firstName,
+                        lastName,
+                        email: args.client.email,
+                        address: resolvedAddress,
+                        region: args.client.region,
+                        comuna: resolvedComuna,
+                        otherComuna: args.client.otherComuna,
+                        comments: args.client.comments,
                         ...(phoneFallback ? { phone: phoneFallback } : {}),
                     },
-                    event: args.event,
-                    items: args.items,
+                    event: {
+                        date: args.event.date,
+                        startTime: args.event.startTime,
+                    },
+                    items: normalizedItemsRes.items,
                     comments: args.comments,
                     ctwaClid: args.ctwaClid,
                     fbc: args.fbc,

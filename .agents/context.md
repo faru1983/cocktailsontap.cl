@@ -41,6 +41,11 @@
 
 ## Ultimos Cambios
 
+### 29-11-2026 (2) — Tolerancia a alias de LLM en Servidor MCP (`/api/mcp`)
+
+- **Servidor MCP ([`lib/mcp/cocktailsMcpServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/cocktailsMcpServer.ts)):**
+  - Agregada normalización tolerante de parámetros (`McpItemInputSchema`, `normalizeMcpItemsInput`, `normalizeMcpClientName`) en `calculate_event_proposal`, `create_event_quote_or_reservation`, `update_event_quote` y `create_keg_direct_sale`: acepta `qty` como alias de `quantity`, `client.name` como alias de `client.firstName` (separando apellido si viene completo), `event.comuna`/`event.address` como fallback de `client.comuna`/`client.address`, y `event.eventType` como alias de `event.type`, manteniendo intactas las validaciones finales de negocio en `IntegrationEventQuoteSchema` e `IntegrationDirectSaleSchema`. Verificado con `npx tsc --noEmit` sin errores.
+
 ### 29-11-2026 — Resguardo 48h en Recordatorios Draft y Tolerancia + Compactación en Servidor MCP
 
 - **Recordatorios automáticos ([`lib/services/reminderService.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/reminderService.ts)):**
