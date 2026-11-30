@@ -152,19 +152,24 @@ export default function QuoteSummaryProducts({ data, isEditable = false, onUpdat
 
             {/* Metrics */}
             {data.items.length > 0 && data.totalLiters > 0 && (
-                <div className={`flex justify-between items-center bg-[#f1f5f9] text-brand-text rounded-xl border border-[#e2e8f0] ${compact ? 'p-2.5 mb-4' : 'p-4 mb-8'}`}>
-                    {[
-                        { val: `${data.totalLiters}L`, label: 'Volumen' },
-                        { val: String(data.totalCocktails), label: 'Cócteles' },
-                        { val: (data.totalCocktails / (data.guests || 1)).toFixed(1), label: 'x Persona' },
-                    ]
-                    .filter(m => !(m.label === 'x Persona' && (!data.guests || data.guests === 0)))
-                    .map((m, i) => (
-                        <div key={m.label} className={`text-center flex-1 ${i > 0 ? 'border-l border-[#cbd5e1]' : ''}`}>
-                            <span className={`block font-black text-primary ${compact ? 'text-[1.05rem] sm:text-[1.15rem]' : 'text-[1.25rem]'}`}>{m.val}</span>
-                            <span className={`uppercase font-bold text-[#64748b] tracking-wider ${compact ? 'text-[0.55rem] sm:text-[0.6rem]' : 'text-[0.65rem]'}`}>{m.label}</span>
-                        </div>
-                    ))}
+                <div className={compact ? 'mb-4' : 'mb-8'}>
+                    <div className={`flex justify-between items-center bg-[#f1f5f9] text-brand-text rounded-xl border border-[#e2e8f0] ${compact ? 'p-2.5' : 'p-4'}`}>
+                        {[
+                            { val: `${data.totalLiters}L`, label: 'Volumen' },
+                            { val: String(data.totalCocktails), label: 'Cócteles aprox.' },
+                            { val: (data.totalCocktails / (data.guests || 1)).toFixed(1), label: 'x Persona' },
+                        ]
+                        .filter(m => !(m.label === 'x Persona' && (!data.guests || data.guests === 0)))
+                        .map((m, i) => (
+                            <div key={m.label} className={`text-center flex-1 ${i > 0 ? 'border-l border-[#cbd5e1]' : ''}`}>
+                                <span className={`block font-black text-primary ${compact ? 'text-[1.05rem] sm:text-[1.15rem]' : 'text-[1.25rem]'}`}>{m.val}</span>
+                                <span className={`uppercase font-bold text-[#64748b] tracking-wider ${compact ? 'text-[0.55rem] sm:text-[0.6rem]' : 'text-[0.65rem]'}`}>{m.label}</span>
+                            </div>
+                        ))}
+                    </div>
+                    <p className="text-[0.68rem] text-brand-text-muted italic text-center mt-2 mb-0">
+                        Rendimiento aproximado basado en porciones de 200 ml de líquido en vaso con hielo (1 litro ≈ 5 tragos).
+                    </p>
                 </div>
             )}
 

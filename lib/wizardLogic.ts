@@ -753,7 +753,7 @@ export function buildWhatsAppMessage(state: WizardState, data: SummaryData, toke
             const avgDrinks = (data.totalCocktails / guests).toFixed(1);
             msg += ` (${avgDrinks} cócteles p/p)`;
         }
-        msg += `_\n\n`;
+        msg += `_\n_Rendimiento aproximado basado en porciones de 200 ml de líquido en vaso con hielo (1 litro ≈ 5 tragos)._\n\n`;
     }
 
     // 7. Enlace
@@ -884,7 +884,7 @@ export function buildWhatsAppMessageFromQuote(quote: Quote & { quote_items: Quot
         if (guests > 0) {
             msg += ` (${(totalCocktails / guests).toFixed(1)} cócteles p/p)`;
         }
-        msg += `_\n\n`;
+        msg += `_\n_Rendimiento aproximado basado en porciones de 200 ml de líquido en vaso con hielo (1 litro ≈ 5 tragos)._\n\n`;
     }
 
     // 7. Enlace

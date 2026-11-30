@@ -128,7 +128,7 @@ export const YieldsSection: React.FC<{ quote: Quote, isDirect?: boolean }> = ({ 
           </tr>
         </tbody>
       </table>
-      {!isDirect && <Text style={{ color: gray, fontSize: '11px', margin: '12px 0 0', fontStyle: 'italic' }}>*Rendimiento basado en vasos estándar con 200ml de cóctel.</Text>}
+      <Text style={{ color: gray, fontSize: '11px', margin: '12px 0 0', fontStyle: 'italic' }}>*Rendimiento aproximado basado en porciones de 200 ml de líquido en vaso con hielo (1 litro ≈ 5 tragos).</Text>
     </Section>
   );
 };
