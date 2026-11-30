@@ -41,6 +41,16 @@
 
 ## Ultimos Cambios
 
+### 30-11-2026 — Nueva Sección `/admin/agenda` (Agenda Operativa, Resumen de Carga, Checklist Móvil y Reglas Configurables)
+
+- **Base de datos (`supabase/migrations/20261130000000_agenda_checklist_states.sql` + `site_settings`):**
+  - Creada tabla `agenda_checklist_states` (`checklist_date` PK, `checked_keys` jsonb, `updated_at`) para persistir el avance del checklist de carga por fecha en terreno.
+  - Guardado de reglas editables bajo `site_settings` (`key = 'agenda_checklist_config'`, `category = 'agenda'`).
+- **Lógica pura, servicio y Server Actions ([`lib/agendaChecklist.ts`](file:///c:/Webs/cocktailsontap.cl/lib/agendaChecklist.ts), [`lib/services/agendaService.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/agendaService.ts), [`app/actions/admin/agendaActions.ts`](file:///c:/Webs/cocktailsontap.cl/app/actions/admin/agendaActions.ts)):**
+  - Implementado cálculo por pedido y agregación diaria (sumando consumibles y calculando equipos/accesorios por evento antes de sumar): barriles, hielo Cubo vs. Frappé (`4 kg/5L`; Pisco Sour `2 kg/5L` en Cubo o Frappé extra si el resto del pedido es solo Frappé), vasos/copas por invitados (`PET 360 ml`, `Vaso 450 ml`, `Copa 480 ml` incluyendo `Gin & Tonic` y unificación automática `Sangría + Copas`, `Vaso Sour 200 ml`, mezcla proporcional + `20%` redondeada a `5`), garnish/menta (`1 pack 25u/5L`: naranja en Spritz/Tropical/Sangría, limón en el resto salvo Piscolas/Whiskcola, menta en Mojitos/Moscow Mule), bombillas (`25u/5L`) y equipos (`Portátil` vs. `Muro`).
+- **UI móvil-first y navegación ([`app/admin/agenda/page.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/agenda/page.tsx), [`AgendaClient.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/agenda/AgendaClient.tsx), [`AgendaDayDetail.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/agenda/AgendaDayDetail.tsx), [`AgendaConfigModal.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/agenda/AgendaConfigModal.tsx), [`AdminSidebar.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/AdminSidebar.tsx), [`public/admin-manifest.webmanifest`](file:///c:/Webs/cocktailsontap.cl/public/admin-manifest.webmanifest)):**
+  - Vistas `Día | Semana | Mes`, atajos `Hoy | Mañana | Fin de semana`, filtros multi-selección (`Todos`, `Dispensador` + `Muro` activos por defecto, `Desechables 5L`), pestañas `Resumen | Pedidos | Checklist` con enlaces a Maps/Waze/Llamar/WhatsApp, alerta de saldo pendiente y modal `Configurar reglas`.
+
 ### 29-11-2026 (2) — Tolerancia a alias de LLM en Servidor MCP (`/api/mcp`)
 
 - **Servidor MCP ([`lib/mcp/cocktailsMcpServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/cocktailsMcpServer.ts)):**

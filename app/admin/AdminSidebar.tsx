@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { adminLogout } from '@/app/actions/admin/authActions';
 import {
     LayoutDashboard,
+    CalendarDays,
     Banknote,
     ClipboardList,
     Users,
@@ -30,6 +31,7 @@ interface BeforeInstallPromptEvent extends Event {
 
 const navItems = [
     { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
+    { href: '/admin/agenda', label: 'Agenda', icon: CalendarDays },
     { href: '/admin/gastos', label: 'Gastos', icon: Banknote },
     { href: '/admin/quotes', label: 'Cotizaciones', icon: ClipboardList },
     { href: '/admin/clients', label: 'Clientes', icon: Users },
