@@ -50,7 +50,7 @@
 - **Motor compartido, API y MCP (`lib/wizardLogic.ts`, `app/api/v1/catalog/route.ts`, `lib/mcp/cocktailsMcpServer.ts`, `lib/services/createQuoteCore.ts`, `lib/services/confirmQuoteCore.ts`):**
   - `resolveRegionEventMinLiters` y `resolveEventMinLiters` resuelven el mínimo efectivo por región/comuna; `calculateSmartConfig`, `calculateEstimatedProposal` y `calculateSummaryData` (`SummaryData.minPortatilLiters` / `minMuroLiters` y `canHavePortatil` / `canHaveMuro`) aplican esos umbrales.
   - `get_catalog_and_delivery` expone `minPortatilLiters` y `minMuroLiters` en `deliveryLookup` y `regions[]`; `calculate_event_proposal`, `create_event_quote_or_reservation`, `update_event_quote`, `createQuoteCore` (flujo público) y `confirmQuoteCore` (manteniendo `allowAdminMinLitersOverride`) validan el mínimo regional.
-  - Actualizados todos los flujos públicos (`EventWizardCheckoutModal`, `EventStepQuickQuote`, `EventWizardReserveFlow`, `EventQuoteView`, `EventReservationFlow`, `EventosAdsLanding`) y advertencia visual en `CreateQuoteManualClient`.
+  - Actualizados todos los flujos públicos (`EventWizardCheckoutModal` con cascada explícita `Región → Comuna` vía `RegionComunaFields`, `EventStepQuickQuote`, `EventWizardReserveFlow`, `EventQuoteView`, `EventReservationFlow`, `EventosAdsLanding`) y advertencia visual en `CreateQuoteManualClient`.
 
 ### 01-12-2026 (2) — Unificación de Recordatorios y Notificaciones (Correo + WhatsApp) en `/admin/reminders`
 

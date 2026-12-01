@@ -17,6 +17,8 @@ import {
     GlassWater,
 } from 'lucide-react';
 import QuoteSummaryProducts from '@/components/quote/QuoteSummaryProducts';
+import RegionComunaFields from '@/components/ui/RegionComunaFields';
+import { filterRegionsForService } from '@/lib/geo';
 
 interface Props {
     wizard: ReturnType<typeof useWizard>;
@@ -60,24 +62,13 @@ export default function EventWizardCheckoutModal({
         [state.selections, state.dispenser, state.contact.comuna, state.contact.region]
     );
 
-    const activeEventRegions = useMemo(
-        () => regions.filter((r) => r.isActive && r.availableForEvents),
-        [regions]
-    );
-
-    const rmComunas = useMemo(() => {
-        const eventRegionCodes = new Set(activeEventRegions.map((r) => r.code));
-        return comunas
-            .filter(
-                (c) =>
-                    c.isActive &&
-                    c.name !== 'Otra' &&
-                    (eventRegionCodes.size > 0
-                        ? eventRegionCodes.has(c.regionCode)
-                        : c.regionCode === DEFAULT_REGION_CODE)
-            )
-            .sort((a, b) => a.name.localeCompare(b.name, 'es'));
-    }, [comunas, activeEventRegions]);
+    const effectiveRegionCode = useMemo(() => {
+        const eventRegions = filterRegionsForService(regions, 'event');
+        if (eventRegions.some((r) => r.code === state.contact.region)) {
+            return state.contact.region;
+        }
+        return eventRegions[0]?.code || DEFAULT_REGION_CODE;
+    }, [regions, state.contact.region]);
 
     const minRequiredLiters =
         state.dispenser === 'muro' ? summaryData.minMuroLiters : summaryData.minPortatilLiters;
@@ -163,40 +154,27 @@ export default function EventWizardCheckoutModal({
                     </strong>
                 </div>
 
-                {/* Optional quick comuna selector to preview shipping */}
-                <div className="bg-white rounded-2xl border border-brand-border p-3.5 sm:p-4 shadow-xs">
-                    <label
-                        htmlFor="cart-comuna-select"
-                        className="flex items-center justify-between gap-2 text-xs font-extrabold text-brand-text mb-1.5"
-                    >
-                        <span className="inline-flex items-center gap-1.5">
-                            <MapPin className="w-3.5 h-3.5 text-primary" />
-                            <span>¿En qué comuna es tu evento?</span>
-                        </span>
-                        <span className="text-[0.68rem] font-semibold text-brand-text-muted">
-                            {activeEventRegions.length > 1
-                                ? activeEventRegions.map((r) => r.shortName).join(' · ')
-                                : activeEventRegions[0]?.name || 'Región Metropolitana'}
-                        </span>
-                    </label>
-                    <select
-                        id="cart-comuna-select"
-                        value={state.contact.comuna}
-                        onChange={(e) => {
-                            const matched = rmComunas.find((c) => c.name === e.target.value);
-                            updateContact('region', matched?.regionCode || DEFAULT_REGION_CODE);
-                            updateContact('comuna', e.target.value);
-                        }}
-                        className="w-full min-h-[42px] px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none text-base sm:text-sm font-semibold text-brand-text transition-colors"
-                    >
-                        <option value="">Selecciona comuna para calcular el traslado...</option>
-                        {rmComunas.map((c) => (
-                            <option key={`${c.regionCode}-${c.name}`} value={c.name}>
-                                {c.name}
-                                {activeEventRegions.length > 1 ? ` (${c.regionShortName})` : ''}
-                            </option>
-                        ))}
-                    </select>
+                {/* Optional quick region + comuna selector to preview shipping */}
+                <div className="bg-white rounded-2xl border border-brand-border p-3.5 sm:p-4 shadow-xs space-y-2.5">
+                    <div className="flex items-center gap-1.5 text-xs font-extrabold text-brand-text">
+                        <MapPin className="w-3.5 h-3.5 text-primary shrink-0" />
+                        <span>¿Dónde es tu evento?</span>
+                    </div>
+                    <RegionComunaFields
+                        regions={regions}
+                        comunas={comunas}
+                        serviceType="event"
+                        regionCode={effectiveRegionCode}
+                        comuna={state.contact.comuna}
+                        otherComuna={state.contact.otherComuna}
+                        required={false}
+                        comunaId="cart-comuna-select"
+                        labelClassName="block text-[0.72rem] font-bold text-brand-text-muted mb-1"
+                        selectClassName="w-full min-h-[42px] px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none text-base sm:text-sm font-semibold text-brand-text transition-colors"
+                        onRegionChange={(code) => updateContact('region', code)}
+                        onComunaChange={(name) => updateContact('comuna', name)}
+                        onOtherComunaChange={(v) => updateContact('otherComuna', v)}
+                    />
                 </div>
 
                 {/* Bar items + Totals */}
