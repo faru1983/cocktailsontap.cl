@@ -58,10 +58,9 @@ import {
 } from '@/lib/glassware';
 import {
     MURO_INSTALLATION_COST,
-    PORTATIL_MIN_LITERS,
-    MURO_MIN_LITERS,
     GOOGLE_MAPS_API_KEY,
 } from '@/lib/config';
+import { resolveEventMinLiters } from '@/lib/wizardLogic';
 import { formatOffsetShortLabel, validateShippingDate } from '@/lib/shippingMethods';
 import { countPortableKegs } from '@/lib/eventCapacity';
 import { useDraftQuoteAutoSave } from '@/hooks/useDraftQuoteAutoSave';
@@ -420,7 +419,18 @@ export default function EventReservationFlow({
           ? 'next'
           : '';
 
-    const minRequiredLiters = dispenser === 'muro' ? MURO_MIN_LITERS : PORTATIL_MIN_LITERS;
+    const { minPortatilLiters, minMuroLiters } = useMemo(
+        () =>
+            resolveEventMinLiters({
+                comunaName: comuna,
+                regionCode,
+                comunas,
+                regions,
+            }),
+        [comuna, regionCode, comunas, regions]
+    );
+
+    const minRequiredLiters = dispenser === 'muro' ? minMuroLiters : minPortatilLiters;
     const minLitersMet = totals.totalLiters >= minRequiredLiters;
 
     const regularEventTypes = useMemo(

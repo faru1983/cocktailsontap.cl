@@ -17,7 +17,6 @@ import {
     GlassWater,
 } from 'lucide-react';
 import QuoteSummaryProducts from '@/components/quote/QuoteSummaryProducts';
-import { PORTATIL_MIN_LITERS, MURO_MIN_LITERS } from '@/lib/config';
 
 interface Props {
     wizard: ReturnType<typeof useWizard>;
@@ -58,13 +57,16 @@ export default function EventWizardCheckoutModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     const summaryData = useMemo(
         () => wizard.calculateSummaryData(),
-        [state.selections, state.dispenser, state.contact.comuna]
+        [state.selections, state.dispenser, state.contact.comuna, state.contact.region]
+    );
+
+    const activeEventRegions = useMemo(
+        () => regions.filter((r) => r.isActive && r.availableForEvents),
+        [regions]
     );
 
     const rmComunas = useMemo(() => {
-        const eventRegionCodes = new Set(
-            regions.filter((r) => r.isActive && r.availableForEvents).map((r) => r.code)
-        );
+        const eventRegionCodes = new Set(activeEventRegions.map((r) => r.code));
         return comunas
             .filter(
                 (c) =>
@@ -75,9 +77,10 @@ export default function EventWizardCheckoutModal({
                         : c.regionCode === DEFAULT_REGION_CODE)
             )
             .sort((a, b) => a.name.localeCompare(b.name, 'es'));
-    }, [comunas, regions]);
+    }, [comunas, activeEventRegions]);
 
-    const minRequiredLiters = state.dispenser === 'muro' ? MURO_MIN_LITERS : PORTATIL_MIN_LITERS;
+    const minRequiredLiters =
+        state.dispenser === 'muro' ? summaryData.minMuroLiters : summaryData.minPortatilLiters;
     const minLitersMet = summaryData.totalLiters >= minRequiredLiters;
     const hasItems = summaryData.items.length > 0;
     const canContinue = minLitersMet && hasItems;
@@ -171,22 +174,26 @@ export default function EventWizardCheckoutModal({
                             <span>¿En qué comuna es tu evento?</span>
                         </span>
                         <span className="text-[0.68rem] font-semibold text-brand-text-muted">
-                            Región Metropolitana
+                            {activeEventRegions.length > 1
+                                ? activeEventRegions.map((r) => r.shortName).join(' · ')
+                                : activeEventRegions[0]?.name || 'Región Metropolitana'}
                         </span>
                     </label>
                     <select
                         id="cart-comuna-select"
                         value={state.contact.comuna}
                         onChange={(e) => {
-                            updateContact('region', DEFAULT_REGION_CODE);
+                            const matched = rmComunas.find((c) => c.name === e.target.value);
+                            updateContact('region', matched?.regionCode || DEFAULT_REGION_CODE);
                             updateContact('comuna', e.target.value);
                         }}
                         className="w-full min-h-[42px] px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none text-base sm:text-sm font-semibold text-brand-text transition-colors"
                     >
                         <option value="">Selecciona comuna para calcular el traslado...</option>
                         {rmComunas.map((c) => (
-                            <option key={c.name} value={c.name}>
+                            <option key={`${c.regionCode}-${c.name}`} value={c.name}>
                                 {c.name}
+                                {activeEventRegions.length > 1 ? ` (${c.regionShortName})` : ''}
                             </option>
                         ))}
                     </select>

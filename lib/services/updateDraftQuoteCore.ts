@@ -265,7 +265,7 @@ export async function updateDraftQuoteCore(formData: unknown): Promise<UpdateDra
                     code: 'VALIDATION',
                     error: allowAllRegions
                         ? 'La comuna seleccionada no es válida o está inactiva.'
-                        : 'Los eventos con dispensador operan exclusivamente en la Región Metropolitana (52 comunas).',
+                        : 'La comuna seleccionada está fuera de la cobertura de eventos habilitada.',
                 };
             }
         }

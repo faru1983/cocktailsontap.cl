@@ -1,4 +1,4 @@
-﻿import type { CocktailForWizard, Comuna, WizardState, WizardSelection, Quote, QuoteItem } from './types';
+﻿import type { CocktailForWizard, Comuna, Region, WizardState, WizardSelection, Quote, QuoteItem } from './types';
 import { formatCurrency } from './utils';
 import { formatQuoteAddress } from './geo';
 import { formatGlasswareLabel } from './glassware';
@@ -30,6 +30,90 @@ export function getDrinkYieldInfo(offerPrice: number, liters: number, unit = 'L'
     const cocktailCount = liters * COCKTAILS_PER_LITER;
     const pricePerDrink = Math.round(offerPrice / cocktailCount);
     return { cocktailCount, pricePerDrink };
+}
+
+export type EventMinLitersResolution = {
+    minPortatilLiters: number;
+    minMuroLiters: number;
+};
+
+/**
+ * Resuelve los litros mínimos efectivos para eventos desde la región correspondiente
+ * (si un campo es null, hereda el estándar global PORTATIL_MIN_LITERS / MURO_MIN_LITERS).
+ */
+export function resolveRegionEventMinLiters(
+    region?: Pick<Region, 'eventMinPortatilLiters' | 'eventMinMuroLiters'> | null
+): EventMinLitersResolution {
+    return {
+        minPortatilLiters: region?.eventMinPortatilLiters ?? PORTATIL_MIN_LITERS,
+        minMuroLiters: region?.eventMinMuroLiters ?? MURO_MIN_LITERS,
+    };
+}
+
+/**
+ * Resuelve los litros mínimos efectivos para eventos según comuna/región seleccionada.
+ * Si aún no hay comuna o región seleccionada, cae en los mínimos globales (10L / 60L).
+ */
+export function resolveEventMinLiters(opts: {
+    comunaName?: string | null;
+    regionCode?: string | null;
+    comunas?: Comuna[];
+    regions?: Pick<Region, 'code' | 'name' | 'shortName' | 'eventMinPortatilLiters' | 'eventMinMuroLiters'>[];
+}): EventMinLitersResolution {
+    const comunaClean = (opts.comunaName || '').trim().toLowerCase();
+    const regionClean = (opts.regionCode || '').trim().toLowerCase();
+
+    if (comunaClean && opts.comunas?.length) {
+        const matchedComuna =
+            opts.comunas.find((c) => {
+                if (c.name.trim().toLowerCase() !== comunaClean) return false;
+                if (!regionClean) return true;
+                return (
+                    c.regionCode.trim().toLowerCase() === regionClean ||
+                    c.regionShortName.trim().toLowerCase() === regionClean ||
+                    c.regionName.trim().toLowerCase() === regionClean
+                );
+            }) || opts.comunas.find((c) => c.name.trim().toLowerCase() === comunaClean);
+
+        if (matchedComuna) {
+            return {
+                minPortatilLiters: matchedComuna.regionEventMinPortatilLiters ?? PORTATIL_MIN_LITERS,
+                minMuroLiters: matchedComuna.regionEventMinMuroLiters ?? MURO_MIN_LITERS,
+            };
+        }
+    }
+
+    if (regionClean && opts.regions?.length) {
+        const matchedRegion = opts.regions.find(
+            (r) =>
+                r.code.trim().toLowerCase() === regionClean ||
+                r.shortName.trim().toLowerCase() === regionClean ||
+                r.name.trim().toLowerCase() === regionClean
+        );
+        if (matchedRegion) {
+            return resolveRegionEventMinLiters(matchedRegion);
+        }
+    }
+
+    if (regionClean && opts.comunas?.length) {
+        const matchedByRegion = opts.comunas.find(
+            (c) =>
+                c.regionCode.trim().toLowerCase() === regionClean ||
+                c.regionShortName.trim().toLowerCase() === regionClean ||
+                c.regionName.trim().toLowerCase() === regionClean
+        );
+        if (matchedByRegion) {
+            return {
+                minPortatilLiters: matchedByRegion.regionEventMinPortatilLiters ?? PORTATIL_MIN_LITERS,
+                minMuroLiters: matchedByRegion.regionEventMinMuroLiters ?? MURO_MIN_LITERS,
+            };
+        }
+    }
+
+    return {
+        minPortatilLiters: PORTATIL_MIN_LITERS,
+        minMuroLiters: MURO_MIN_LITERS,
+    };
 }
 
 /**
@@ -318,7 +402,8 @@ export function calculateSmartConfig(
     guests: number,
     avgDrinks: number,
     isDirect: boolean = false,
-    dispenser?: 'portatil' | 'muro'
+    dispenser?: 'portatil' | 'muro',
+    minLitersOverride?: number | Partial<EventMinLitersResolution>
 ) {
     if (guests <= 0 || avgDrinks <= 0) {
         return {
@@ -347,12 +432,20 @@ export function calculateSmartConfig(
         };
     }
 
-    // Compatibilidad estricta: Portátil = solo 5L/10L (mín. 10L); Muro = solo 20L/30L (mín. 60L).
+    // Compatibilidad estricta: Portátil = solo 5L/10L (mín. regional o 10L); Muro = solo 20L/30L (mín. regional o 60L).
     // Nunca mezclar tamaños incompatibles entre formatos.
+    const resolvedMinPortatil =
+        typeof minLitersOverride === 'number'
+            ? minLitersOverride
+            : (minLitersOverride?.minPortatilLiters ?? PORTATIL_MIN_LITERS);
+    const resolvedMinMuro =
+        typeof minLitersOverride === 'number'
+            ? minLitersOverride
+            : (minLitersOverride?.minMuroLiters ?? MURO_MIN_LITERS);
     const requiredLitersRaw = totalRequired / COCKTAILS_PER_LITER;
     const effectiveDispenser: 'portatil' | 'muro' =
-        dispenser ?? (guests >= 100 && requiredLitersRaw >= MURO_MIN_LITERS ? 'muro' : 'portatil');
-    const minLitersForFormat = effectiveDispenser === 'muro' ? MURO_MIN_LITERS : PORTATIL_MIN_LITERS;
+        dispenser ?? (guests >= 100 && requiredLitersRaw >= resolvedMinMuro ? 'muro' : 'portatil');
+    const minLitersForFormat = effectiveDispenser === 'muro' ? resolvedMinMuro : resolvedMinPortatil;
 
     // Target Variedad: Intentar ofrecer 1 variedad por cada trago por persona
     let targetVariedad = Math.max(1, Math.round(avgDrinks));
@@ -475,9 +568,10 @@ export function calculateEstimatedProposal(
     guests: number,
     drinksPerPerson: number,
     cocktails: CocktailForWizard[] = [],
-    dispenser?: 'portatil' | 'muro'
+    dispenser?: 'portatil' | 'muro',
+    minLitersOverride?: number | Partial<EventMinLitersResolution>
 ) {
-    const config = calculateSmartConfig(guests, drinksPerPerson, false, dispenser);
+    const config = calculateSmartConfig(guests, drinksPerPerson, false, dispenser, minLitersOverride);
 
     // Priorizar cócteles base de la categoría 'Cocktails' (excluyendo complementos como Otros)
     const baseCocktails = cocktails.filter(c => c.category?.toLowerCase() === 'cocktails');
@@ -551,6 +645,8 @@ export interface SummaryData {
     formattedPickupDate: string;
     canHaveMuro: boolean;
     canHavePortatil: boolean;
+    minPortatilLiters: number;
+    minMuroLiters: number;
     manualDiscount: number;
     totalCocktails: number; 
     serviceType?: 'event' | 'direct' | '';
@@ -641,8 +737,13 @@ export function calculateSummaryData(
         if (pd.unit !== 'L') return false;
         return !PORTATIL_COMPATIBLE_SIZES.includes(pd.sizeValue);
     });
-    const canHaveMuro = !hasMuroIncompatibleSize && totalLiters >= MURO_MIN_LITERS;
-    const canHavePortatil = !hasPortatilIncompatibleSize && totalLiters >= PORTATIL_MIN_LITERS;
+    const { minPortatilLiters, minMuroLiters } = resolveEventMinLiters({
+        comunaName: state.contact.comuna,
+        regionCode: state.contact.region,
+        comunas,
+    });
+    const canHaveMuro = !hasMuroIncompatibleSize && totalLiters >= minMuroLiters;
+    const canHavePortatil = !hasPortatilIncompatibleSize && totalLiters >= minPortatilLiters;
     
     let dispenserLabel = 'Dispensador Portátil';
     if (state.dispenser === 'muro') dispenserLabel = 'Muro de Coctelería';
@@ -668,6 +769,8 @@ export function calculateSummaryData(
         formattedPickupDate: formatEventDate(state.eventData.pickupDate),
         canHaveMuro,
         canHavePortatil,
+        minPortatilLiters,
+        minMuroLiters,
         manualDiscount: 0,
         totalCocktails: totalLiters * 5,
         serviceType: state.serviceType

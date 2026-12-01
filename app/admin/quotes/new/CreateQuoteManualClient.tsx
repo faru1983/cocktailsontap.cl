@@ -11,7 +11,7 @@ import { DEFAULT_REGION_CODE } from '@/lib/types';
 import { calculateSummaryData, calculateMaxPickupDate } from '@/lib/wizardLogic';
 import { getDirectSaleDateFieldCopy } from '@/lib/blueExpress';
 import { validateConfirmNowState } from '@/lib/confirmNowValidation';
-import { SITE_URL, MURO_INSTALLATION_COST, PORTATIL_MIN_LITERS, MURO_MIN_LITERS } from '@/lib/config';
+import { SITE_URL, MURO_INSTALLATION_COST } from '@/lib/config';
 import PhoneInput from '@/components/ui/PhoneInput';
 import RegionComunaFields from '@/components/ui/RegionComunaFields';
 import { isValidPhoneE164, toWhatsAppDigits, normalizePhoneE164 } from '@/lib/phone';
@@ -200,7 +200,8 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
     const finalShipping = shippingOverride !== undefined ? shippingOverride : summary.shippingCost;
     const finalInstallation = installationOverride !== undefined ? installationOverride : suggestedInstallation;
     const finalTotal = summary.totalOfferPrice + finalShipping + finalInstallation - discountOverride;
-    const activeMinLiters = currentWizardState.dispenser === 'muro' ? MURO_MIN_LITERS : PORTATIL_MIN_LITERS;
+    const activeMinLiters =
+        currentWizardState.dispenser === 'muro' ? summary.minMuroLiters : summary.minPortatilLiters;
     const belowEventMinLiters =
         serviceType === 'event' && selections.length > 0 && summary.totalLiters < activeMinLiters;
     const directDateCopy =

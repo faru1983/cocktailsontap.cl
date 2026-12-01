@@ -15,7 +15,13 @@ import { confirmQuoteCore } from '@/lib/services/confirmQuoteCore';
 import { validateConfirmNowState } from '@/lib/confirmNowValidation';
 import { stripClientPricing } from '@/lib/catalogPricing';
 import { normalizeEmail, normalizePersonName } from '@/lib/utils';
-import { resolveRegionShortName, validateDirectSaleDate, resolveDirectSaleCarrier, EVENT_DEFAULT_NEXT_DAY_PICKUP_TIME } from '@/lib/wizardLogic';
+import {
+    calculateSummaryData,
+    resolveRegionShortName,
+    validateDirectSaleDate,
+    resolveDirectSaleCarrier,
+    EVENT_DEFAULT_NEXT_DAY_PICKUP_TIME,
+} from '@/lib/wizardLogic';
 import { validateShippingDate } from '@/lib/shippingMethods';
 import { countPortableKegs } from '@/lib/eventCapacity';
 import { checkEventDateAvailability } from '@/lib/services/eventCapacityService';
@@ -128,6 +134,22 @@ export async function createQuoteCore(input: CreateQuoteInput): Promise<CreateQu
 
             if (!hasMainProduct) {
                 return { success: false, error: 'Debes incluir al menos un producto principal en tu pedido.' };
+            }
+
+            if (state.serviceType === 'event' && cocktails.length > 0) {
+                const preSummary = calculateSummaryData(state, cocktails, comunas);
+                if (state.dispenser === 'muro' && !preSummary.canHaveMuro) {
+                    return {
+                        success: false,
+                        error: `El Muro de Coctelería requiere al menos ${preSummary.minMuroLiters}L para la región seleccionada y solo barriles de 20L o 30L.`,
+                    };
+                }
+                if (state.dispenser === 'portatil' && !preSummary.canHavePortatil) {
+                    return {
+                        success: false,
+                        error: `El Dispensador Portátil requiere al menos ${preSummary.minPortatilLiters}L para la región seleccionada y solo barriles de 5L o 10L.`,
+                    };
+                }
             }
         }
 

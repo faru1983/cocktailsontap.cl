@@ -41,6 +41,17 @@
 
 ## Ultimos Cambios
 
+### 01-12-2026 (3) — Litros Mínimos de Eventos Configurables por Región
+
+- **Base de datos (`supabase/migrations/20261201133000_region_event_min_liters.sql`):**
+  - Agregadas columnas nullable `event_min_portatil_liters` (`CHECK 5..500`) y `event_min_muro_liters` (`CHECK 20..1000`) en `public.regions`. Cuando son `NULL`, heredan los estándares globales (`PORTATIL_MIN_LITERS = 10`, `MURO_MIN_LITERS = 60`).
+- **Panel Admin (`components/admin/CoverageSettings.tsx`, `app/actions/admin/adminActions.ts`, `lib/serverData.ts`, `lib/types.ts`):**
+  - Configurables por región en `/admin/settings?tab=cobertura` (`updateQuickRegionField`) con edición inline, validación de rangos y badge resumen cuando difiere del estándar.
+- **Motor compartido, API y MCP (`lib/wizardLogic.ts`, `app/api/v1/catalog/route.ts`, `lib/mcp/cocktailsMcpServer.ts`, `lib/services/createQuoteCore.ts`, `lib/services/confirmQuoteCore.ts`):**
+  - `resolveRegionEventMinLiters` y `resolveEventMinLiters` resuelven el mínimo efectivo por región/comuna; `calculateSmartConfig`, `calculateEstimatedProposal` y `calculateSummaryData` (`SummaryData.minPortatilLiters` / `minMuroLiters` y `canHavePortatil` / `canHaveMuro`) aplican esos umbrales.
+  - `get_catalog_and_delivery` expone `minPortatilLiters` y `minMuroLiters` en `deliveryLookup` y `regions[]`; `calculate_event_proposal`, `create_event_quote_or_reservation`, `update_event_quote`, `createQuoteCore` (flujo público) y `confirmQuoteCore` (manteniendo `allowAdminMinLitersOverride`) validan el mínimo regional.
+  - Actualizados todos los flujos públicos (`EventWizardCheckoutModal`, `EventStepQuickQuote`, `EventWizardReserveFlow`, `EventQuoteView`, `EventReservationFlow`, `EventosAdsLanding`) y advertencia visual en `CreateQuoteManualClient`.
+
 ### 01-12-2026 (2) — Unificación de Recordatorios y Notificaciones (Correo + WhatsApp) en `/admin/reminders`
 
 - **Base de datos (`supabase/migrations/20261201000000_unified_notifications.sql`):**

@@ -10,11 +10,10 @@ import {
     calculateSummaryData,
     getWhatsAppUrl,
     isEventBarrelSizeLabelCompatible,
+    resolveEventMinLiters,
 } from '@/lib/wizardLogic';
 import { formatCurrency, normalizeEmail, normalizePersonName } from '@/lib/utils';
 import {
-    MURO_MIN_LITERS,
-    PORTATIL_MIN_LITERS,
     MURO_INSTALLATION_COST,
 } from '@/lib/config';
 import { createQuote } from '@/app/actions/createQuote';
@@ -257,6 +256,17 @@ export default function EventosAdsLanding({ cocktails, comunas, regions, eventTy
         el.scrollBy({ left: dir === 'left' ? -step : step, behavior: 'smooth' });
     };
 
+    const { minPortatilLiters, minMuroLiters } = useMemo(
+        () =>
+            resolveEventMinLiters({
+                comunaName: comuna,
+                regionCode: region,
+                comunas,
+                regions,
+            }),
+        [comuna, region, comunas, regions]
+    );
+
     // Cócteles totales necesarios según regla del wizard de eventos (invitados * tragos por persona)
     const targetDrinksNeeded = guests > 0 ? guests * drinksPerPerson : 0;
 
@@ -278,11 +288,14 @@ export default function EventosAdsLanding({ cocktails, comunas, regions, eventTy
                 estimatedPricePerDrink: 0,
             };
         }
-        return calculateEstimatedProposal(guests, drinksPerPerson, cocktails);
-    }, [guests, drinksPerPerson, cocktails]);
+        return calculateEstimatedProposal(guests, drinksPerPerson, cocktails, undefined, {
+            minPortatilLiters,
+            minMuroLiters,
+        });
+    }, [guests, drinksPerPerson, cocktails, minPortatilLiters, minMuroLiters]);
 
     const recommendedDispenser: 'portatil' | 'muro' =
-        wizardRecommendedLiters >= MURO_MIN_LITERS ? 'muro' : 'portatil';
+        wizardRecommendedLiters >= minMuroLiters ? 'muro' : 'portatil';
 
     useEffect(() => {
         if (!userOverrodeDispenser && guests > 0) {
@@ -382,9 +395,9 @@ export default function EventosAdsLanding({ cocktails, comunas, regions, eventTy
         const result: WizardSelection[] = [];
         if (topSellers.length === 0 || guests <= 0) return result;
 
-        // Meta de litros según la regla del wizard (y respetando los mínimos del dispensador)
+        // Meta de litros según la regla del wizard (y respetando los mínimos del dispensador por región)
         const effectiveLiters = Math.max(
-            activeDispenser === 'muro' ? MURO_MIN_LITERS : PORTATIL_MIN_LITERS,
+            activeDispenser === 'muro' ? minMuroLiters : minPortatilLiters,
             wizardRecommendedLiters
         );
 
@@ -419,7 +432,7 @@ export default function EventosAdsLanding({ cocktails, comunas, regions, eventTy
             remaining -= sizeNum;
         }
         return result;
-    }, [guests, wizardRecommendedLiters, activeDispenser, topSellers]);
+    }, [guests, wizardRecommendedLiters, activeDispenser, topSellers, minMuroLiters, minPortatilLiters]);
 
     const currentSelections = manualSelections !== null ? manualSelections : autoSelections;
 
@@ -597,7 +610,7 @@ export default function EventosAdsLanding({ cocktails, comunas, regions, eventTy
         if (guests <= 0) {
             errs.liters = 'Indica la cantidad de invitados en el Paso 1 para armar tu barra.';
         } else {
-            const minLiters = activeDispenser === 'muro' ? MURO_MIN_LITERS : PORTATIL_MIN_LITERS;
+            const minLiters = activeDispenser === 'muro' ? minMuroLiters : minPortatilLiters;
             if (summaryData.totalLiters < minLiters) {
                 errs.liters = `El pedido mínimo para ${
                     activeDispenser === 'muro' ? 'Muro de Coctelería' : 'Dispensador Portátil'
@@ -1239,7 +1252,7 @@ export default function EventosAdsLanding({ cocktails, comunas, regions, eventTy
                                         </div>
                                         <div className="flex items-center gap-2">
                                             <Check className="w-4 h-4 text-primary shrink-0" />
-                                            <span>Pedido mínimo {MURO_MIN_LITERS}L · Montaje {formatCurrency(MURO_INSTALLATION_COST)}</span>
+                                            <span>Pedido mínimo {minMuroLiters}L · Montaje {formatCurrency(MURO_INSTALLATION_COST)}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -1573,7 +1586,7 @@ export default function EventosAdsLanding({ cocktails, comunas, regions, eventTy
                                         </p>
                                         <div className="pt-2 border-t border-white/[0.08] flex items-center justify-between text-[0.7rem] text-zinc-400 font-semibold">
                                             <span>Barriles: 20L (100c) y 30L (150c)</span>
-                                            <span className="text-amber-400 font-bold">Mín. {MURO_MIN_LITERS}L</span>
+                                            <span className="text-amber-400 font-bold">Mín. {minMuroLiters}L</span>
                                         </div>
                                     </button>
                                 </div>
@@ -1654,7 +1667,7 @@ export default function EventosAdsLanding({ cocktails, comunas, regions, eventTy
                                                 className={`h-full transition-all duration-300 ${
                                                     summaryData.totalLiters === 0
                                                         ? 'bg-zinc-700'
-                                                        : summaryData.totalLiters < (activeDispenser === 'muro' ? MURO_MIN_LITERS : PORTATIL_MIN_LITERS)
+                                                        : summaryData.totalLiters < (activeDispenser === 'muro' ? minMuroLiters : minPortatilLiters)
                                                         ? 'bg-red-500'
                                                         : summaryData.totalLiters >= wizardRecommendedLiters
                                                         ? 'bg-emerald-400'
@@ -1676,11 +1689,11 @@ export default function EventosAdsLanding({ cocktails, comunas, regions, eventTy
                                                 <span className="text-amber-300 font-medium">
                                                     No tienes barriles en tu barra. Presiona &ldquo;Sugeridos&rdquo; arriba o abre la carta para agregar sabores.
                                                 </span>
-                                            ) : summaryData.totalLiters < (activeDispenser === 'muro' ? MURO_MIN_LITERS : PORTATIL_MIN_LITERS) ? (
+                                            ) : summaryData.totalLiters < (activeDispenser === 'muro' ? minMuroLiters : minPortatilLiters) ? (
                                                 <span className="text-red-400 font-bold flex items-center gap-1">
                                                     <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                                                     <span>
-                                                        Faltan {(activeDispenser === 'muro' ? MURO_MIN_LITERS : PORTATIL_MIN_LITERS) - summaryData.totalLiters}L para el mínimo de {activeDispenser === 'muro' ? 'Muro LED (60L)' : 'Portátil (10L)'}.
+                                                        Faltan {(activeDispenser === 'muro' ? minMuroLiters : minPortatilLiters) - summaryData.totalLiters}L para el mínimo de {activeDispenser === 'muro' ? `Muro LED (${minMuroLiters}L)` : `Portátil (${minPortatilLiters}L)`}.
                                                     </span>
                                                 </span>
                                             ) : summaryData.totalLiters < wizardRecommendedLiters ? (

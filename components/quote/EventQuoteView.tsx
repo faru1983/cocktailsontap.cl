@@ -14,14 +14,13 @@ import PhoneInput from '@/components/ui/PhoneInput';
 import {
     formatEventDate,
     resolveShipping,
+    resolveEventMinLiters,
     isEventBarrelSizeLabelCompatible,
     getSizeLiters,
 } from '@/lib/wizardLogic';
 import { formatGlasswareLabel } from '@/lib/glassware';
 import {
     MURO_INSTALLATION_COST,
-    PORTATIL_MIN_LITERS,
-    MURO_MIN_LITERS,
     MURO_COMPATIBLE_SIZES,
     WHATSAPP_URL,
 } from '@/lib/config';
@@ -263,6 +262,17 @@ export default function EventQuoteView({
     }, [isConfirmedParam]);
 
     // Elegibilidad de Muro
+    const { minPortatilLiters, minMuroLiters } = useMemo(
+        () =>
+            resolveEventMinLiters({
+                comunaName: comuna,
+                regionCode,
+                comunas,
+                regions,
+            }),
+        [comuna, regionCode, comunas, regions]
+    );
+
     const muroEligibility = useMemo(() => {
         let liters = 0;
         let hasIncompatible = false;
@@ -287,9 +297,9 @@ export default function EventQuoteView({
 
         return {
             hasIncompatible,
-            canHaveMuro: liters >= MURO_MIN_LITERS && !hasIncompatible,
+            canHaveMuro: liters >= minMuroLiters && !hasIncompatible,
         };
-    }, [items, availableCocktails]);
+    }, [items, availableCocktails, minMuroLiters]);
 
     const canHaveMuro = muroEligibility.canHaveMuro;
 
@@ -721,7 +731,7 @@ export default function EventQuoteView({
         router.push(`/cotizar/${quote.token}/reservar`);
     };
 
-    const minRequiredLiters = dispenser === 'muro' ? MURO_MIN_LITERS : PORTATIL_MIN_LITERS;
+    const minRequiredLiters = dispenser === 'muro' ? minMuroLiters : minPortatilLiters;
     const minLitersMet = totals.totalLiters >= minRequiredLiters;
 
     // ─── Pantalla de éxito post-creación o post-confirmación ──────────────────

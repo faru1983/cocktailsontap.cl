@@ -20,7 +20,7 @@ import {
     EVENT_DEFAULT_NEXT_DAY_PICKUP_TIME,
 } from '@/lib/wizardLogic';
 import { GLASSWARE_OPTIONS, formatGlasswareLabel } from '@/lib/glassware';
-import { GOOGLE_MAPS_API_KEY, PORTATIL_MIN_LITERS, MURO_MIN_LITERS } from '@/lib/config';
+import { GOOGLE_MAPS_API_KEY } from '@/lib/config';
 import { formatOffsetShortLabel, validateShippingDate } from '@/lib/shippingMethods';
 import { countPortableKegs } from '@/lib/eventCapacity';
 import { AddressAutocomplete } from '@/components/ui/AddressAutocomplete';
@@ -115,7 +115,7 @@ export default function EventWizardReserveFlow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     const summaryData = useMemo(
         () => wizard.calculateSummaryData(),
-        [state.selections, state.dispenser, state.contact.comuna]
+        [state.selections, state.dispenser, state.contact.comuna, state.contact.region]
     );
 
     const summaryForTotals = {
@@ -124,7 +124,8 @@ export default function EventWizardReserveFlow({
         canHaveMuro: summaryData.canHaveMuro,
     };
 
-    const minRequiredLiters = state.dispenser === 'muro' ? MURO_MIN_LITERS : PORTATIL_MIN_LITERS;
+    const minRequiredLiters =
+        state.dispenser === 'muro' ? summaryData.minMuroLiters : summaryData.minPortatilLiters;
     const minLitersMet = summaryData.totalLiters >= minRequiredLiters;
     const isSaving = sendStatus === 'saving';
 
@@ -190,7 +191,7 @@ export default function EventWizardReserveFlow({
             nextErrors.address = 'Ingresa la dirección exacta del evento (mín. 5 caracteres).';
         }
         if (!state.contact.comuna.trim()) {
-            nextErrors.comuna = 'Selecciona la comuna en la Región Metropolitana.';
+            nextErrors.comuna = 'Selecciona la comuna de tu evento.';
             setShowManualRegionComuna(true);
         }
         if (!state.eventData.date.trim()) {
@@ -518,6 +519,16 @@ export default function EventWizardReserveFlow({
                                     <span>
                                         Traslado a <strong>{state.contact.comuna}</strong>:{' '}
                                         <strong className="text-emerald-700">{summaryData.shippingLabel}</strong>
+                                    </span>
+                                </div>
+                            )}
+
+                            {!minLitersMet && (
+                                <div role="alert" className="mt-2.5 rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-xs font-bold text-red-700 flex items-center gap-2">
+                                    <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
+                                    <span>
+                                        El mínimo para {state.dispenser === 'muro' ? 'Muro de Coctelería' : 'Dispensador Portátil'} en{' '}
+                                        {state.contact.comuna ? state.contact.comuna : 'esta región'} es de {minRequiredLiters}L (actual: {summaryData.totalLiters}L). Vuelve al catálogo para ajustar tus barriles.
                                     </span>
                                 </div>
                             )}

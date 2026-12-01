@@ -43,6 +43,8 @@ import {
     formatEventDate,
     formatProductWithVariant,
     getSizeLiters,
+    resolveEventMinLiters,
+    resolveRegionEventMinLiters,
     isEventBarrelSizeLabelCompatible,
     resolveShipping,
 } from '@/lib/wizardLogic';
@@ -468,8 +470,11 @@ async function findRecentDuplicateEventDraft(params: {
 function validateEventDispenserAndItems(
     dispenser: 'portatil' | 'muro',
     items: { productId?: string | null; size: string; quantity: number }[],
-    cocktails: CocktailForWizard[]
+    cocktails: CocktailForWizard[],
+    minLiters?: { minPortatilLiters?: number; minMuroLiters?: number }
 ): string | null {
+    const minPortatilLiters = minLiters?.minPortatilLiters ?? PORTATIL_MIN_LITERS;
+    const minMuroLiters = minLiters?.minMuroLiters ?? MURO_MIN_LITERS;
     const byId = new Map(cocktails.map((c) => [c.id, c]));
     let totalLiquidLiters = 0;
 
@@ -486,15 +491,15 @@ function validateEventDispenserAndItems(
             if (dispenser === 'muro') {
                 return `El Muro de Coctelería solo admite barriles de 20L y 30L ("${cocktail?.name ?? item.productId}" está en ${item.size}). Usa dispenser="portatil" para 5L/10L o elige formatos de 20L/30L.`;
             }
-            return `El Dispensador Portátil solo admite barriles de 5L y 10L ("${cocktail?.name ?? item.productId}" está en ${item.size}). Usa dispenser="muro" (mín. ${MURO_MIN_LITERS}L) o divide en barriles de 10L y 5L.`;
+            return `El Dispensador Portátil solo admite barriles de 5L y 10L ("${cocktail?.name ?? item.productId}" está en ${item.size}). Usa dispenser="muro" (mín. ${minMuroLiters}L) o divide en barriles de 10L y 5L.`;
         }
     }
 
-    if (dispenser === 'muro' && totalLiquidLiters < MURO_MIN_LITERS) {
-        return `El Muro de Coctelería requiere un pedido mínimo de ${MURO_MIN_LITERS}L (actual: ${totalLiquidLiters}L). Agrega más litros en 20L/30L o usa dispenser="portatil".`;
+    if (dispenser === 'muro' && totalLiquidLiters < minMuroLiters) {
+        return `El Muro de Coctelería requiere un pedido mínimo de ${minMuroLiters}L para esta región (actual: ${totalLiquidLiters}L). Agrega más litros en 20L/30L o usa dispenser="portatil" (mín. ${minPortatilLiters}L).`;
     }
-    if (dispenser === 'portatil' && totalLiquidLiters < PORTATIL_MIN_LITERS) {
-        return `El Dispensador Portátil requiere un pedido mínimo de ${PORTATIL_MIN_LITERS}L (actual: ${totalLiquidLiters}L).`;
+    if (dispenser === 'portatil' && totalLiquidLiters < minPortatilLiters) {
+        return `El Dispensador Portátil requiere un pedido mínimo de ${minPortatilLiters}L para esta región (actual: ${totalLiquidLiters}L).`;
     }
     return null;
 }
@@ -690,6 +695,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                         const availableForEvents = Boolean(
                             matchedRegion?.isActive && matchedRegion?.availableForEvents
                         );
+                        const regionMinLiters = resolveRegionEventMinLiters(matchedRegion);
                         const eventShipping =
                             serviceType === 'direct' || !availableForEvents
                                 ? null
@@ -697,7 +703,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                                       serviceType: 'event',
                                       regionCode: matchedComuna.regionCode,
                                       comunaName: matchedComuna.name,
-                                      totalLiters: 10,
+                                      totalLiters: regionMinLiters.minPortatilLiters,
                                       comunas: activeComunas,
                                       shippingMethodsConfig: catalog.shippingMethodsConfig,
                                   });
@@ -720,6 +726,12 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                             comuna: matchedComuna.name,
                             region: matchedComuna.regionShortName,
                             availableForEvents,
+                            ...(availableForEvents
+                                ? {
+                                      minPortatilLiters: regionMinLiters.minPortatilLiters,
+                                      minMuroLiters: regionMinLiters.minMuroLiters,
+                                  }
+                                : {}),
                             ...(eventShipping
                                 ? {
                                       eventShipping,
@@ -798,6 +810,8 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                                       code: r.code,
                                       name: r.shortName,
                                       events: r.availableForEvents,
+                                      minPortatilLiters: r.eventMinPortatilLiters ?? PORTATIL_MIN_LITERS,
+                                      minMuroLiters: r.eventMinMuroLiters ?? MURO_MIN_LITERS,
                                       direct: r.availableForDirect,
                                       carrier: r.shippingCarrier,
                                       eventClp: r.cost,
@@ -836,16 +850,34 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
         async (args) => {
             try {
                 const catalog = await fetchAllProductData();
-                const smart = calculateSmartConfig(args.guests, args.drinksPerPerson, args.serviceType === 'direct', args.dispenser);
-                const estimate =
-                    args.serviceType === 'event'
-                        ? calculateEstimatedProposal(args.guests, args.drinksPerPerson, catalog.cocktails, args.dispenser)
-                        : null;
-
                 const matchedComuna = findComuna(catalog.comunas.filter((c) => c.isActive), args.comuna);
                 const matchedRegion = matchedComuna
                     ? catalog.regions.find((r) => r.code === matchedComuna.regionCode)
                     : undefined;
+                const regionMinLiters = matchedRegion
+                    ? resolveRegionEventMinLiters(matchedRegion)
+                    : resolveEventMinLiters({
+                          comunaName: args.comuna,
+                          comunas: catalog.comunas,
+                          regions: catalog.regions,
+                      });
+                const smart = calculateSmartConfig(
+                    args.guests,
+                    args.drinksPerPerson,
+                    args.serviceType === 'direct',
+                    args.dispenser,
+                    args.serviceType === 'event' ? regionMinLiters : undefined
+                );
+                const estimate =
+                    args.serviceType === 'event'
+                        ? calculateEstimatedProposal(
+                              args.guests,
+                              args.drinksPerPerson,
+                              catalog.cocktails,
+                              args.dispenser,
+                              regionMinLiters
+                          )
+                        : null;
                 let exactSummary: Record<string, unknown> | null = null;
 
                 if (args.items && args.items.length > 0) {
@@ -864,7 +896,12 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                             ? 'muro'
                             : 'portatil');
                     if (args.serviceType === 'event' && args.dispenser) {
-                        const dispenserErr = validateEventDispenserAndItems(args.dispenser, resolvedItems, catalog.cocktails);
+                        const dispenserErr = validateEventDispenserAndItems(
+                            args.dispenser,
+                            resolvedItems,
+                            catalog.cocktails,
+                            regionMinLiters
+                        );
                         if (dispenserErr) {
                             return errorResult(dispenserErr);
                         }
@@ -932,6 +969,8 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                         totalPriceClp: summary.totalPrice,
                         canHaveMuro: summary.canHaveMuro,
                         canHavePortatil: summary.canHavePortatil,
+                        minPortatilLiters: summary.minPortatilLiters,
+                        minMuroLiters: summary.minMuroLiters,
                         pricePerCocktailClp:
                             summary.totalCocktails > 0 ? Math.round(summary.totalPrice / summary.totalCocktails) : 0,
                         items: mappedExactItems,
@@ -960,12 +999,15 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                     recommendation: smart,
                     estimate,
                     exactSummary,
+                    ...(args.serviceType === 'event' ? { minLiters: regionMinLiters } : {}),
                     resolvedComuna: matchedComuna
                         ? {
                               name: matchedComuna.name,
                               regionCode: matchedComuna.regionCode,
                               regionName: matchedComuna.regionName,
                               availableForEvents: Boolean(matchedRegion?.isActive && matchedRegion?.availableForEvents),
+                              minPortatilLiters: regionMinLiters.minPortatilLiters,
+                              minMuroLiters: regionMinLiters.minMuroLiters,
                           }
                         : null,
                 });
@@ -1077,20 +1119,13 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                     return errorResult(resolvedItemsRes.error);
                 }
                 parsed.data.items = resolvedItemsRes.resolved;
-                const dispenserErr = validateEventDispenserAndItems(
-                    parsed.data.dispenser,
-                    parsed.data.items,
-                    catalog.cocktails
-                );
-                if (dispenserErr) {
-                    return errorResult(dispenserErr);
-                }
 
                 const eventRegions = getActiveEventRegionNames(catalog.regions);
                 const matchedComuna = findComuna(
                     catalog.comunas.filter((c) => c.isActive),
                     parsed.data.client.comuna
                 );
+                let regionMinLiters = resolveRegionEventMinLiters(null);
                 if (matchedComuna) {
                     const region = catalog.regions.find((r) => r.code === matchedComuna.regionCode);
                     if (!region || !region.isActive || !region.availableForEvents) {
@@ -1098,12 +1133,23 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                             `La comuna "${matchedComuna.name}" (${matchedComuna.regionShortName}) está fuera de la cobertura de eventos habilitada (${eventRegions.join(', ') || 'sin regiones activas'}). Ofrece barriles desechables 5L en ${SITE_URL}/barriles.`
                         );
                     }
+                    regionMinLiters = resolveRegionEventMinLiters(region);
                     parsed.data.client.comuna = matchedComuna.name;
                     parsed.data.client.region = matchedComuna.regionCode;
                 } else {
                     return errorResult(
                         `Comuna no encontrada: "${parsed.data.client.comuna}". Verifica la ortografía o confirma si pertenece a las regiones habilitadas (${eventRegions.join(', ') || 'consultar'}).`
                     );
+                }
+
+                const dispenserErr = validateEventDispenserAndItems(
+                    parsed.data.dispenser,
+                    parsed.data.items,
+                    catalog.cocktails,
+                    regionMinLiters
+                );
+                if (dispenserErr) {
+                    return errorResult(dispenserErr);
                 }
 
                 const state = mapEventQuoteToWizardState(parsed.data);
@@ -1265,7 +1311,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 const db = createServerClient();
                 const { data: existingQuote, error: fetchErr } = await db
                     .from('quotes')
-                    .select('id, status, service_type, dispenser, event_date, guests, event_type_id, event_type_other, quote_items(id, product_id, size, quantity, variant)')
+                    .select('id, status, service_type, dispenser, event_date, guests, event_type_id, event_type_other, comuna_name, region_name, quote_items(id, product_id, size, quantity, variant)')
                     .eq('token', token)
                     .single();
 
@@ -1327,6 +1373,12 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 }
 
                 let nextComuna: { comuna_name: string; region_name: string } | undefined;
+                let regionMinLiters = resolveEventMinLiters({
+                    comunaName: existingQuote.comuna_name,
+                    regionCode: existingQuote.region_name,
+                    comunas: catalog.comunas,
+                    regions: catalog.regions,
+                });
                 if (args.comuna?.trim()) {
                     const activeComunas = catalog.comunas.filter((c) => c.isActive);
                     const eventRegions = getActiveEventRegionNames(catalog.regions);
@@ -1342,6 +1394,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                             `La comuna "${matchedComuna.name}" (${matchedComuna.regionShortName}) está fuera de la cobertura de eventos habilitada (${eventRegions.join(', ') || 'sin regiones activas'}).`
                         );
                     }
+                    regionMinLiters = resolveRegionEventMinLiters(region);
                     nextComuna = {
                         comuna_name: matchedComuna.name,
                         region_name: matchedComuna.regionShortName,
@@ -1361,7 +1414,8 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 const dispenserErr = validateEventDispenserAndItems(
                     inferredDispenser,
                     nextItems.map((i) => ({ productId: i.product_id, size: i.size, quantity: i.quantity })),
-                    catalog.cocktails
+                    catalog.cocktails,
+                    regionMinLiters
                 );
                 if (dispenserErr) {
                     return errorResult(dispenserErr);

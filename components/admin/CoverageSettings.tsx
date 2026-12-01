@@ -51,6 +51,8 @@ export interface AdminRegionRow {
     cost: number | null;
     direct_sale_delivery_cost: number | null;
     free_from: number | null;
+    event_min_portatil_liters?: number | null;
+    event_min_muro_liters?: number | null;
     shipping_carrier?: ShippingCarrier | null;
     blue_express_zone?: BlueExpressZone | null;
 }
@@ -70,6 +72,7 @@ export interface AdminComunaRow {
 }
 
 type RateField = 'cost' | 'direct_sale_delivery_cost' | 'free_from';
+type RegionRateField = RateField | 'event_min_portatil_liters' | 'event_min_muro_liters';
 
 const PROVINCE_ORDER: Record<string, string[]> = {
     XV: ['Arica', 'Parinacota'],
@@ -313,10 +316,10 @@ export default function CoverageSettings({
         }
     };
 
-    const handleRegionRateBlur = async (field: RateField, raw: string) => {
+    const handleRegionRateBlur = async (field: RegionRateField, raw: string) => {
         if (!selectedRegion) return;
         const numValue = parseNullableInt(raw);
-        if (selectedRegion[field] === numValue) return;
+        if ((selectedRegion[field] ?? null) === numValue) return;
 
         setSavingId(`${selectedRegion.id}-${field}`);
         try {
@@ -506,7 +509,7 @@ export default function CoverageSettings({
                 )}
                 <input
                     type="number"
-                    key={`${label}-${value}`}
+                    key={`${selectedRegion?.id ?? 'r'}-${label}-${value}`}
                     defaultValue={displayRate(value)}
                     placeholder={placeholder}
                     className={`bg-transparent border-none p-0 w-full ${colorClass} text-sm font-black focus:ring-0 outline-none ${saving ? 'opacity-40' : ''}`}
@@ -654,6 +657,9 @@ export default function CoverageSettings({
                                             <span className="text-[8px] bg-emerald-500/15 text-emerald-400 px-1.5 py-0.5 rounded font-black uppercase flex items-center gap-0.5">
                                                 <CalendarDays size={8} />
                                                 Eventos
+                                                {region.event_min_portatil_liters
+                                                    ? ` · ≥${region.event_min_portatil_liters}L`
+                                                    : ''}
                                             </span>
                                         )}
                                         {region.available_for_direct && (
@@ -828,6 +834,31 @@ export default function CoverageSettings({
                                         colorClass="text-emerald-400"
                                         saving={savingId === `${selectedRegion.id}-free_from`}
                                         onBlur={(raw) => handleRegionRateBlur('free_from', raw)}
+                                        unit="liters"
+                                    />
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                                    <RateInput
+                                        label="Pedido Mín. Portátil (L) · Vacío = 10L"
+                                        value={selectedRegion.event_min_portatil_liters ?? null}
+                                        placeholder="10 (default)"
+                                        colorClass="text-amber-300"
+                                        saving={savingId === `${selectedRegion.id}-event_min_portatil_liters`}
+                                        onBlur={(raw) =>
+                                            handleRegionRateBlur('event_min_portatil_liters', raw)
+                                        }
+                                        unit="liters"
+                                    />
+                                    <RateInput
+                                        label="Pedido Mín. Muro (L) · Vacío = 60L"
+                                        value={selectedRegion.event_min_muro_liters ?? null}
+                                        placeholder="60 (default)"
+                                        colorClass="text-amber-300"
+                                        saving={savingId === `${selectedRegion.id}-event_min_muro_liters`}
+                                        onBlur={(raw) =>
+                                            handleRegionRateBlur('event_min_muro_liters', raw)
+                                        }
                                         unit="liters"
                                     />
                                 </div>

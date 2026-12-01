@@ -23,7 +23,6 @@ import {
     validateDirectSaleDate,
     resolveDirectSaleCarrier,
 } from '@/lib/wizardLogic';
-import { PORTATIL_MIN_LITERS, MURO_MIN_LITERS } from '@/lib/config';
 import { normalizePhoneE164 } from '@/lib/phone';
 import { countPortableKegs } from '@/lib/eventCapacity';
 import { checkEventDateAvailability } from '@/lib/services/eventCapacityService';
@@ -165,7 +164,8 @@ export async function confirmQuoteCore(
         );
 
         if (!isDirectSale && !options.allowAdminMinLitersOverride) {
-            const minRequiredLiters = data.dispenser === 'muro' ? MURO_MIN_LITERS : PORTATIL_MIN_LITERS;
+            const minRequiredLiters =
+                data.dispenser === 'muro' ? summary.minMuroLiters : summary.minPortatilLiters;
             if (summary.totalLiters < minRequiredLiters) {
                 return {
                     success: false,
@@ -175,13 +175,13 @@ export async function confirmQuoteCore(
             if (data.dispenser === 'muro' && !summary.canHaveMuro) {
                 return {
                     success: false,
-                    error: `El Muro de Coctelería requiere al menos ${MURO_MIN_LITERS}L y solo barriles de 20L o 30L.`,
+                    error: `El Muro de Coctelería requiere al menos ${summary.minMuroLiters}L y solo barriles de 20L o 30L.`,
                 };
             }
             if (data.dispenser === 'portatil' && !summary.canHavePortatil) {
                 return {
                     success: false,
-                    error: `El Dispensador Portátil requiere al menos ${PORTATIL_MIN_LITERS}L y solo barriles de 5L o 10L.`,
+                    error: `El Dispensador Portátil requiere al menos ${summary.minPortatilLiters}L y solo barriles de 5L o 10L.`,
                 };
             }
         }

@@ -7,7 +7,6 @@ import { formatCurrency, normalizeEmail, normalizePersonName } from '@/lib/utils
 import { isValidPhoneE164, isChilePrefixOnly } from '@/lib/phone';
 import { formatOffsetShortLabel, validateShippingDate } from '@/lib/shippingMethods';
 import { countPortableKegs } from '@/lib/eventCapacity';
-import { PORTATIL_MIN_LITERS, MURO_MIN_LITERS } from '@/lib/config';
 import PhoneInput from '@/components/ui/PhoneInput';
 import RegionComunaFields from '@/components/ui/RegionComunaFields';
 import ShippingDatePicker from '@/components/ui/ShippingDatePicker';
@@ -68,7 +67,7 @@ export default function EventStepQuickQuote({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     const summaryData = useMemo(
         () => wizard.calculateSummaryData(),
-        [state.selections, state.dispenser, state.contact.comuna]
+        [state.selections, state.dispenser, state.contact.comuna, state.contact.region]
     );
 
     const regularEventTypes = useMemo(
@@ -76,7 +75,8 @@ export default function EventStepQuickQuote({
         [eventTypes]
     );
 
-    const minRequiredLiters = state.dispenser === 'muro' ? MURO_MIN_LITERS : PORTATIL_MIN_LITERS;
+    const minRequiredLiters =
+        state.dispenser === 'muro' ? summaryData.minMuroLiters : summaryData.minPortatilLiters;
     const minLitersMet = summaryData.totalLiters >= minRequiredLiters;
     const isSaving = sendStatus === 'saving';
 
@@ -505,6 +505,16 @@ export default function EventStepQuickQuote({
                             </button>
                         )}
                     </fieldset>
+
+                    {!minLitersMet && (
+                        <div role="alert" className="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-xs sm:text-sm font-bold flex items-center gap-2">
+                            <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
+                            <span>
+                                Para {state.contact.comuna ? `la región seleccionada (${state.contact.comuna})` : 'esta región'}, el pedido mínimo de{' '}
+                                {state.dispenser === 'muro' ? 'Muro de Coctelería' : 'Dispensador Portátil'} es de {minRequiredLiters}L (llevas {summaryData.totalLiters}L). Vuelve al catálogo para sumar barriles.
+                            </span>
+                        </div>
+                    )}
 
                     {displayError && (
                         <div

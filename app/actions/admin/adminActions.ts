@@ -1411,6 +1411,8 @@ export async function updateQuickRegionField(
         cost?: number | null;
         direct_sale_delivery_cost?: number | null;
         free_from?: number | null;
+        event_min_portatil_liters?: number | null;
+        event_min_muro_liters?: number | null;
         is_active?: boolean;
         available_for_events?: boolean;
         available_for_direct?: boolean;
@@ -1419,6 +1421,24 @@ export async function updateQuickRegionField(
     }
 ) {
     await checkAuth();
+    if (
+        updates.event_min_portatil_liters !== undefined &&
+        updates.event_min_portatil_liters !== null &&
+        (!Number.isInteger(updates.event_min_portatil_liters) ||
+            updates.event_min_portatil_liters < 5 ||
+            updates.event_min_portatil_liters > 500)
+    ) {
+        throw new Error('El mínimo regional para Dispensador Portátil debe estar entre 5L y 500L (o vacío para usar 10L).');
+    }
+    if (
+        updates.event_min_muro_liters !== undefined &&
+        updates.event_min_muro_liters !== null &&
+        (!Number.isInteger(updates.event_min_muro_liters) ||
+            updates.event_min_muro_liters < 20 ||
+            updates.event_min_muro_liters > 1000)
+    ) {
+        throw new Error('El mínimo regional para Muro de Coctelería debe estar entre 20L y 1000L (o vacío para usar 60L).');
+    }
     const db = createServerClient();
     const { error } = await db.from('regions').update(updates).eq('id', id);
     if (error) throw new Error(error.message);

@@ -84,7 +84,7 @@ export const fetchAllProductData = unstable_cache(
             supabase
                 .from('regions')
                 .select(
-                    'id, name, short_name, code, display_order, is_active, available_for_events, available_for_direct, cost, direct_sale_delivery_cost, free_from, shipping_carrier, blue_express_zone'
+                    'id, name, short_name, code, display_order, is_active, available_for_events, available_for_direct, cost, direct_sale_delivery_cost, free_from, shipping_carrier, blue_express_zone, event_min_portatil_liters, event_min_muro_liters'
                 )
                 .order('display_order', { ascending: true }),
             supabase
@@ -136,6 +136,8 @@ export const fetchAllProductData = unstable_cache(
             cost: numOrNull(r.cost),
             directSaleDeliveryCost: numOrNull(r.direct_sale_delivery_cost),
             freeFrom: numOrNull(r.free_from),
+            eventMinPortatilLiters: numOrNull(r.event_min_portatil_liters),
+            eventMinMuroLiters: numOrNull(r.event_min_muro_liters),
         }));
 
         const regionsById = new Map(regions.map((r) => [r.id, r]));
@@ -160,6 +162,8 @@ export const fetchAllProductData = unstable_cache(
                     regionCost: region.cost,
                     regionDirectSaleDeliveryCost: region.directSaleDeliveryCost,
                     regionFreeFrom: region.freeFrom,
+                    regionEventMinPortatilLiters: region.eventMinPortatilLiters,
+                    regionEventMinMuroLiters: region.eventMinMuroLiters,
                     regionShippingCarrier: region.shippingCarrier,
                     regionBlueExpressZone: region.blueExpressZone,
                     shippingCarrier:

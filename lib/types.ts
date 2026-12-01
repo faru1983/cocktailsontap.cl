@@ -130,6 +130,10 @@ export interface Region {
     directSaleDeliveryCost: number | null;
     /** Umbral litros de Evento Gratis (solo eventos / traslado propio); null = hereda/no aplica. */
     freeFrom: number | null;
+    /** Pedido mínimo de litros en esta región para Dispensador Portátil; null = default global (10L). */
+    eventMinPortatilLiters: number | null;
+    /** Pedido mínimo de litros en esta región para Muro de Coctelería; null = default global (60L). */
+    eventMinMuroLiters: number | null;
 }
 
 /** Comuna con override opcional; null en tarifas = hereda de la región. */
@@ -148,6 +152,8 @@ export interface Comuna {
     regionCost: number | null;
     regionDirectSaleDeliveryCost: number | null;
     regionFreeFrom: number | null;
+    regionEventMinPortatilLiters?: number | null;
+    regionEventMinMuroLiters?: number | null;
     regionShippingCarrier: 'own' | 'blue_express';
     regionBlueExpressZone: 'misma_zona' | 'centro' | 'extremo' | null;
     /** Override comuna; null = hereda región. */
