@@ -7,7 +7,17 @@ export type ConfirmLineInput = {
     variant?: string | null;
 };
 
-/** Resuelve la variante contra `variant_config` del producto (Zero Trust). */
+function normalizeVariantKey(value: string): string {
+    return value
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+/** Resuelve la variante contra `variant_config` del producto (Zero Trust, tolerante a alias/mayúsculas). */
 export function resolveProductVariant(
     requestedVariant: string | null | undefined,
     cocktail: Pick<CocktailForWizard, 'variant_config'>
@@ -15,7 +25,31 @@ export function resolveProductVariant(
     const config = cocktail.variant_config;
     if (!config || !config.options || config.options.length === 0) return null;
     const trimmed = typeof requestedVariant === 'string' ? requestedVariant.trim() : '';
-    if (trimmed && config.options.includes(trimmed)) return trimmed;
+    if (trimmed) {
+        if (config.options.includes(trimmed)) return trimmed;
+        const needle = normalizeVariantKey(trimmed);
+        const exactNorm = config.options.find((opt) => normalizeVariantKey(opt) === needle);
+        if (exactNorm) return exactNorm;
+
+        // Alias comunes de bebidas en Chile (ej. "Coca-Cola Zero" -> "Coca Zero", "Coca Normal" -> "Coca Original")
+        const wantsZero = /\b(zero|cero|light|sin azucar)\b/.test(needle);
+        const wantsCoca = /\bcoca\b/.test(needle);
+        const wantsSprite = /\bsprite\b/.test(needle);
+        if (wantsCoca) {
+            const matched = config.options.find((opt) => {
+                const k = normalizeVariantKey(opt);
+                return k.includes('coca') && (wantsZero ? k.includes('zero') : !k.includes('zero'));
+            });
+            if (matched) return matched;
+        }
+        if (wantsSprite) {
+            const matched = config.options.find((opt) => {
+                const k = normalizeVariantKey(opt);
+                return k.includes('sprite') && (wantsZero ? k.includes('zero') : !k.includes('zero'));
+            });
+            if (matched) return matched;
+        }
+    }
     return config.default || config.options[0];
 }
 

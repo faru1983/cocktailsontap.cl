@@ -41,6 +41,28 @@
 
 ## Ultimos Cambios
 
+### 30-11-2026 (3) — Blindaje Integral del Servidor MCP (`/api/mcp`), Motor de Propuestas y Prevención de Duplicados
+
+- **Motor compartido ([`lib/wizardLogic.ts`](file:///c:/Webs/cocktailsontap.cl/lib/wizardLogic.ts), [`lib/catalogPricing.ts`](file:///c:/Webs/cocktailsontap.cl/lib/catalogPricing.ts)):**
+  - `calculateSmartConfig` y `calculateEstimatedProposal` aceptan ahora `dispenser?: 'portatil' | 'muro'` y garantizan compatibilidad estricta de formatos sin mezclar tamaños ilegales (`Portátil`: solo `5L/10L` ≥ 10L; `Muro`: solo `20L/30L` ≥ 60L).
+  - `resolveProductVariant` incorpora resolución tolerante a mayúsculas, acentos y alias chilenos de bebidas (`"coca-cola zero"` → `"Coca Zero"`, `"coca normal"` → `"Coca Original"`, `"sprite zero"` → `"Sprite Zero"`).
+- **Servidor MCP ([`lib/mcp/cocktailsMcpServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/cocktailsMcpServer.ts)):**
+  - Normalización tolerante de enums (`McpDispenserSchema`, `McpCatalogServiceTypeSchema`, `McpProposalServiceTypeSchema`, alias `productName`/`name`/`cantidad`) y alias de nombres de cócteles (`caipirinha`, `gin tonic`, `pisco sour`, `margarita`, `aperol`, coincidencia exacta prioritaria para `"sangria"`).
+  - `create_event_quote_or_reservation` incorpora lock de concurrencia en memoria (15s) para bloquear llamadas paralelas idénticas, deduplicación ampliada a 30 minutos (indicando usar `update_event_quote` cuando ya existe borrador reciente del mismo cliente/fecha) y respuesta enriquecida con desglose completo de ítems, subtotales, descuento, traslado e instalación (eliminando la doble llamada previa a `calculate_event_proposal`).
+  - Agregada herramienta de solo lectura **`get_active_event_quote`** para recuperar por `token`, teléfono de WhatsApp o correo la cotización/reserva más reciente del cliente (`draft` o `confirmed`).
+  - Verificado con `npx tsc --noEmit` y tests unitarios sin errores (en local, pendiente de `git push`).
+
+### 30-11-2026 (2) — Nueva Sección `/admin/inventario` (Inventario Aislado, Valorización y Lista de Compras)
+
+- **Base de datos (`supabase/migrations/20261130120000_inventory.sql`):**
+  - Creadas tablas `inventory_items`, `inventory_counts` e `inventory_count_items` con RLS habilitado exclusivamente para `service_role`.
+  - Unificado el insumo duplicado `Tres Erres Transparente 40°` → `Pisco 3R Transparente 40°` en `recipe_items` (marcando el duplicado como `is_active = false`, `hide_in_production = true`) y normalizado el proveedor `Distribuidora Dorsal` en `ingredients`.
+  - Sembrados `36` ítems activos de inventario: `29` vinculados vía `ingredient_id` a `ingredients` (licores, bebidas base, pulpas, limón amarillo/naranja en malla, limón sutil en kg y agua filtrada en bidón 20L, excluyendo `Barril Pet 5L Talos`, `Goma de menta`, `Albumina`, `Pomelo` y decoraciones) + `7` ítems propios de bodega (`Coca-Cola Original 3L`, `Coca-Cola Zero 3L`, `Sprite 3L`, `Sprite Zero 3L`, `Azúcar` `$700/kg`, `Hielo Cubo` `$506/kg` y `Hielo Frappé` `$506/kg`).
+- **Lógica pura, servicio y Server Actions ([`lib/inventory.ts`](file:///c:/Webs/cocktailsontap.cl/lib/inventory.ts), [`lib/services/inventoryService.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/inventoryService.ts), [`app/actions/admin/inventoryActions.ts`](file:///c:/Webs/cocktailsontap.cl/app/actions/admin/inventoryActions.ts), [`recetarioActions.ts`](file:///c:/Webs/cocktailsontap.cl/app/actions/admin/recetarioActions.ts), [`lib/types.ts`](file:///c:/Webs/cocktailsontap.cl/lib/types.ts)):**
+  - Cálculo de valorización total/por categoría, variación vs toma anterior, stock óptimo, lista de compras agrupada por proveedor y mensajes WhatsApp; sincronización bidireccional de precio y proveedor para ítems vinculados con `ingredients` y normalización `normalizeSupplierName` en Recetario e Inventario.
+- **UI y navegación ([`app/admin/inventario/page.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/inventario/page.tsx), [`InventarioClient.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/inventario/InventarioClient.tsx), [`AdminSidebar.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/AdminSidebar.tsx)):**
+  - Enlace directo `Inventario` en el menú lateral con 3 pestañas (`Stock y Valorización`, `Tomar Inventario` estilo bar con decimales y botones `±0.25/±0.5/+1`, y `Lista de Compras` por proveedor con envío a WhatsApp).
+
 ### 30-11-2026 — Nueva Sección `/admin/agenda` (Agenda Operativa, Resumen de Carga, Checklist Móvil y Reglas Configurables)
 
 - **Base de datos (`supabase/migrations/20261130000000_agenda_checklist_states.sql` + `site_settings`):**

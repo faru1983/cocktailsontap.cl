@@ -491,7 +491,7 @@ async function syncQuoteLeadToDeskcomm(
     config: DeskcommConfig,
     quote: Quote,
     targetStage: 'quoted' | 'won'
-): Promise<string | null> {
+): Promise<{ leadId: string; isMetaAdsLead: boolean } | null> {
     if (!config.webhookUrl) return null;
 
     const normalizedPhone = normalizePhoneE164(quote.client_phone || '');
@@ -553,6 +553,15 @@ async function syncQuoteLeadToDeskcomm(
         console.warn('[DeskcommCRM] Error actualizando lead PATCH:', patchRes.status, patchRes.rawText.slice(0, 300));
     }
 
+    const patchedLead = unwrapData(patchRes.data);
+    const isMetaAdsLead =
+        patchedLead?.source === 'meta_ads' ||
+        Boolean(
+            patchedLead?.source_metadata &&
+                typeof patchedLead.source_metadata === 'object' &&
+                'meta_capi_lead_birth_v1' in (patchedLead.source_metadata as Record<string, unknown>)
+        );
+
     if (targetStage === 'won') {
         await moveLeadStageViaMcp(
             config,
@@ -562,7 +571,34 @@ async function syncQuoteLeadToDeskcomm(
         );
     }
 
-    return leadId;
+    return { leadId, isMetaAdsLead };
+}
+
+/**
+ * Sincroniza una reserva confirmada de evento con DeskcommCRM (etapa won + monto CLP)
+ * e informa si el lead posee atribución CTWA/meta_ads en DeskcommCRM (caso en que
+ * DeskcommCRM reporta Purchase oficial con business_messaging + ctwa_clid).
+ */
+export async function syncConfirmedEventLeadToDeskcomm(
+    quote: Quote
+): Promise<{ synced: boolean; handledByDeskcommMetaCapi: boolean }> {
+    const config = getDeskcommConfig();
+    if (!config) return { synced: false, handledByDeskcommMetaCapi: false };
+
+    const settings = await getWhatsappNotificationSettings();
+    if (!settings.syncDeskcommLeads) return { synced: false, handledByDeskcommMetaCapi: false };
+
+    try {
+        const res = await syncQuoteLeadToDeskcomm(config, quote, 'won');
+        if (!res) return { synced: false, handledByDeskcommMetaCapi: false };
+        return {
+            synced: true,
+            handledByDeskcommMetaCapi: res.isMetaAdsLead,
+        };
+    } catch (err) {
+        console.error('[DeskcommCRM] Error en syncConfirmedEventLeadToDeskcomm:', err);
+        return { synced: false, handledByDeskcommMetaCapi: false };
+    }
 }
 
 export async function sendWhatsappMessageViaDeskcomm(params: {
@@ -771,13 +807,16 @@ export async function notifyWebQuoteCreated(quote: QuoteWithOptionalItems): Prom
 /**
  * Notifica por WhatsApp y mueve el Lead a "Reserva / Pedido confirmado" cuando se confirma un evento.
  */
-export async function notifyEventQuoteConfirmed(quote: QuoteWithOptionalItems): Promise<void> {
+export async function notifyEventQuoteConfirmed(
+    quote: QuoteWithOptionalItems,
+    opts?: { skipLeadSync?: boolean }
+): Promise<void> {
     const config = getDeskcommConfig();
     if (!config) return;
 
     const settings = await getWhatsappNotificationSettings();
 
-    if (settings.syncDeskcommLeads) {
+    if (settings.syncDeskcommLeads && !opts?.skipLeadSync) {
         try {
             await syncQuoteLeadToDeskcomm(config, quote, 'won');
         } catch (err) {

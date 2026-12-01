@@ -44,7 +44,27 @@ import {
     isEventBarrelSizeLabelCompatible,
     resolveShipping,
 } from '@/lib/wizardLogic';
+import { resolveProductVariant } from '@/lib/catalogPricing';
 import type { CocktailForWizard, Comuna, WizardState } from '@/lib/types';
+
+// Lock en memoria (15s) para prevenir duplicaciones por llamadas paralelas del LLM en el mismo turno
+const IN_FLIGHT_QUOTE_CREATES = new Map<string, number>();
+const IN_FLIGHT_TTL_MS = 15_000;
+
+function acquireInFlightQuoteLock(key: string): boolean {
+    const now = Date.now();
+    for (const [k, expiresAt] of IN_FLIGHT_QUOTE_CREATES.entries()) {
+        if (expiresAt <= now) IN_FLIGHT_QUOTE_CREATES.delete(k);
+    }
+    const existing = IN_FLIGHT_QUOTE_CREATES.get(key);
+    if (existing && existing > now) return false;
+    IN_FLIGHT_QUOTE_CREATES.set(key, now + IN_FLIGHT_TTL_MS);
+    return true;
+}
+
+function releaseInFlightQuoteLock(key: string): void {
+    IN_FLIGHT_QUOTE_CREATES.delete(key);
+}
 
 export interface CocktailsMcpContext {
     contactPhone?: string;
@@ -96,6 +116,50 @@ function normalizeText(value: string): string {
         .trim();
 }
 
+function normalizeDispenserValue(raw: unknown): 'portatil' | 'muro' | undefined {
+    if (typeof raw !== 'string') return undefined;
+    const norm = normalizeText(raw);
+    if (!norm) return undefined;
+    if (norm.includes('muro')) return 'muro';
+    if (norm.includes('portatil') || norm.includes('dispensador') || norm.includes('portable')) return 'portatil';
+    return undefined;
+}
+
+const McpDispenserSchema = z.preprocess(
+    (val) => {
+        if (val === undefined || val === null || val === '') return undefined;
+        return normalizeDispenserValue(val) ?? val;
+    },
+    z.enum(['portatil', 'muro'], {
+        message: 'Dispensador inválido. Usa "portatil" o "muro".',
+    })
+);
+
+function normalizeServiceTypeValue(raw: unknown): 'event' | 'direct' | 'all' | undefined {
+    if (typeof raw !== 'string') return undefined;
+    const norm = normalizeText(raw);
+    if (!norm) return undefined;
+    if (norm === 'event' || norm.startsWith('evento')) return 'event';
+    if (norm === 'direct' || norm.startsWith('directo') || norm.includes('barril') || norm.includes('desechable')) return 'direct';
+    if (norm === 'all' || norm === 'todos' || norm === 'todo') return 'all';
+    return undefined;
+}
+
+const McpCatalogServiceTypeSchema = z.preprocess(
+    (val) => (val === undefined || val === null || val === '' ? undefined : normalizeServiceTypeValue(val) ?? val),
+    z.enum(['event', 'direct', 'all'])
+);
+
+const McpProposalServiceTypeSchema = z.preprocess(
+    (val) => {
+        if (val === undefined || val === null || val === '') return 'event';
+        const norm = normalizeServiceTypeValue(val);
+        if (norm === 'event' || norm === 'direct') return norm;
+        return val;
+    },
+    z.enum(['event', 'direct']).default('event')
+);
+
 const McpSizeSchema = z
     .union([z.string(), z.number()])
     .transform((val) => {
@@ -118,10 +182,13 @@ function extractQuoteToken(raw: string): string {
 }
 
 const McpItemInputSchema = z.object({
-    productId: z.string().min(1).describe('UUID o nombre exacto del cóctel en el catálogo'),
+    productId: z.string().min(1).optional().describe('UUID o nombre exacto del cóctel en el catálogo'),
+    productName: z.string().min(1).optional().describe('Alias de productId (nombre del cóctel)'),
+    name: z.string().min(1).optional().describe('Alias de productId (nombre del cóctel)'),
     size: McpSizeSchema.describe('Tamaño del barril (ej. "5L", "10L", "20L", "30L")'),
-    quantity: z.number().int().min(1).max(50).optional().describe('Cantidad de barriles (1..50)'),
-    qty: z.number().int().min(1).max(50).optional().describe('Alias de quantity'),
+    quantity: z.coerce.number().int().min(1).max(50).optional().describe('Cantidad de barriles (1..50)'),
+    qty: z.coerce.number().int().min(1).max(50).optional().describe('Alias de quantity'),
+    cantidad: z.coerce.number().int().min(1).max(50).optional().describe('Alias de quantity'),
     variant: z
         .string()
         .max(120)
@@ -143,15 +210,22 @@ function normalizeMcpItemsInput(
 ): { items: RawMcpItem[]; error: null } | { items: null; error: string } {
     const normalized: RawMcpItem[] = [];
     for (const item of items) {
-        const qty = item.quantity ?? item.qty;
+        const productKey = (item.productId ?? item.productName ?? item.name ?? '').trim();
+        if (!productKey) {
+            return {
+                items: null,
+                error: 'Falta productId (nombre exacto o UUID del cóctel) en uno de los ítems.',
+            };
+        }
+        const qty = item.quantity ?? item.qty ?? item.cantidad;
         if (qty === undefined || !Number.isInteger(qty) || qty < 1 || qty > 50) {
             return {
                 items: null,
-                error: `Cantidad inválida o faltante para "${item.productId}" (${item.size}). Indica quantity entre 1 y 50.`,
+                error: `Cantidad inválida o faltante para "${productKey}" (${item.size}). Indica quantity entre 1 y 50.`,
             };
         }
         normalized.push({
-            productId: item.productId,
+            productId: productKey,
             size: item.size,
             quantity: qty,
             ...(item.variant ? { variant: item.variant } : {}),
@@ -185,6 +259,20 @@ function normalizeMcpClientName(input: {
     return { firstName: input.fallbackFirstName ?? '', lastName: rawLast };
 }
 
+const PRODUCT_NAME_ALIASES: Record<string, string> = {
+    caipirinha: 'caipirina',
+    'gin tonic': 'gin and tonic',
+    'gin & tonic': 'gin and tonic',
+    'gin y tonic': 'gin and tonic',
+    'pisco sour': 'pisco sour clasico',
+    margarita: 'tequila margarita',
+    aperol: 'aperol spritz',
+    'mojito clasico': 'mojito tradicional',
+    'mojito clasico sin alcohol': 'mojito tradicional sin alcohol',
+    'whiskcola': 'whiskcola johnnie walker black label 40°',
+    'whiscola': 'whiskcola johnnie walker black label 40°',
+};
+
 /**
  * Resuelve `productId` (acepta UUID exacto o nombre/slug normalizado del catálogo)
  * y `size` (acepta "5L", "5l", "5", 5, etc.) contra los precios reales del producto.
@@ -201,7 +289,8 @@ function resolveMcpItemsAgainstCatalog(
         let product = byId.get(rawKey);
 
         if (!product) {
-            const needle = normalizeText(rawKey.replace(/[-_]+/g, ' '));
+            const rawNorm = normalizeText(rawKey.replace(/[-_]+/g, ' ').replace(/\s+/g, ' '));
+            const needle = PRODUCT_NAME_ALIASES[rawNorm] ?? rawNorm;
             const exact = cocktails.filter((c) => normalizeText(c.name) === needle);
             if (exact.length === 1) {
                 product = exact[0];
@@ -210,10 +299,19 @@ function resolveMcpItemsAgainstCatalog(
                 if (partial.length === 1) {
                     product = partial[0];
                 } else if (partial.length > 1) {
-                    return {
-                        resolved: null,
-                        error: `Producto ambiguo "${item.productId}". Especifica uno exacto: ${partial.map((p) => p.name).join(', ')}.`,
-                    };
+                    // Si el cliente no pidió explícitamente "sin alcohol", evitar ambigüedad falsa cuando existe 1 solo cóctel con alcohol exacto-prefijo
+                    const wantsSinAlcohol = needle.includes('sin alcohol') || needle.includes('mocktail');
+                    const nonMocktail = !wantsSinAlcohol
+                        ? partial.filter((p) => !normalizeText(p.name).includes('sin alcohol'))
+                        : [];
+                    if (nonMocktail.length === 1 && normalizeText(nonMocktail[0].name) === needle) {
+                        product = nonMocktail[0];
+                    } else {
+                        return {
+                            resolved: null,
+                            error: `Producto ambiguo "${item.productId}". Especifica uno exacto: ${partial.map((p) => p.name).join(', ')}.`,
+                        };
+                    }
                 }
             }
         }
@@ -235,10 +333,12 @@ function resolveMcpItemsAgainstCatalog(
             };
         }
 
+        const resolvedVariant = resolveProductVariant(item.variant, product);
         resolved.push({
             ...item,
             productId: product.id,
             size: matchedSizeKey,
+            ...(resolvedVariant ? { variant: resolvedVariant } : {}),
         });
     }
 
@@ -272,6 +372,14 @@ function buildItemSignature(items: { product_id?: string | null; productId?: str
         .sort();
 }
 
+type DuplicateDraftMatch = {
+    kind: 'exact' | 'existing_same_client_date';
+    quoteId: string;
+    token: string;
+    status: string;
+    totalPriceClp: number;
+};
+
 async function findRecentDuplicateEventDraft(params: {
     source: string;
     email?: string | null;
@@ -280,24 +388,24 @@ async function findRecentDuplicateEventDraft(params: {
     comunaName?: string | null;
     dispenser: 'portatil' | 'muro';
     items: { productId?: string | null; size: string; quantity: number }[];
-}): Promise<{ quoteId: string; token: string; status: string; totalPriceClp: number } | null> {
+}): Promise<DuplicateDraftMatch | null> {
     const normalizedEmail = (params.email ?? '').trim().toLowerCase() || null;
     const normalizedPhone = normalizeContactPhone(params.phone) ?? null;
     if (!normalizedEmail && !normalizedPhone) return null;
 
     try {
         const supabase = createServerClient();
-        const cutoffIso = new Date(Date.now() - 120_000).toISOString();
+        // Ventana de 30 min para detectar duplicados o modificaciones que debieron usar update_event_quote
+        const cutoffIso = new Date(Date.now() - 30 * 60_000).toISOString();
         let query = supabase
             .from('quotes')
-            .select('id, token, status, total_price, client_email, client_phone, comuna_name, quote_items(product_id, size, quantity)')
+            .select('id, token, status, total_price, client_email, client_phone, comuna_name, dispenser, created_at, quote_items(product_id, size, quantity)')
             .eq('status', 'draft')
             .eq('service_type', 'event')
             .eq('source', params.source)
-            .eq('dispenser', params.dispenser)
             .gte('created_at', cutoffIso)
             .order('created_at', { ascending: false })
-            .limit(10);
+            .limit(15);
 
         query = params.eventDate ? query.eq('event_date', params.eventDate) : query.is('event_date', null);
 
@@ -306,21 +414,38 @@ async function findRecentDuplicateEventDraft(params: {
 
         const targetComuna = normalizeText(params.comunaName ?? '');
         const expectedSignature = buildItemSignature(params.items);
+        let sameClientDateCandidate: DuplicateDraftMatch | null = null;
 
         for (const row of data) {
             if (!row.token) continue;
             const rowEmail = (row.client_email ?? '').trim().toLowerCase() || null;
             const rowPhone = normalizeContactPhone(row.client_phone) ?? null;
 
-            if (normalizedEmail && rowEmail !== normalizedEmail) continue;
-            if (normalizedPhone && rowPhone !== normalizedPhone) continue;
-            if (targetComuna && normalizeText(row.comuna_name ?? '') !== targetComuna) continue;
+            const matchesPhone = Boolean(normalizedPhone && rowPhone && rowPhone === normalizedPhone);
+            const matchesEmail = Boolean(normalizedEmail && rowEmail && rowEmail === normalizedEmail);
+            if (!matchesPhone && !matchesEmail) continue;
 
             const rowItems = Array.isArray(row.quote_items) ? row.quote_items : [];
             const rowSignature = buildItemSignature(rowItems);
-            if (rowSignature.length !== expectedSignature.length) continue;
-            if (rowSignature.every((sig, idx) => sig === expectedSignature[idx])) {
+            const sameItems =
+                row.dispenser === params.dispenser &&
+                (!targetComuna || normalizeText(row.comuna_name ?? '') === targetComuna) &&
+                rowSignature.length === expectedSignature.length &&
+                rowSignature.every((sig, idx) => sig === expectedSignature[idx]);
+
+            if (sameItems) {
                 return {
+                    kind: 'exact',
+                    quoteId: row.id,
+                    token: row.token,
+                    status: row.status ?? 'draft',
+                    totalPriceClp: Number(row.total_price ?? 0),
+                };
+            }
+
+            if (!sameClientDateCandidate && params.source === 'whatsapp') {
+                sameClientDateCandidate = {
+                    kind: 'existing_same_client_date',
                     quoteId: row.id,
                     token: row.token,
                     status: row.status ?? 'draft',
@@ -328,6 +453,8 @@ async function findRecentDuplicateEventDraft(params: {
                 };
             }
         }
+
+        return sameClientDateCandidate;
     } catch (dedupErr) {
         console.warn('[cocktailsMcpServer] Duplicate event quote lookup failed:', dedupErr);
     }
@@ -382,10 +509,9 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 'Consulta el catálogo vivo de cócteles, precios normales y oferta en CLP por formato (5L, 10L, 20L, 30L y barriles desechables 5L), tipos de evento y costos/cobertura de despacho por comuna o región.',
             inputSchema: {
                 category: z.string().optional().describe('Filtrar por categoría (ej: Cocktails, Otros)'),
-                serviceType: z
-                    .enum(['event', 'direct', 'all'])
-                    .optional()
-                    .describe('event = arriendo con dispensador (5L-30L), direct = barriles desechables 5L, all = todos'),
+                serviceType: McpCatalogServiceTypeSchema.optional().describe(
+                    'event = arriendo con dispensador (5L-30L), direct = barriles desechables 5L, all = todos'
+                ),
                 search: z.string().optional().describe('Buscar cóctel o producto por nombre'),
                 comuna: z.string().optional().describe('Comuna para consultar cobertura y tarifa de despacho exacta'),
             },
@@ -586,11 +712,11 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
             description:
                 'Calcula litros recomendados, combinación óptima de barriles, costo estimado o exacto (productos + despacho + instalación de Muro si aplica) para un evento o compra de barriles desechables.',
             inputSchema: {
-                guests: z.number().int().min(1).max(5000).describe('Cantidad de invitados'),
-                drinksPerPerson: z.number().min(1).max(15).default(3).describe('Tragos estimados por persona (recomendado: 3)'),
-                serviceType: z.enum(['event', 'direct']).default('event'),
+                guests: z.coerce.number().int().min(1).max(5000).describe('Cantidad de invitados'),
+                drinksPerPerson: z.coerce.number().min(1).max(15).default(3).describe('Tragos estimados por persona (recomendado: 3)'),
+                serviceType: McpProposalServiceTypeSchema,
                 comuna: z.string().optional().describe('Comuna de destino para calcular despacho exacto'),
-                dispenser: z.enum(['portatil', 'muro']).optional().describe('Tipo de dispensador para evento'),
+                dispenser: McpDispenserSchema.optional().describe('Tipo de dispensador para evento ("portatil" o "muro")'),
                 items: z
                     .array(McpItemInputSchema)
                     .optional()
@@ -601,10 +727,10 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
         async (args) => {
             try {
                 const catalog = await fetchAllProductData();
-                const smart = calculateSmartConfig(args.guests, args.drinksPerPerson, args.serviceType === 'direct');
+                const smart = calculateSmartConfig(args.guests, args.drinksPerPerson, args.serviceType === 'direct', args.dispenser);
                 const estimate =
                     args.serviceType === 'event'
-                        ? calculateEstimatedProposal(args.guests, args.drinksPerPerson, catalog.cocktails)
+                        ? calculateEstimatedProposal(args.guests, args.drinksPerPerson, catalog.cocktails, args.dispenser)
                         : null;
 
                 const matchedComuna = findComuna(catalog.comunas.filter((c) => c.isActive), args.comuna);
@@ -647,7 +773,12 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                             guests: args.guests,
                             drinksPerPerson: args.drinksPerPerson,
                         },
-                        selections: resolvedItems.map((i) => ({ id: i.productId, size: i.size, quantity: i.quantity })),
+                        selections: resolvedItems.map((i) => ({
+                            id: i.productId,
+                            size: i.size,
+                            quantity: i.quantity,
+                            ...(i.variant ? { variant: i.variant } : {}),
+                        })),
                         dispenser: args.serviceType === 'event' ? inferredDispenser : '',
                         expandedCocktailId: null,
                         expandedCategoryId: '',
@@ -687,6 +818,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                             name: item.name,
                             size: item.selectedSize,
                             quantity: item.quantity,
+                            ...(item.variant ? { variant: item.variant } : {}),
                             totalNormalPrice: item.totalNormalPrice,
                             totalOfferPrice: item.totalOfferPrice,
                         })),
@@ -739,11 +871,11 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 }),
                 consumption: z
                     .object({
-                        guests: z.number().int().min(1).max(5000).optional(),
-                        drinksPerPerson: z.number().min(0).max(15).optional(),
+                        guests: z.coerce.number().int().min(1).max(5000).optional(),
+                        drinksPerPerson: z.coerce.number().min(0).max(15).optional(),
                     })
                     .optional(),
-                dispenser: z.enum(['portatil', 'muro']).default('portatil'),
+                dispenser: McpDispenserSchema.default('portatil'),
                 items: z.array(McpItemInputSchema).min(1),
                 ctwaClid: z.string().optional(),
                 fbc: z.string().optional(),
@@ -752,6 +884,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
             annotations: { readOnlyHint: false },
         },
         async (args) => {
+            let lockKey: string | null = null;
             try {
                 const normalizedItemsRes = normalizeMcpItemsInput(args.items);
                 if (normalizedItemsRes.error !== null) {
@@ -822,8 +955,18 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                     parsed.data.client.comuna
                 );
                 if (matchedComuna) {
+                    const region = catalog.regions.find((r) => r.code === matchedComuna.regionCode);
+                    if (region && !region.availableForEvents) {
+                        return errorResult(
+                            `La comuna "${matchedComuna.name}" (${matchedComuna.regionShortName}) está fuera de la cobertura de eventos (solo Región Metropolitana). Ofrece barriles desechables 5L en ${SITE_URL}/barriles.`
+                        );
+                    }
                     parsed.data.client.comuna = matchedComuna.name;
                     parsed.data.client.region = matchedComuna.regionCode;
+                } else {
+                    return errorResult(
+                        `Comuna no encontrada: "${parsed.data.client.comuna}". Verifica la ortografía o confirma si pertenece a la Región Metropolitana.`
+                    );
                 }
 
                 const state = mapEventQuoteToWizardState(parsed.data);
@@ -838,6 +981,46 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 }
 
                 const quoteSource = normalizeQuoteSource(parsed.data.source);
+                const summary = calculateSummaryData(state, catalog.cocktails, catalog.comunas);
+                const guests = state.consumption.guests || 0;
+                const buildBreakdown = (quoteId: string, token: string, status: string, totalPriceClp: number, extra: Record<string, unknown> = {}) => ({
+                    success: true,
+                    quoteId,
+                    token,
+                    status,
+                    dispenser: parsed.data.dispenser,
+                    comuna: state.contact.comuna,
+                    eventDate: state.eventData.date,
+                    totalLiters: summary.totalLiters,
+                    totalCocktails: summary.totalCocktails,
+                    avgCocktailsPerGuest: guests > 0 ? Number((summary.totalCocktails / guests).toFixed(1)) : 0,
+                    productsNormalSubtotalClp: summary.totalNormalPrice,
+                    productsSubtotalClp: summary.totalOfferPrice,
+                    discountClp: summary.totalDiscount,
+                    shippingCostClp: summary.shippingCost,
+                    shippingLabel: summary.shippingLabel,
+                    installationCostClp: summary.installationCost,
+                    totalPriceClp,
+                    items: summary.items.map((item) => ({
+                        id: item.id,
+                        name: item.name,
+                        size: item.selectedSize,
+                        quantity: item.quantity,
+                        ...(item.variant ? { variant: item.variant } : {}),
+                        totalNormalPrice: item.totalNormalPrice,
+                        totalOfferPrice: item.totalOfferPrice,
+                    })),
+                    url: `${SITE_URL}/cotizar/${token}`,
+                    ...extra,
+                });
+
+                lockKey = `evt:${quoteSource}:${normalizeContactPhone(state.contact.phone) ?? state.contact.email.toLowerCase()}:${state.eventData.date}`;
+                if (!acquireInFlightQuoteLock(lockKey)) {
+                    lockKey = null;
+                    return errorResult(
+                        'Ya hay una emisión en curso para este cliente en este mismo instante. Espera el resultado o consulta get_active_event_quote sin duplicar.'
+                    );
+                }
 
                 if (!parsed.data.confirmNow) {
                     const existingDraft = await findRecentDuplicateEventDraft({
@@ -849,16 +1032,17 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                         dispenser: parsed.data.dispenser,
                         items: parsed.data.items,
                     });
-                    if (existingDraft) {
-                        return okResult({
-                            success: true,
-                            quoteId: existingDraft.quoteId,
-                            token: existingDraft.token,
-                            status: existingDraft.status,
-                            totalPriceClp: existingDraft.totalPriceClp,
-                            url: `${SITE_URL}/cotizar/${existingDraft.token}`,
-                            deduplicated: true,
-                        });
+                    if (existingDraft?.kind === 'exact') {
+                        return okResult(
+                            buildBreakdown(existingDraft.quoteId, existingDraft.token, existingDraft.status, existingDraft.totalPriceClp, {
+                                deduplicated: true,
+                            })
+                        );
+                    }
+                    if (existingDraft?.kind === 'existing_same_client_date') {
+                        return errorResult(
+                            `Ya existe una cotización borrador reciente para este cliente y fecha (token: "${existingDraft.token}", enlace: ${SITE_URL}/cotizar/${existingDraft.token}). Para modificar ítems, litros o comuna sin duplicar cotizaciones ni correos, usa update_event_quote con token="${existingDraft.token}".`
+                        );
                     }
                 }
 
@@ -878,16 +1062,18 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                     return errorResult(result.error ?? 'No se pudo crear la cotización de evento.');
                 }
 
-                return okResult({
-                    success: true,
-                    quoteId: result.quoteId,
-                    token: result.token,
-                    status: result.status,
-                    totalPriceClp: result.totalPrice,
-                    url: `${SITE_URL}/cotizar/${result.token}`,
-                });
+                return okResult(
+                    buildBreakdown(
+                        result.quoteId ?? '',
+                        result.token,
+                        result.status ?? 'draft',
+                        result.totalPrice ?? summary.totalPrice
+                    )
+                );
             } catch (err) {
                 return errorResult(err instanceof Error ? err.message : 'Error creando cotización de evento');
+            } finally {
+                if (lockKey) releaseInFlightQuoteLock(lockKey);
             }
         }
     );
@@ -906,8 +1092,8 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                     .optional()
                     .describe('Nueva fecha del evento YYYY-MM-DD si cambió'),
                 eventType: z.string().optional().describe('Nuevo tipo de evento si cambió'),
-                guests: z.number().int().min(1).max(5000).optional().describe('Nueva cantidad de invitados si cambió'),
-                dispenser: z.enum(['portatil', 'muro']).optional().describe('Nuevo dispensador si cambió'),
+                guests: z.coerce.number().int().min(1).max(5000).optional().describe('Nueva cantidad de invitados si cambió'),
+                dispenser: McpDispenserSchema.optional().describe('Nuevo dispensador si cambió ("portatil" o "muro")'),
                 email: z.string().optional().describe('Nuevo correo del cliente si lo corrigió'),
                 items: z
                     .array(McpItemInputSchema)
@@ -1313,8 +1499,8 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Usa formato YYYY-MM-DD')
                     .optional()
                     .describe('Fecha fin opcional (máx. 14 días desde date) para revisar un fin de semana o varios días'),
-                dispenser: z.enum(['portatil', 'muro']).optional().default('portatil').describe('Tipo de dispensador a evaluar'),
-                kegCount: z.number().int().min(1).max(50).optional().describe('Cantidad total de barriles 5L/10L que necesita el cliente (solo para portatil)'),
+                dispenser: McpDispenserSchema.optional().default('portatil').describe('Tipo de dispensador a evaluar ("portatil" o "muro")'),
+                kegCount: z.coerce.number().int().min(1).max(50).optional().describe('Cantidad total de barriles 5L/10L que necesita el cliente (solo para portatil)'),
             },
             annotations: { readOnlyHint: true },
         },
@@ -1412,6 +1598,116 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 });
             } catch (err) {
                 return errorResult(err instanceof Error ? err.message : 'Error consultando disponibilidad');
+            }
+        }
+    );
+
+    server.registerTool(
+        'get_active_event_quote',
+        {
+            description:
+                'Consulta la cotización o reserva de evento más reciente del cliente actual (usando su teléfono de WhatsApp, correo o token) para recuperar el token editable sin duplicar borradores y verificar si ya está confirmada.',
+            inputSchema: {
+                token: z.string().optional().describe('Token o URL /cotizar/<token> si ya lo tienes'),
+                phone: z.string().optional().describe('Teléfono E.164 del cliente (se toma automáticamente del chat si se omite)'),
+                email: z.string().optional().describe('Correo electrónico del cliente'),
+            },
+            annotations: { readOnlyHint: true },
+        },
+        async (args) => {
+            try {
+                const db = createServerClient();
+                const selectFields =
+                    'id, token, status, service_type, dispenser, event_date, comuna_name, guests, total_liters, total_price, client_name, client_lastname, client_email, client_phone, created_at, updated_at, quote_items(product_id, product_name, size, quantity, variant, price_at_time, offer_price_at_time)';
+
+                let row: Record<string, unknown> | null = null;
+
+                if (args.token?.trim()) {
+                    const cleanToken = extractQuoteToken(args.token);
+                    const { data } = await db
+                        .from('quotes')
+                        .select(selectFields)
+                        .eq('token', cleanToken)
+                        .maybeSingle();
+                    if (data) row = data as Record<string, unknown>;
+                }
+
+                if (!row) {
+                    const phoneNorm = normalizeContactPhone(args.phone) ?? normalizeContactPhone(ctx.contactPhone);
+                    const emailNorm = (args.email ?? '').trim().toLowerCase() || null;
+                    if (!phoneNorm && !emailNorm) {
+                        return okResult({ found: false, reason: 'Sin teléfono, correo ni token para buscar cotización.' });
+                    }
+
+                    const orFilters: string[] = [];
+                    if (phoneNorm) {
+                        const digits = phoneNorm.replace(/[^\d]/g, '');
+                        orFilters.push(`client_phone.eq.${phoneNorm}`);
+                        if (digits && digits !== phoneNorm) orFilters.push(`client_phone.eq.${digits}`);
+                    }
+                    if (emailNorm) {
+                        orFilters.push(`client_email.ilike.${emailNorm}`);
+                    }
+
+                    const { data } = await db
+                        .from('quotes')
+                        .select(selectFields)
+                        .eq('service_type', 'event')
+                        .in('status', ['draft', 'confirmed'])
+                        .or(orFilters.join(','))
+                        .order('updated_at', { ascending: false })
+                        .limit(5);
+
+                    if (data && data.length > 0) {
+                        // Priorizar borrador editable reciente o reserva confirmada más próxima
+                        const confirmedUpcoming = data.find(
+                            (q) => q.status === 'confirmed' && (!q.event_date || q.event_date >= formatDateYMD(getChileNoonDate()))
+                        );
+                        const latestDraft = data.find((q) => q.status === 'draft');
+                        row = (latestDraft ?? confirmedUpcoming ?? data[0]) as Record<string, unknown>;
+                    }
+                }
+
+                if (!row) {
+                    return okResult({ found: false });
+                }
+
+                const status = String(row.status ?? 'draft');
+                const token = String(row.token ?? '');
+                const items = Array.isArray(row.quote_items) ? row.quote_items : [];
+
+                return okResult({
+                    found: true,
+                    quoteId: row.id,
+                    token,
+                    url: `${SITE_URL}/cotizar/${token}`,
+                    status,
+                    canEditDraft: status === 'draft',
+                    isConfirmedReservation: status === 'confirmed',
+                    ...(status === 'confirmed'
+                        ? {
+                              operationalNotice:
+                                  'Esta reserva ya está confirmada. Cualquier cambio operativo, entrega, retiro o reclamo debe derivarse a atención humana.',
+                          }
+                        : {}),
+                    eventDate: row.event_date,
+                    comuna: row.comuna_name,
+                    guests: row.guests,
+                    dispenser: row.dispenser,
+                    totalLiters: Number(row.total_liters ?? 0),
+                    totalPriceClp: Number(row.total_price ?? 0),
+                    clientName: [row.client_name, row.client_lastname].filter(Boolean).join(' ').trim(),
+                    clientEmail: row.client_email,
+                    items: items.map((it: Record<string, unknown>) => ({
+                        id: it.product_id,
+                        name: it.product_name,
+                        size: it.size,
+                        quantity: it.quantity,
+                        ...(it.variant ? { variant: it.variant } : {}),
+                    })),
+                });
+            } catch (err) {
+                return errorResult(err instanceof Error ? err.message : 'Error consultando cotización activa');
             }
         }
     );

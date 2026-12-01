@@ -314,7 +314,12 @@ export function formatEventDate(dateStr: string | null | undefined): string {
  * - Promedio de tragos por persona (determina la variedad sugerida).
  * - Regla oficial de negocio: 1 Litro = 5 Cócteles (vaso estándar 200ml).
  */
-export function calculateSmartConfig(guests: number, avgDrinks: number, isDirect: boolean = false) {
+export function calculateSmartConfig(
+    guests: number,
+    avgDrinks: number,
+    isDirect: boolean = false,
+    dispenser?: 'portatil' | 'muro'
+) {
     if (guests <= 0 || avgDrinks <= 0) {
         return {
             config: '',
@@ -326,7 +331,7 @@ export function calculateSmartConfig(guests: number, avgDrinks: number, isDirect
     }
 
     const totalRequired = Math.ceil(guests * avgDrinks);
-    
+
     // Si es Directo, se calcula en base a barriles desechables de 5L (5L * 5 = 25 cócteles c/u)
     if (isDirect) {
         const drinksPerBarrel = 5 * COCKTAILS_PER_LITER; // 25 cócteles
@@ -334,7 +339,7 @@ export function calculateSmartConfig(guests: number, avgDrinks: number, isDirect
         const totalLiters = numBarrels * 5;
         const totalDrinks = totalLiters * COCKTAILS_PER_LITER;
         const labelText = numBarrels === 1 ? '1 Barril Desechable' : `${numBarrels} Barriles Desechables`;
-        
+
         return {
             config: `${labelText} de 5L`,
             liters: totalLiters,
@@ -342,9 +347,16 @@ export function calculateSmartConfig(guests: number, avgDrinks: number, isDirect
         };
     }
 
+    // Compatibilidad estricta: Portátil = solo 5L/10L (mín. 10L); Muro = solo 20L/30L (mín. 60L).
+    // Nunca mezclar tamaños incompatibles entre formatos.
+    const requiredLitersRaw = totalRequired / COCKTAILS_PER_LITER;
+    const effectiveDispenser: 'portatil' | 'muro' =
+        dispenser ?? (guests >= 100 && requiredLitersRaw >= MURO_MIN_LITERS ? 'muro' : 'portatil');
+    const minLitersForFormat = effectiveDispenser === 'muro' ? MURO_MIN_LITERS : PORTATIL_MIN_LITERS;
+
     // Target Variedad: Intentar ofrecer 1 variedad por cada trago por persona
     let targetVariedad = Math.max(1, Math.round(avgDrinks));
-    
+
     // Regla especial: Para 10 personas o menos, máximo 1 variedad
     if (guests <= 10) targetVariedad = 1;
 
@@ -358,25 +370,41 @@ export function calculateSmartConfig(guests: number, avgDrinks: number, isDirect
 
     const combinations: Combination[] = [];
 
-    // Generamos combinaciones usando rendimiento real: 1L = 5 cócteles (COCKTAILS_PER_LITER)
-    for (let c30 = 0; c30 <= 10; c30++) {
-        for (let c20 = 0; c20 <= 6; c20++) {
-            for (let c10 = 0; c10 <= 6; c10++) {
-                for (let c5 = 0; c5 <= 6; c5++) {
-                    const totalLiters = (c30 * 30) + (c20 * 20) + (c10 * 10) + (c5 * 5);
-                    const yieldTotal = totalLiters * COCKTAILS_PER_LITER;
-                    const totalBarrels = c30 + c20 + c10 + c5;
-                    
-                    if (totalBarrels > 0 && totalBarrels <= 12 && yieldTotal >= totalRequired) {
-                        const distinctSizes = (c30 > 0 ? 1 : 0) + (c20 > 0 ? 1 : 0) + (c10 > 0 ? 1 : 0) + (c5 > 0 ? 1 : 0);
-                        combinations.push({
-                            counts: { 5: c5, 10: c10, 20: c20, 30: c30 },
-                            totalYield: yieldTotal,
-                            variedad: totalBarrels,
-                            exceso: yieldTotal - totalRequired,
-                            distinctSizes,
-                        });
-                    }
+    if (effectiveDispenser === 'muro') {
+        for (let c30 = 0; c30 <= 12; c30++) {
+            for (let c20 = 0; c20 <= 8; c20++) {
+                const totalLiters = (c30 * 30) + (c20 * 20);
+                const yieldTotal = totalLiters * COCKTAILS_PER_LITER;
+                const totalBarrels = c30 + c20;
+
+                if (totalBarrels > 0 && totalBarrels <= 12 && totalLiters >= minLitersForFormat && yieldTotal >= totalRequired) {
+                    const distinctSizes = (c30 > 0 ? 1 : 0) + (c20 > 0 ? 1 : 0);
+                    combinations.push({
+                        counts: { 5: 0, 10: 0, 20: c20, 30: c30 },
+                        totalYield: yieldTotal,
+                        variedad: totalBarrels,
+                        exceso: yieldTotal - totalRequired,
+                        distinctSizes,
+                    });
+                }
+            }
+        }
+    } else {
+        for (let c10 = 0; c10 <= 12; c10++) {
+            for (let c5 = 0; c5 <= 8; c5++) {
+                const totalLiters = (c10 * 10) + (c5 * 5);
+                const yieldTotal = totalLiters * COCKTAILS_PER_LITER;
+                const totalBarrels = c10 + c5;
+
+                if (totalBarrels > 0 && totalBarrels <= 12 && totalLiters >= minLitersForFormat && yieldTotal >= totalRequired) {
+                    const distinctSizes = (c10 > 0 ? 1 : 0) + (c5 > 0 ? 1 : 0);
+                    combinations.push({
+                        counts: { 5: c5, 10: c10, 20: 0, 30: 0 },
+                        totalYield: yieldTotal,
+                        variedad: totalBarrels,
+                        exceso: yieldTotal - totalRequired,
+                        distinctSizes,
+                    });
                 }
             }
         }
@@ -384,7 +412,7 @@ export function calculateSmartConfig(guests: number, avgDrinks: number, isDirect
 
     // SISTEMA DE SCORING (Basado en variedad ideal, eficiencia y balance)
     combinations.sort((a, b) => {
-        // 1. Cercanía a la variedad ideal (sabores = tragos por persona)
+        // 1. Cercanía a la variedad ideal (variedades = tragos por persona)
         const aDiff = Math.abs(a.variedad - targetVariedad);
         const bDiff = Math.abs(b.variedad - targetVariedad);
         if (aDiff !== bDiff) return aDiff - bDiff;
@@ -392,20 +420,29 @@ export function calculateSmartConfig(guests: number, avgDrinks: number, isDirect
         // 2. Si empatan en variedad, preferir el que tenga MENOR exceso de cócteles (eficiencia)
         if (a.exceso !== b.exceso) return a.exceso - b.exceso;
 
-        // 3. Si empatan en variedad y exceso, preferir tamaños homogéneos (ej: dos de 20L antes que 30L + 10L)
+        // 3. Si empatan en variedad y exceso, preferir tamaños homogéneos
         if (a.distinctSizes !== b.distinctSizes) return a.distinctSizes - b.distinctSizes;
 
         // 4. Si empatan en lo anterior, preferir menos barriles físicos
         return a.variedad - b.variedad;
     });
 
-    const fallbackDrinksPerBarrel30 = 30 * COCKTAILS_PER_LITER;
-    const fallbackBarrels30 = Math.ceil(totalRequired / fallbackDrinksPerBarrel30);
-    const best = combinations[0] || { 
-        counts: { 5: 0, 10: 0, 20: 0, 30: fallbackBarrels30 }, 
-        totalYield: fallbackBarrels30 * fallbackDrinksPerBarrel30, 
-        variedad: fallbackBarrels30, 
-        exceso: (fallbackBarrels30 * fallbackDrinksPerBarrel30) - totalRequired,
+    const fallbackBarrelSize = effectiveDispenser === 'muro' ? 30 : 10;
+    const fallbackDrinksPerBarrel = fallbackBarrelSize * COCKTAILS_PER_LITER;
+    const fallbackBarrels = Math.max(
+        Math.ceil(minLitersForFormat / fallbackBarrelSize),
+        Math.ceil(totalRequired / fallbackDrinksPerBarrel)
+    );
+    const best = combinations[0] || {
+        counts: {
+            5: 0,
+            10: effectiveDispenser === 'portatil' ? fallbackBarrels : 0,
+            20: 0,
+            30: effectiveDispenser === 'muro' ? fallbackBarrels : 0,
+        },
+        totalYield: fallbackBarrels * fallbackDrinksPerBarrel,
+        variedad: fallbackBarrels,
+        exceso: (fallbackBarrels * fallbackDrinksPerBarrel) - totalRequired,
         distinctSizes: 1,
     };
 
@@ -437,10 +474,11 @@ export function calculateSmartConfig(guests: number, avgDrinks: number, isDirect
 export function calculateEstimatedProposal(
     guests: number,
     drinksPerPerson: number,
-    cocktails: CocktailForWizard[] = []
+    cocktails: CocktailForWizard[] = [],
+    dispenser?: 'portatil' | 'muro'
 ) {
-    const config = calculateSmartConfig(guests, drinksPerPerson, false);
-    
+    const config = calculateSmartConfig(guests, drinksPerPerson, false, dispenser);
+
     // Priorizar cócteles base de la categoría 'Cocktails' (excluyendo complementos como Otros)
     const baseCocktails = cocktails.filter(c => c.category?.toLowerCase() === 'cocktails');
     const targetCocktails = baseCocktails.length > 0 ? baseCocktails : cocktails.filter(c => c.category !== 'Otros');

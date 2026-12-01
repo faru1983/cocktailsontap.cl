@@ -9,7 +9,10 @@ import { Resend } from 'resend';
 import { ConfirmQuoteSchema, type Quote, type QuoteItem } from '@/lib/types';
 import { GoogleSyncService } from '@/lib/services/googleSyncService';
 import { SettingsService } from '@/lib/services/settingsService';
-import { notifyEventQuoteConfirmed } from '@/lib/services/deskcommService';
+import {
+    notifyEventQuoteConfirmed,
+    syncConfirmedEventLeadToDeskcomm,
+} from '@/lib/services/deskcommService';
 import { createServerClient } from '@/lib/supabaseServer';
 import { fetchAllProductData } from '@/lib/serverData';
 import { resolveQuoteItemsFromCatalog } from '@/lib/catalogPricing';
@@ -69,6 +72,7 @@ export async function confirmQuoteCore(
     const db = createServerClient();
     let quoteToSync: (Quote & { quote_items: QuoteItem[] }) | null = null;
     let isDirectSale = false;
+    let leadAlreadySyncedToDeskcomm = false;
 
     try {
         const validation = ConfirmQuoteSchema.safeParse(formData);
@@ -371,6 +375,26 @@ export async function confirmQuoteCore(
                     }
                 }
 
+                // Para reservas originadas por WhatsApp (Pipe), sincronizar primero a DeskcommCRM (won + monto):
+                // si el lead proviene de Meta Ads CTWA, DeskcommCRM envía Purchase con business_messaging + ctwa_clid,
+                // evitando duplicar un segundo Purchase sin ctwa_clid desde la web.
+                let skipWebPurchaseCapi = false;
+                if (quoteSource === 'whatsapp' && !isDirectSale) {
+                    const syncRes = await syncConfirmedEventLeadToDeskcomm({
+                        ...quote,
+                        ...data,
+                        client_name: resolvedClientName,
+                        client_lastname: resolvedClientLastname,
+                        client_email: resolvedClientEmail,
+                        client_phone: normalizedPhone,
+                        region_name: resolvedRegionName,
+                        status: 'confirmed',
+                        total_price: total,
+                    } as Quote);
+                    leadAlreadySyncedToDeskcomm = syncRes.synced;
+                    skipWebPurchaseCapi = syncRes.handledByDeskcommMetaCapi;
+                }
+
                 const quoteCity =
                     data.comuna_name && data.comuna_name !== 'Otra'
                         ? data.comuna_name
@@ -380,6 +404,7 @@ export async function confirmQuoteCore(
                     source: quoteSource,
                     quoteId: quote.id,
                     quoteToken: data.token,
+                    fireCapi: skipWebPurchaseCapi ? false : true,
                     value: total,
                     contentName: isDirectSale ? 'Pedido Barriles' : 'Reserva Eventos Confirmada',
                     intent: isDirectSale ? 'direct' : 'event',
@@ -500,7 +525,9 @@ export async function confirmQuoteCore(
 
             if (!skipWhatsapp) {
                 try {
-                    await notifyEventQuoteConfirmed(quoteToSync);
+                    await notifyEventQuoteConfirmed(quoteToSync, {
+                        skipLeadSync: leadAlreadySyncedToDeskcomm,
+                    });
                 } catch (waErr) {
                     console.error('[ConfirmQuote] Error DeskcommCRM/WhatsApp:', waErr);
                 }
