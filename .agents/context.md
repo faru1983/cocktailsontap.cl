@@ -41,6 +41,19 @@
 
 ## Ultimos Cambios
 
+### 01-12-2026 (2) — Unificación de Recordatorios y Notificaciones (Correo + WhatsApp) en `/admin/reminders`
+
+- **Base de datos (`supabase/migrations/20261201000000_unified_notifications.sql`):**
+  - Ampliada `reminder_logs` como bitácora única de notificaciones (`event_type`, `recipient_phone`, `recipient_name`, `message_preview`, `source IN ('auto','manual','cron')`) y migrados sin duplicados los envíos históricos de `whatsapp_notification_logs`.
+  - Ampliada `reminder_suppressions` para omitir tanto por `email` como por `phone` E.164.
+  - Agregadas claves en `site_settings`: `reminders_min_draft_age_days` (`2`), `reminders_auto_cancel_expired_enabled` (`false`), `reminders_auto_cancel_after_days` (`1`) e interruptores en categoría `email_notifications` (`email_notify_enabled`, `email_notify_web_event_quote`, `email_notify_web_direct_order`, `email_notify_event_confirmed`, `email_notify_payment_registered`, `email_notify_direct_dispatched`).
+- **Servicios centralizados (`lib/services/notificationLogService.ts`, `lib/services/emailService.ts`, `lib/services/deskcommService.ts`, `lib/services/reminderService.ts`, `paymentEmailService.ts`, `directSaleEmailService.ts`, `createQuoteCore.ts`, `confirmQuoteCore.ts`):**
+  - Eliminado el doble registro de recordatorios WhatsApp; todos los correos y WhatsApps del sistema quedan en `reminder_logs` con vista previa, soporte de reenvío (`resendQuoteEmailAction` / `resendQuoteWhatsappAction`) e interruptores individuales por canal/evento.
+  - Corregida deduplicación `alreadySent` (`quote_id` en `draft_event`, `client_id` en aniversarios), antigüedad mínima de borradores configurable en días (`minDraftAgeDays`), auto-cancelación opcional de borradores vencidos en `runReminderJob`, y pruebas de plantilla por correo y agente WhatsApp.
+- **UI Unificada (`/admin/reminders` y redirección `/admin/whatsapp`):**
+  - Eliminada la entrada separada de WhatsApp en [`AdminSidebar.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/AdminSidebar.tsx) (manteniendo `/admin/whatsapp` como redirección a `/admin/reminders?tab=config`).
+  - Reestructurada la pantalla en 5 pestañas (`Pendientes`, `Últimos envíos`, `Plantillas`, `Configuración`, `Omitidos`) usando `useOptimistic` + `router.refresh()` para refresco inmediato, columna `Último Envío` ordenada por último `status = 'sent'`, filtros en hora de Chile y modal único de envío (1 o N cotizaciones) con selector de canales Correo + WhatsApp vía Agente DeskcommCRM (eliminado el flujo legado de `wa.me` manual). Verificado `npx tsc --noEmit` y ESLint sin errores (pendiente de `git push`).
+
 ### 01-12-2026 — Ficha de Cotización Pre-Formateada en Servidor MCP (`/api/mcp`)
 
 - **Servidor MCP ([`lib/mcp/cocktailsMcpServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/cocktailsMcpServer.ts)):**

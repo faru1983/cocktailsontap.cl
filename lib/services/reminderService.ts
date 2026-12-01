@@ -1,19 +1,29 @@
 /**
- * Recordatorios: plantillas, audiencias (draft / aniversario), omitidos,
- * envío Resend/DeskcommCRM y job de cron diario (Email, WhatsApp o ambos).
+ * Recordatorios: plantillas, audiencias (draft / aniversario), omitidos (email/teléfono),
+ * auto-cancelación opcional de drafts vencidos, envío Email/WhatsApp y cron diario.
  */
-import { Resend } from 'resend';
 import { createServerClient } from '@/lib/supabaseServer';
-import { FROM_EMAIL, PROJECT_TIMEZONE, SITE_URL, WHATSAPP_LABEL, WHATSAPP_URL } from '@/lib/config';
+import { PROJECT_TIMEZONE, SITE_URL, WHATSAPP_LABEL, WHATSAPP_URL } from '@/lib/config';
 import { formatCurrency, VERCEL_REMINDERS_CRON_UTC_HOUR, escapeHtml } from '@/lib/utils';
+import { normalizePhoneE164 } from '@/lib/phone';
 import { SettingsService } from '@/lib/services/settingsService';
 import { applyReminderBoldMarkup } from '@/lib/reminderMarkup';
-import { sendReminderWhatsappViaDeskcomm } from '@/lib/services/deskcommService';
+import {
+    sendReminderWhatsappViaDeskcomm,
+    sendWhatsappMessageViaDeskcomm,
+} from '@/lib/services/deskcommService';
+import { sendAndLogEmail } from '@/lib/services/emailService';
+import {
+    clearNotificationLogs,
+    insertNotificationLog,
+    listNotificationLogs,
+    type NotificationLogRow,
+    type NotificationLogSource,
+} from '@/lib/services/notificationLogService';
 
 export type ReminderTrigger = 'draft_event' | 'anniversary_event' | 'anniversary_direct';
 export type ReminderAutoChannel = 'email' | 'whatsapp' | 'both';
-export type ReminderLogStatus = 'sent' | 'failed' | 'skipped';
-export type ReminderSource = 'manual' | 'cron';
+export type ReminderLogRow = NotificationLogRow;
 
 export interface ReminderTemplate {
     id: string;
@@ -29,28 +39,10 @@ export interface ReminderTemplate {
 
 export interface ReminderSuppression {
     id: string;
-    email: string;
+    email: string | null;
+    phone: string | null;
     note: string | null;
     created_at: string;
-}
-
-export interface ReminderLogRow {
-    id: string;
-    quote_id: string | null;
-    template_id: string | null;
-    /** Nombre guardado al enviar; sobrevive si se borra la plantilla. */
-    template_name: string | null;
-    channel: string;
-    sent_at: string;
-    client_id: string | null;
-    recipient_email: string | null;
-    status: ReminderLogStatus;
-    error: string | null;
-    trigger: string | null;
-    target_date: string | null;
-    source: ReminderSource;
-    reminder_templates?: { name: string } | null;
-    quotes?: { client_name: string | null; client_email: string | null } | null;
 }
 
 export interface ReminderCronSettings {
@@ -58,6 +50,9 @@ export interface ReminderCronSettings {
     hour: number;
     lastRunAt: string;
     lastRunSummary: string;
+    minDraftAgeDays: number;
+    autoCancelExpiredEnabled: boolean;
+    autoCancelAfterDays: number;
 }
 
 export interface ReminderCandidate {
@@ -66,6 +61,8 @@ export interface ReminderCandidate {
     email: string | null;
     phone: string | null;
     name: string;
+    firstName: string;
+    lastName: string;
     eventDate: string;
     totalPrice: number;
     token: string | null;
@@ -80,6 +77,7 @@ export interface ReminderJobSummary {
     failed: number;
     skipped: number;
     processed: number;
+    cancelledExpired: number;
     at: string;
 }
 
@@ -98,9 +96,20 @@ type QuoteRow = {
     dispenser: string | null;
 };
 
+/** Días hacia atrás para recuperar un cron que no-op o falló (Hobby = 1 disparo/día). */
+const CRON_CATCHUP_DAYS = 1;
+
+/** Default de antigüedad mínima (en días) de una cotización draft antes de enviar recordatorios automáticos. */
+export const DEFAULT_MIN_DRAFT_AGE_DAYS = 2;
+
 /** Normaliza email para omitidos / dedup. */
 export function normalizeReminderEmail(email: string | null | undefined): string {
     return (email || '').trim().toLowerCase();
+}
+
+/** Normaliza teléfono E.164 para omitidos / envíos. */
+export function normalizeReminderPhone(phone: string | null | undefined): string {
+    return normalizePhoneE164(phone || '') || '';
 }
 
 /** Fecha calendario YYYY-MM-DD en America/Santiago. */
@@ -121,7 +130,9 @@ export function hourInSantiago(now = new Date()): number {
         timeZone: PROJECT_TIMEZONE,
         hour: '2-digit',
         hourCycle: 'h23',
-    }).formatToParts(now).find((p) => p.type === 'hour')?.value;
+    })
+        .formatToParts(now)
+        .find((p) => p.type === 'hour')?.value;
     return Number(hour ?? 0);
 }
 
@@ -141,7 +152,7 @@ export function shiftYmd(ymd: string, days: number): string {
     return dt.toISOString().slice(0, 10);
 }
 
-/** Fecha larga en español para emails (solo server). */
+/** Fecha larga en español para emails/WhatsApp. */
 function formatEventDateLong(ymd: string): string {
     return new Date(ymd + 'T12:00:00').toLocaleDateString('es-CL', {
         day: '2-digit',
@@ -152,6 +163,14 @@ function formatEventDateLong(ymd: string): string {
 
 function displayName(q: Pick<QuoteRow, 'client_name' | 'client_lastname'>): string {
     return [q.client_name, q.client_lastname].filter(Boolean).join(' ').trim() || 'Cliente';
+}
+
+function firstNameOnly(q: Pick<QuoteRow, 'client_name'>): string {
+    return (q.client_name || '').trim() || 'Cliente';
+}
+
+function lastNameOnly(q: Pick<QuoteRow, 'client_lastname'>): string {
+    return (q.client_lastname || '').trim();
 }
 
 function isEventQuote(q: Pick<QuoteRow, 'service_type' | 'dispenser'>): boolean {
@@ -166,16 +185,13 @@ function isDirectQuote(q: Pick<QuoteRow, 'service_type' | 'dispenser'>): boolean
     return q.dispenser === 'desechable';
 }
 
-/** Días hacia atrás para recuperar un cron que no-op o falló (Hobby = 1 disparo/día). */
-const CRON_CATCHUP_DAYS = 1;
-
-/** Antigüedad mínima (horas) de una cotización draft antes de disparar recordatorios automáticos. */
-export const MIN_DRAFT_AGE_HOURS_FOR_REMINDER = 48;
+function isLeapYear(year: number): boolean {
+    return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+}
 
 /**
  * Próximo aniversario (≥ 1 año después de la reserva) cuyo día de envío
  * (aniversario - daysBefore) cae en `todayYmd` o hasta CRON_CATCHUP_DAYS antes.
- * Devuelve la fecha ancla del ciclo (el aniversario, no el día de envío).
  */
 export function anniversaryTargetIfDue(
     lastEventYmd: string,
@@ -196,13 +212,8 @@ export function anniversaryTargetIfDue(
     return null;
 }
 
-function isLeapYear(year: number): boolean {
-    return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
-}
-
 /**
  * Fecha de aniversario (mismo mes/día) en un año dado, ≥ 1 año después de la reserva.
- * 29-feb en año no bisiesto → 28-feb.
  */
 export function anniversaryYmdInYear(lastEventYmd: string, year: number): string | null {
     const [y0, m0, d0] = lastEventYmd.split('-').map(Number);
@@ -231,6 +242,7 @@ export type AnniversaryPendingRow = {
     reminder_logs: Array<{
         sent_at: string;
         template_id: string | null;
+        template_name?: string | null;
         channel: string;
         status: string;
     }> | null;
@@ -239,7 +251,6 @@ export type AnniversaryPendingRow = {
 /**
  * Última reserva confirmada/completada por cliente cuyo aniversario
  * cae en el mes actual o el próximo (calendario America/Santiago).
- * Sirve para el filtro manual en Pendientes (no es el match exacto del cron).
  */
 export async function listAnniversaryPendings(): Promise<AnniversaryPendingRow[]> {
     const db = createServerClient();
@@ -252,7 +263,7 @@ export async function listAnniversaryPendings(): Promise<AnniversaryPendingRow[]
     const { data, error } = await db
         .from('quotes')
         .select(
-            'id, client_id, client_name, client_lastname, client_email, client_phone, event_date, total_price, token, comuna_name, comuna_other, status, service_type, dispenser, reminder_logs(sent_at, template_id, channel, status)'
+            'id, client_id, client_name, client_lastname, client_email, client_phone, event_date, total_price, token, comuna_name, comuna_other, status, service_type, dispenser, reminder_logs(sent_at, template_id, template_name, channel, status)'
         )
         .in('status', ['confirmed', 'completed'])
         .not('event_date', 'is', null)
@@ -310,21 +321,93 @@ export async function getReminderCronSettings(): Promise<ReminderCronSettings> {
     const rows = await SettingsService.getByCategory('reminders');
     const map = Object.fromEntries(rows.map((r) => [r.key, r.value]));
     const hour = Number(map.reminders_cron_hour ?? 9);
+    const minDraftAgeRaw = Number(map.reminders_min_draft_age_days ?? DEFAULT_MIN_DRAFT_AGE_DAYS);
+    const autoCancelAfterRaw = Number(map.reminders_auto_cancel_after_days ?? 1);
+
     return {
         enabled: String(map.reminders_cron_enabled ?? 'false') === 'true',
         hour: Number.isFinite(hour) ? Math.min(23, Math.max(0, Math.trunc(hour))) : 9,
         lastRunAt: map.reminders_last_run_at || '',
         lastRunSummary: map.reminders_last_run_summary || '',
+        minDraftAgeDays: Number.isFinite(minDraftAgeRaw)
+            ? Math.min(30, Math.max(0, Math.trunc(minDraftAgeRaw)))
+            : DEFAULT_MIN_DRAFT_AGE_DAYS,
+        autoCancelExpiredEnabled:
+            String(map.reminders_auto_cancel_expired_enabled ?? 'false') === 'true',
+        autoCancelAfterDays: Number.isFinite(autoCancelAfterRaw)
+            ? Math.min(90, Math.max(1, Math.trunc(autoCancelAfterRaw)))
+            : 1,
     };
 }
 
-async function setReminderSetting(key: string, value: string) {
+async function setReminderSetting(key: string, value: string, description?: string) {
     const db = createServerClient();
-    const { error } = await db
-        .from('site_settings')
-        .update({ value, updated_at: new Date().toISOString() })
-        .eq('key', key);
+    const { error } = await db.from('site_settings').upsert(
+        {
+            key,
+            value,
+            category: 'reminders',
+            is_active: true,
+            ...(description ? { description } : {}),
+            updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'key' }
+    );
     if (error) console.error(`[reminderService] setSetting ${key}:`, error.message);
+}
+
+export async function saveReminderAutomationSettings(patch: {
+    enabled?: boolean;
+    minDraftAgeDays?: number;
+    autoCancelExpiredEnabled?: boolean;
+    autoCancelAfterDays?: number;
+}): Promise<{ success: boolean; settings?: ReminderCronSettings; error?: string }> {
+    try {
+        const tasks: Promise<void>[] = [];
+        if (typeof patch.enabled === 'boolean') {
+            tasks.push(
+                setReminderSetting(
+                    'reminders_cron_enabled',
+                    patch.enabled ? 'true' : 'false',
+                    'Activa el envío automático diario de recordatorios'
+                )
+            );
+        }
+        if (patch.minDraftAgeDays !== undefined) {
+            const clamped = Math.min(30, Math.max(0, Math.trunc(Number(patch.minDraftAgeDays) || 0)));
+            tasks.push(
+                setReminderSetting(
+                    'reminders_min_draft_age_days',
+                    String(clamped),
+                    'Días mínimos de antigüedad de un borrador antes de enviar recordatorios automáticos'
+                )
+            );
+        }
+        if (typeof patch.autoCancelExpiredEnabled === 'boolean') {
+            tasks.push(
+                setReminderSetting(
+                    'reminders_auto_cancel_expired_enabled',
+                    patch.autoCancelExpiredEnabled ? 'true' : 'false',
+                    'Cancelar automáticamente cotizaciones draft cuya fecha de evento ya venció'
+                )
+            );
+        }
+        if (patch.autoCancelAfterDays !== undefined) {
+            const clamped = Math.min(90, Math.max(1, Math.trunc(Number(patch.autoCancelAfterDays) || 1)));
+            tasks.push(
+                setReminderSetting(
+                    'reminders_auto_cancel_after_days',
+                    String(clamped),
+                    'Días tras la fecha del evento antes de pasar un draft vencido a cancelada'
+                )
+            );
+        }
+        await Promise.all(tasks);
+        const settings = await getReminderCronSettings();
+        return { success: true, settings };
+    } catch (err) {
+        return { success: false, error: err instanceof Error ? err.message : String(err) };
+    }
 }
 
 export async function listSuppressions(): Promise<ReminderSuppression[]> {
@@ -340,15 +423,27 @@ export async function listSuppressions(): Promise<ReminderSuppression[]> {
     return (data || []) as ReminderSuppression[];
 }
 
-export async function getSuppressedEmailSet(): Promise<Set<string>> {
+export async function getSuppressionSets(): Promise<{
+    emails: Set<string>;
+    phones: Set<string>;
+}> {
     const rows = await listSuppressions();
-    return new Set(rows.map((r) => normalizeReminderEmail(r.email)));
+    const emails = new Set<string>();
+    const phones = new Set<string>();
+    for (const r of rows) {
+        const em = normalizeReminderEmail(r.email);
+        if (em) emails.add(em);
+        const ph = normalizeReminderPhone(r.phone);
+        if (ph) phones.add(ph);
+    }
+    return { emails, phones };
 }
 
 async function alreadySent(opts: {
     templateId: string;
     targetDate: string;
-    channel?: 'email' | 'whatsapp';
+    trigger: ReminderTrigger;
+    channel: 'email' | 'whatsapp';
     quoteId?: string | null;
     clientId?: string | null;
 }): Promise<boolean> {
@@ -358,53 +453,49 @@ async function alreadySent(opts: {
         .select('id')
         .eq('template_id', opts.templateId)
         .eq('target_date', opts.targetDate)
-        .eq('channel', opts.channel || 'email')
+        .eq('channel', opts.channel)
         .eq('status', 'sent')
         .limit(1);
 
-    if (opts.clientId) q = q.eq('client_id', opts.clientId);
-    else if (opts.quoteId) q = q.eq('quote_id', opts.quoteId);
-    else return false;
+    if (opts.trigger === 'draft_event') {
+        if (!opts.quoteId) return false;
+        q = q.eq('quote_id', opts.quoteId);
+    } else if (opts.clientId) {
+        q = q.eq('client_id', opts.clientId);
+    } else if (opts.quoteId) {
+        q = q.eq('quote_id', opts.quoteId);
+    } else {
+        return false;
+    }
 
     const { data } = await q;
     return (data?.length || 0) > 0;
 }
 
-async function insertLog(row: {
-    quote_id?: string | null;
-    template_id: string;
-    template_name?: string | null;
-    channel: string;
-    client_id?: string | null;
-    recipient_email?: string | null;
-    status: ReminderLogStatus;
-    error?: string | null;
-    trigger?: string | null;
-    target_date?: string | null;
-    source: ReminderSource;
-}) {
-    const db = createServerClient();
-    const { error } = await db.from('reminder_logs').insert(row);
-    if (error) console.error('[reminderService] insertLog:', error.message);
-}
-
-function buildEmailHtml(contentHtml: string): string {
+function buildEmailHtml(contentHtml: string, banner?: string): string {
     return `<div style="font-family: -apple-system, sans-serif; max-width: 600px; margin: auto; padding: 32px; background: #fff; border-radius: 12px; color: #1e293b;">
+            ${banner ? `<p style="font-size: 13px; color: #94a3b8; margin-bottom: 18px;"><strong>${escapeHtml(banner)}</strong></p>` : ''}
             <div style="font-size: 16px; line-height: 1.6; white-space: pre-wrap;">${contentHtml}</div>
             <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
             <p style="font-size: 12px; color: #94a3b8; text-align: center;">Cocktails on Tap — <a href="${SITE_URL}" style="color: #E2A049;">cocktailsontap.cl</a></p>
         </div>`;
 }
 
-/** Renderiza variables {nombre} {fecha} {total} {link} {whatsapp} → HTML email. */
-export function renderReminderEmailHtml(template: { content: string }, vars: {
-    nombre: string;
-    fecha: string;
-    total: string;
-    link: string;
-    linkHref: string;
-}): string {
+/** Renderiza variables {nombre} {apellido} {fecha} {total} {link} {whatsapp} → HTML email. */
+export function renderReminderEmailHtml(
+    template: { content: string },
+    vars: {
+        nombre: string;
+        apellido?: string;
+        fecha: string;
+        total: string;
+        link: string;
+        linkHref: string;
+    },
+    banner?: string
+): string {
     const safeNombre = escapeHtml(vars.nombre);
+    const safeApellido = escapeHtml(vars.apellido || '');
     const safeFecha = escapeHtml(vars.fecha);
     const safeTotal = escapeHtml(vars.total);
     const safeLink = escapeHtml(vars.link);
@@ -413,6 +504,7 @@ export function renderReminderEmailHtml(template: { content: string }, vars: {
     const content = withBold
         .replace(/\\n/g, '\n')
         .replace(/{nombre}/g, `<strong>${safeNombre}</strong>`)
+        .replace(/{apellido}/g, safeApellido ? `<strong>${safeApellido}</strong>` : '')
         .replace(/{fecha}/g, `<strong>${safeFecha}</strong>`)
         .replace(/{total}/g, `<strong>${safeTotal}</strong>`)
         .replace(
@@ -423,20 +515,25 @@ export function renderReminderEmailHtml(template: { content: string }, vars: {
             /{whatsapp}/g,
             `<a href="${WHATSAPP_URL}" style="color: #E2A049; font-weight: 700;">${WHATSAPP_LABEL}</a>`
         );
-    return buildEmailHtml(content);
+    return buildEmailHtml(content, banner);
 }
 
-export function renderReminderSubject(subject: string | null | undefined, vars: { nombre: string; fecha: string }): string {
+export function renderReminderSubject(
+    subject: string | null | undefined,
+    vars: { nombre: string; apellido?: string; fecha: string }
+): string {
     return (subject || 'Recordatorio Cocktails on Tap')
         .replace(/{fecha}/g, vars.fecha)
-        .replace(/{nombre}/g, vars.nombre);
+        .replace(/{nombre}/g, vars.nombre)
+        .replace(/{apellido}/g, vars.apellido || '');
 }
 
-/** Renderiza variables {nombre} {fecha} {total} {link} {whatsapp} → texto WhatsApp. */
+/** Renderiza variables {nombre} {apellido} {fecha} {total} {link} {whatsapp} → texto WhatsApp. */
 export function renderReminderWhatsappText(
     template: { content: string },
     vars: {
         nombre: string;
+        apellido?: string;
         fecha: string;
         total: string;
         link: string;
@@ -446,6 +543,7 @@ export function renderReminderWhatsappText(
     return withBold
         .replace(/\\n/g, '\n')
         .replace(/{nombre}/g, vars.nombre)
+        .replace(/{apellido}/g, vars.apellido || '')
         .replace(/{fecha}/g, vars.fecha)
         .replace(/{total}/g, vars.total)
         .replace(/{link}/g, vars.link)
@@ -458,26 +556,221 @@ function normalizeAutoChannel(raw: string | null | undefined): ReminderAutoChann
     return 'email';
 }
 
-async function sendOneEmail(opts: {
-    to: string;
-    subject: string;
-    html: string;
-}): Promise<{ ok: boolean; error?: string }> {
-    const key = process.env.RESEND_API_KEY;
-    if (!key) return { ok: false, error: 'RESEND_API_KEY no configurada' };
-    const resend = new Resend(key);
-    try {
-        const { error } = await resend.emails.send({
-            from: FROM_EMAIL,
-            to: opts.to,
-            subject: opts.subject,
-            html: opts.html,
+function isSuppressedContact(
+    email: string | null | undefined,
+    phone: string | null | undefined,
+    suppressed: { emails: Set<string>; phones: Set<string> }
+): boolean {
+    const normEmail = normalizeReminderEmail(email);
+    const normPhone = normalizeReminderPhone(phone);
+    if (normEmail && suppressed.emails.has(normEmail)) return true;
+    if (normPhone && suppressed.phones.has(normPhone)) return true;
+    return false;
+}
+
+async function dispatchReminderForQuote(opts: {
+    quoteId: string;
+    clientId: string | null;
+    email: string | null;
+    phone: string | null;
+    name: string;
+    firstName: string;
+    lastName: string;
+    eventDate: string;
+    totalPrice: number;
+    token: string | null;
+    targetDate: string;
+    template: ReminderTemplate;
+    channelMode: ReminderAutoChannel;
+    source: 'manual' | 'cron';
+    dedup: boolean;
+    suppressed: { emails: Set<string>; phones: Set<string> };
+}): Promise<{ sentCount: number; failedCount: number; skippedCount: number; errors: string[] }> {
+    const { template, channelMode, source, suppressed } = opts;
+    const wantsEmail = channelMode === 'email' || channelMode === 'both';
+    const wantsWa = channelMode === 'whatsapp' || channelMode === 'both';
+    const eventType = source === 'cron' ? 'reminder_auto' : 'reminder_manual';
+    const normEmail = normalizeReminderEmail(opts.email) || null;
+    const normPhone = normalizeReminderPhone(opts.phone) || null;
+
+    if (isSuppressedContact(normEmail, normPhone, suppressed)) {
+        await insertNotificationLog({
+            quoteId: opts.quoteId,
+            templateId: template.id,
+            templateName: template.name,
+            channel: wantsEmail ? 'email' : 'whatsapp',
+            eventType,
+            clientId: opts.clientId,
+            recipientEmail: normEmail,
+            recipientPhone: normPhone,
+            recipientName: opts.name,
+            status: 'skipped',
+            error: 'Cliente en lista de omitidos',
+            trigger: template.trigger,
+            targetDate: opts.targetDate,
+            source,
         });
-        if (error) return { ok: false, error: error.message };
-        return { ok: true };
-    } catch (e: any) {
-        return { ok: false, error: e?.message || 'Error al enviar' };
+        return { sentCount: 0, failedCount: 0, skippedCount: 1, errors: ['Cliente omitido'] };
     }
+
+    const fecha = opts.eventDate ? formatEventDateLong(opts.eventDate) : 'por confirmar';
+    const linkHref = opts.token ? `${SITE_URL}/cotizar/${opts.token}` : `${SITE_URL}/cotizar`;
+    const totalStr = formatCurrency(Number(opts.totalPrice) || 0);
+
+    let sentCount = 0;
+    let failedCount = 0;
+    let skippedCount = 0;
+    const errors: string[] = [];
+
+    if (wantsEmail) {
+        const dup = opts.dedup
+            ? await alreadySent({
+                  templateId: template.id,
+                  targetDate: opts.targetDate,
+                  trigger: template.trigger,
+                  channel: 'email',
+                  quoteId: opts.quoteId,
+                  clientId: opts.clientId,
+              })
+            : false;
+
+        if (!dup) {
+            if (!normEmail) {
+                await insertNotificationLog({
+                    quoteId: opts.quoteId,
+                    templateId: template.id,
+                    templateName: template.name,
+                    channel: 'email',
+                    eventType,
+                    clientId: opts.clientId,
+                    recipientPhone: normPhone,
+                    recipientName: opts.name,
+                    status: 'skipped',
+                    error: 'Sin email',
+                    trigger: template.trigger,
+                    targetDate: opts.targetDate,
+                    source,
+                });
+                skippedCount += 1;
+                errors.push('Sin email');
+            } else {
+                const html = renderReminderEmailHtml(template, {
+                    nombre: opts.firstName,
+                    apellido: opts.lastName,
+                    fecha,
+                    total: totalStr,
+                    link: linkHref,
+                    linkHref,
+                });
+                const subject = renderReminderSubject(template.subject, {
+                    nombre: opts.firstName,
+                    apellido: opts.lastName,
+                    fecha,
+                });
+                const previewText = renderReminderWhatsappText(template, {
+                    nombre: opts.firstName,
+                    apellido: opts.lastName,
+                    fecha,
+                    total: totalStr,
+                    link: linkHref,
+                });
+                const sent = await sendAndLogEmail({
+                    to: normEmail,
+                    subject,
+                    html,
+                    logMeta: {
+                        quoteId: opts.quoteId,
+                        templateId: template.id,
+                        templateName: template.name,
+                        eventType,
+                        clientId: opts.clientId,
+                        recipientPhone: normPhone,
+                        recipientName: opts.name,
+                        messagePreview: `${subject} — ${previewText}`,
+                        trigger: template.trigger,
+                        targetDate: opts.targetDate,
+                        source,
+                    },
+                });
+                if (sent.ok) sentCount += 1;
+                else {
+                    failedCount += 1;
+                    if (sent.error) errors.push(`Email: ${sent.error}`);
+                }
+            }
+        }
+    }
+
+    if (wantsWa) {
+        const dup = opts.dedup
+            ? await alreadySent({
+                  templateId: template.id,
+                  targetDate: opts.targetDate,
+                  trigger: template.trigger,
+                  channel: 'whatsapp',
+                  quoteId: opts.quoteId,
+                  clientId: opts.clientId,
+              })
+            : false;
+
+        if (!dup) {
+            if (!normPhone) {
+                await insertNotificationLog({
+                    quoteId: opts.quoteId,
+                    templateId: template.id,
+                    templateName: template.name,
+                    channel: 'whatsapp',
+                    eventType,
+                    clientId: opts.clientId,
+                    recipientEmail: normEmail,
+                    recipientName: opts.name,
+                    status: 'skipped',
+                    error: 'Sin teléfono',
+                    trigger: template.trigger,
+                    targetDate: opts.targetDate,
+                    source,
+                });
+                skippedCount += 1;
+                errors.push('Sin teléfono');
+            } else {
+                const body = renderReminderWhatsappText(template, {
+                    nombre: opts.firstName,
+                    apellido: opts.lastName,
+                    fecha,
+                    total: totalStr,
+                    link: linkHref,
+                });
+                const seed =
+                    source === 'cron'
+                        ? `reminder-cron:${template.id}:${opts.quoteId}:${opts.targetDate}`
+                        : `reminder-manual:${template.id}:${opts.quoteId}:${Date.now()}`;
+
+                const sentWa = await sendReminderWhatsappViaDeskcomm({
+                    quoteId: opts.quoteId,
+                    clientId: opts.clientId,
+                    templateId: template.id,
+                    templateName: template.name,
+                    trigger: template.trigger,
+                    targetDate: opts.targetDate,
+                    recipientEmail: normEmail,
+                    phone: normPhone,
+                    name: opts.name,
+                    body,
+                    idempotencySeed: seed,
+                    source,
+                });
+
+                if (sentWa.ok) sentCount += 1;
+                else if (sentWa.skipped) skippedCount += 1;
+                else {
+                    failedCount += 1;
+                    if (sentWa.error) errors.push(`WhatsApp: ${sentWa.error}`);
+                }
+            }
+        }
+    }
+
+    return { sentCount, failedCount, skippedCount, errors };
 }
 
 /** Envío manual por lote (Pendientes). Soporta email, whatsapp o both. Respeta omitidos. */
@@ -485,144 +778,52 @@ export async function sendManualBatchReminders(
     quoteIds: string[],
     templateId: string,
     channelOverride?: ReminderAutoChannel
-): Promise<{ success: boolean; results?: Array<{ quoteId: string; success: boolean; error?: string }>; error?: string }> {
+): Promise<{
+    success: boolean;
+    results?: Array<{ quoteId: string; success: boolean; error?: string }>;
+    error?: string;
+}> {
     const db = createServerClient();
-    const { data: template } = await db.from('reminder_templates').select('*').eq('id', templateId).single();
+    const { data: template } = await db
+        .from('reminder_templates')
+        .select('*')
+        .eq('id', templateId)
+        .single();
     if (!template) return { success: false, error: 'Plantilla no encontrada.' };
 
     const { data: quotes } = await db.from('quotes').select('*').in('id', quoteIds);
     if (!quotes?.length) return { success: false, error: 'No se encontraron las cotizaciones.' };
 
-    const effectiveChannel: ReminderAutoChannel = channelOverride || normalizeAutoChannel(template.auto_channel);
-    const sendEmail = effectiveChannel === 'email' || effectiveChannel === 'both';
-    const sendWa = effectiveChannel === 'whatsapp' || effectiveChannel === 'both';
-
-    const suppressed = await getSuppressedEmailSet();
+    const effectiveChannel: ReminderAutoChannel =
+        channelOverride || normalizeAutoChannel(template.auto_channel);
+    const suppressed = await getSuppressionSets();
     const today = todayYmdInSantiago();
     const results: Array<{ quoteId: string; success: boolean; error?: string }> = [];
 
     for (const quote of quotes as QuoteRow[]) {
-        const email = normalizeReminderEmail(quote.client_email);
-        const phone = (quote.client_phone || '').trim() || null;
-        const eventDateStr = quote.event_date ? formatEventDateLong(quote.event_date) : 'por confirmar';
-        const totalStr = formatCurrency(Number(quote.total_price) || 0);
-        const linkHref = `${SITE_URL}/cotizar/${quote.token}`;
-        const nombre = displayName(quote);
-
-        if (email && suppressed.has(email)) {
-            await insertLog({
-                quote_id: quote.id,
-                template_id: template.id,
-                template_name: template.name,
-                channel: sendEmail ? 'email' : 'whatsapp',
-                client_id: quote.client_id,
-                recipient_email: email,
-                status: 'skipped',
-                error: 'Cliente en lista de omitidos',
-                trigger: template.trigger,
-                target_date: quote.event_date || today,
-                source: 'manual',
-            });
-            results.push({ quoteId: quote.id, success: false, error: 'Cliente omitido' });
-            continue;
-        }
-
-        let anyOk = false;
-        const errors: string[] = [];
-
-        if (sendEmail) {
-            if (!email) {
-                await insertLog({
-                    quote_id: quote.id,
-                    template_id: template.id,
-                    template_name: template.name,
-                    channel: 'email',
-                    client_id: quote.client_id,
-                    status: 'skipped',
-                    error: 'Sin email',
-                    trigger: template.trigger,
-                    target_date: quote.event_date || today,
-                    source: 'manual',
-                });
-                errors.push('Sin email');
-            } else {
-                const html = renderReminderEmailHtml(template, {
-                    nombre,
-                    fecha: eventDateStr,
-                    total: totalStr,
-                    link: linkHref,
-                    linkHref,
-                });
-                const subject = renderReminderSubject(template.subject, { nombre, fecha: eventDateStr });
-                const sent = await sendOneEmail({ to: email, subject, html });
-                await insertLog({
-                    quote_id: quote.id,
-                    template_id: template.id,
-                    template_name: template.name,
-                    channel: 'email',
-                    client_id: quote.client_id,
-                    recipient_email: email,
-                    status: sent.ok ? 'sent' : 'failed',
-                    error: sent.error || null,
-                    trigger: template.trigger,
-                    target_date: quote.event_date || today,
-                    source: 'manual',
-                });
-                if (sent.ok) anyOk = true;
-                else if (sent.error) errors.push(`Email: ${sent.error}`);
-            }
-        }
-
-        if (sendWa) {
-            if (!phone) {
-                await insertLog({
-                    quote_id: quote.id,
-                    template_id: template.id,
-                    template_name: template.name,
-                    channel: 'whatsapp',
-                    client_id: quote.client_id,
-                    recipient_email: email || null,
-                    status: 'skipped',
-                    error: 'Sin teléfono',
-                    trigger: template.trigger,
-                    target_date: quote.event_date || today,
-                    source: 'manual',
-                });
-                errors.push('Sin teléfono');
-            } else {
-                const body = renderReminderWhatsappText(template, {
-                    nombre,
-                    fecha: eventDateStr,
-                    total: totalStr,
-                    link: linkHref,
-                });
-                const sentWa = await sendReminderWhatsappViaDeskcomm({
-                    quoteId: quote.id,
-                    phone,
-                    name: nombre,
-                    body,
-                    idempotencySeed: `reminder-manual:${template.id}:${quote.id}:${Date.now()}`,
-                    source: 'manual',
-                });
-                await insertLog({
-                    quote_id: quote.id,
-                    template_id: template.id,
-                    template_name: template.name,
-                    channel: 'whatsapp',
-                    client_id: quote.client_id,
-                    recipient_email: email || phone,
-                    status: sentWa.ok ? 'sent' : 'failed',
-                    error: sentWa.error || null,
-                    trigger: template.trigger,
-                    target_date: quote.event_date || today,
-                    source: 'manual',
-                });
-                if (sentWa.ok) anyOk = true;
-                else if (sentWa.error) errors.push(`WhatsApp: ${sentWa.error}`);
-            }
-        }
-
-        results.push({ quoteId: quote.id, success: anyOk, error: errors.join(' · ') || undefined });
+        const res = await dispatchReminderForQuote({
+            quoteId: quote.id,
+            clientId: quote.client_id,
+            email: quote.client_email,
+            phone: quote.client_phone,
+            name: displayName(quote),
+            firstName: firstNameOnly(quote),
+            lastName: lastNameOnly(quote),
+            eventDate: quote.event_date,
+            totalPrice: Number(quote.total_price) || 0,
+            token: quote.token,
+            targetDate: quote.event_date || today,
+            template: template as ReminderTemplate,
+            channelMode: effectiveChannel,
+            source: 'manual',
+            dedup: false,
+            suppressed,
+        });
+        results.push({
+            quoteId: quote.id,
+            success: res.sentCount > 0,
+            error: res.errors.join(' · ') || undefined,
+        });
     }
 
     return { success: true, results };
@@ -632,34 +833,85 @@ export async function sendTestReminderEmailService(
     toEmail: string,
     template: { subject: string; content: string }
 ): Promise<{ success: boolean; error?: string }> {
-    if (!toEmail) return { success: false, error: 'Email de prueba es obligatorio.' };
+    const cleanEmail = normalizeReminderEmail(toEmail);
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+        return { success: false, error: 'Email de prueba inválido.' };
+    }
     const eventDateStr = formatEventDateLong(todayYmdInSantiago());
     const totalStr = formatCurrency(150000);
     const testLink = `${SITE_URL}/cotizar/test-token`;
-    const testName = 'Cliente de Prueba';
-    const withBold = applyReminderBoldMarkup(escapeHtml(template.content), 'email');
-    const html = `<div style="font-family: -apple-system, sans-serif; max-width: 600px; margin: auto; padding: 32px; background: #fff; border-radius: 12px; color: #1e293b;">
-        <p style="font-size: 14px; color: #94a3b8; margin-bottom: 20px;"><strong>[EMAIL DE PRUEBA]</strong></p>
-        <div style="font-size: 16px; line-height: 1.6; white-space: pre-wrap;">${withBold
-            .replace(/\\n/g, '\n')
-            .replace(/{nombre}/g, `<strong>${testName}</strong>`)
-            .replace(/{fecha}/g, `<strong>${eventDateStr}</strong>`)
-            .replace(/{total}/g, `<strong>${totalStr}</strong>`)
-            .replace(/{link}/g, `<a href="${testLink}" style="color: #E2A049; font-weight: 700;">${testLink}</a>`)
-            .replace(
-                /{whatsapp}/g,
-                `<a href="${WHATSAPP_URL}" style="color: #E2A049; font-weight: 700;">${WHATSAPP_LABEL}</a>`
-            )}</div>
-        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
-        <p style="font-size: 12px; color: #94a3b8; text-align: center;">Cocktails on Tap — <a href="${SITE_URL}" style="color: #E2A049;">cocktailsontap.cl</a></p>
-    </div>`;
+    const testName = 'Cliente';
+    const testLastName = 'de Prueba';
 
-    const sent = await sendOneEmail({
-        to: toEmail,
-        subject: `[PRUEBA] ${renderReminderSubject(template.subject, { nombre: testName, fecha: eventDateStr })}`,
+    const html = renderReminderEmailHtml(
+        template,
+        {
+            nombre: testName,
+            apellido: testLastName,
+            fecha: eventDateStr,
+            total: totalStr,
+            link: testLink,
+            linkHref: testLink,
+        },
+        '[EMAIL DE PRUEBA]'
+    );
+    const subject = `[PRUEBA] ${renderReminderSubject(template.subject, { nombre: testName, apellido: testLastName, fecha: eventDateStr })}`;
+    const preview = renderReminderWhatsappText(template, {
+        nombre: testName,
+        apellido: testLastName,
+        fecha: eventDateStr,
+        total: totalStr,
+        link: testLink,
+    });
+
+    const sent = await sendAndLogEmail({
+        to: cleanEmail,
+        subject,
         html,
+        logMeta: {
+            eventType: 'test',
+            recipientName: `${testName} ${testLastName}`,
+            messagePreview: `${subject} — ${preview}`,
+            source: 'manual',
+        },
     });
     if (!sent.ok) return { success: false, error: sent.error };
+    return { success: true };
+}
+
+export async function sendTestReminderWhatsappService(
+    toPhone: string,
+    template: { content: string }
+): Promise<{ success: boolean; error?: string }> {
+    const cleanPhone = normalizeReminderPhone(toPhone);
+    if (!cleanPhone) {
+        return { success: false, error: 'Ingresa un número de teléfono válido.' };
+    }
+    const eventDateStr = formatEventDateLong(todayYmdInSantiago());
+    const totalStr = formatCurrency(150000);
+    const testLink = `${SITE_URL}/cotizar/test-token`;
+    const testName = 'Cliente';
+    const testLastName = 'de Prueba';
+
+    const body = renderReminderWhatsappText(template, {
+        nombre: testName,
+        apellido: testLastName,
+        fecha: eventDateStr,
+        total: totalStr,
+        link: testLink,
+    });
+
+    const res = await sendWhatsappMessageViaDeskcomm({
+        phone: cleanPhone,
+        name: 'Prueba Plantilla Admin',
+        body,
+        idempotencySeed: `test-tpl-wa:${cleanPhone}:${Date.now()}`,
+        logMeta: {
+            eventType: 'test',
+            source: 'manual',
+        },
+    });
+    if (!res.ok) return { success: false, error: res.error };
     return { success: true };
 }
 
@@ -679,45 +931,48 @@ async function loadAutoTemplates(): Promise<ReminderTemplate[]> {
 async function resolveDraftCandidates(
     template: ReminderTemplate,
     today: string,
-    suppressed: Set<string>,
+    minDraftAgeDays: number,
     now: Date
 ): Promise<ReminderCandidate[]> {
     const latestEventDate = shiftYmd(today, template.days_before);
     const earliestEventDate = shiftYmd(today, template.days_before - CRON_CATCHUP_DAYS);
-    const maxCreatedAtIso = new Date(
-        now.getTime() - MIN_DRAFT_AGE_HOURS_FOR_REMINDER * 60 * 60 * 1000
-    ).toISOString();
     const db = createServerClient();
-    const { data, error } = await db
+    let query = db
         .from('quotes')
-        .select('id, client_id, client_name, client_lastname, client_email, client_phone, event_date, total_price, token, status, service_type, dispenser, created_at')
+        .select(
+            'id, client_id, client_name, client_lastname, client_email, client_phone, event_date, total_price, token, status, service_type, dispenser, created_at'
+        )
         .eq('status', 'draft')
         .gte('event_date', earliestEventDate)
-        .lte('event_date', latestEventDate)
-        .lte('created_at', maxCreatedAtIso);
+        .lte('event_date', latestEventDate);
+
+    if (minDraftAgeDays > 0) {
+        const maxCreatedAtIso = new Date(
+            now.getTime() - minDraftAgeDays * 24 * 60 * 60 * 1000
+        ).toISOString();
+        query = query.lte('created_at', maxCreatedAtIso);
+    }
+
+    const { data, error } = await query;
     if (error) {
         console.error('[reminderService] draft audience:', error.message);
         return [];
     }
 
-    const out: ReminderCandidate[] = [];
-    for (const q of (data || []) as QuoteRow[]) {
-        out.push({
-            quoteId: q.id,
-            clientId: q.client_id,
-            email: normalizeReminderEmail(q.client_email) || null,
-            phone: (q.client_phone || '').trim() || null,
-            name: displayName(q),
-            eventDate: q.event_date,
-            totalPrice: Number(q.total_price) || 0,
-            token: q.token,
-            targetDate: q.event_date,
-            template,
-        });
-    }
-    // suppressed handled at send time with skipped logs
-    void suppressed;
-    return out;
+    return ((data || []) as QuoteRow[]).map((q) => ({
+        quoteId: q.id,
+        clientId: q.client_id,
+        email: normalizeReminderEmail(q.client_email) || null,
+        phone: normalizeReminderPhone(q.client_phone) || null,
+        name: displayName(q),
+        firstName: firstNameOnly(q),
+        lastName: lastNameOnly(q),
+        eventDate: q.event_date,
+        totalPrice: Number(q.total_price) || 0,
+        token: q.token,
+        targetDate: q.event_date,
+        template,
+    }));
 }
 
 async function resolveAnniversaryCandidates(
@@ -728,7 +983,9 @@ async function resolveAnniversaryCandidates(
     const db = createServerClient();
     const { data, error } = await db
         .from('quotes')
-        .select('id, client_id, client_name, client_lastname, client_email, client_phone, event_date, total_price, token, status, service_type, dispenser')
+        .select(
+            'id, client_id, client_name, client_lastname, client_email, client_phone, event_date, total_price, token, status, service_type, dispenser'
+        )
         .in('status', ['confirmed', 'completed'])
         .not('event_date', 'is', null)
         .order('event_date', { ascending: false });
@@ -741,8 +998,10 @@ async function resolveAnniversaryCandidates(
     for (const q of (data || []) as QuoteRow[]) {
         const match = kind === 'event' ? isEventQuote(q) : isDirectQuote(q);
         if (!match) continue;
-        const key = q.client_id || `email:${normalizeReminderEmail(q.client_email)}` || `quote:${q.id}`;
-        if (!q.client_id && !normalizeReminderEmail(q.client_email)) continue;
+        const email = normalizeReminderEmail(q.client_email);
+        const phone = normalizeReminderPhone(q.client_phone);
+        if (!q.client_id && !email && !phone) continue;
+        const key = q.client_id || (email ? `email:${email}` : `phone:${phone}`);
         if (!latestByKey.has(key)) latestByKey.set(key, q);
     }
 
@@ -754,8 +1013,10 @@ async function resolveAnniversaryCandidates(
             quoteId: q.id,
             clientId: q.client_id,
             email: normalizeReminderEmail(q.client_email) || null,
-            phone: (q.client_phone || '').trim() || null,
+            phone: normalizeReminderPhone(q.client_phone) || null,
             name: displayName(q),
+            firstName: firstNameOnly(q),
+            lastName: lastNameOnly(q),
             eventDate: q.event_date,
             totalPrice: Number(q.total_price) || 0,
             token: q.token,
@@ -766,157 +1027,65 @@ async function resolveAnniversaryCandidates(
     return out;
 }
 
+/**
+ * Cancela automáticamente cotizaciones `draft` cuya fecha de evento venció
+ * hace al menos `afterDays` días (mínimo 1 día, nunca en la fecha misma del evento).
+ */
+async function autoCancelExpiredDrafts(todayYmd: string, afterDays: number): Promise<number> {
+    const days = Math.max(1, Math.trunc(afterDays));
+    const cutoffDate = shiftYmd(todayYmd, -days);
+    const db = createServerClient();
+
+    const { data, error } = await db
+        .from('quotes')
+        .update({
+            status: 'cancelled',
+            updated_at: new Date().toISOString(),
+        })
+        .eq('status', 'draft')
+        .not('event_date', 'is', null)
+        .lte('event_date', cutoffDate)
+        .select('id');
+
+    if (error) {
+        console.error('[reminderService] autoCancelExpiredDrafts:', error.message);
+        return 0;
+    }
+    return data?.length || 0;
+}
+
 async function processCandidate(
     c: ReminderCandidate,
-    suppressed: Set<string>,
-    source: ReminderSource
+    suppressed: { emails: Set<string>; phones: Set<string> },
+    source: Extract<NotificationLogSource, 'cron' | 'manual'>
 ): Promise<'sent' | 'failed' | 'skipped'> {
-    const tpl = c.template;
-    const channelMode = normalizeAutoChannel(tpl.auto_channel);
-    const wantsEmail = channelMode === 'email' || channelMode === 'both';
-    const wantsWa = channelMode === 'whatsapp' || channelMode === 'both';
-
-    if (c.email && suppressed.has(c.email)) {
-        await insertLog({
-            quote_id: c.quoteId,
-            template_id: tpl.id,
-            template_name: tpl.name,
-            channel: wantsEmail ? 'email' : 'whatsapp',
-            client_id: c.clientId,
-            recipient_email: c.email,
-            status: 'skipped',
-            error: 'Email en lista de omitidos',
-            trigger: tpl.trigger,
-            target_date: c.targetDate,
-            source,
-        });
-        return 'skipped';
-    }
-
-    const fecha = formatEventDateLong(c.eventDate);
-    const linkHref = c.token ? `${SITE_URL}/cotizar/${c.token}` : `${SITE_URL}/cotizar`;
-    const linkLabel = c.token ? linkHref : `${SITE_URL}/cotizar`;
-    const totalStr = formatCurrency(c.totalPrice);
-
-    let sentCount = 0;
-    let failedCount = 0;
-
-    if (wantsEmail) {
-        const dupEmail = await alreadySent({
-            templateId: tpl.id,
-            targetDate: c.targetDate,
-            channel: 'email',
-            quoteId: c.quoteId,
-            clientId: c.clientId,
-        });
-        if (!dupEmail) {
-            if (!c.email) {
-                await insertLog({
-                    quote_id: c.quoteId,
-                    template_id: tpl.id,
-                    template_name: tpl.name,
-                    channel: 'email',
-                    client_id: c.clientId,
-                    status: 'skipped',
-                    error: 'Sin email',
-                    trigger: tpl.trigger,
-                    target_date: c.targetDate,
-                    source,
-                });
-            } else {
-                const html = renderReminderEmailHtml(tpl, {
-                    nombre: c.name,
-                    fecha,
-                    total: totalStr,
-                    link: linkLabel,
-                    linkHref,
-                });
-                const subject = renderReminderSubject(tpl.subject, { nombre: c.name, fecha });
-                const sent = await sendOneEmail({ to: c.email, subject, html });
-                await insertLog({
-                    quote_id: c.quoteId,
-                    template_id: tpl.id,
-                    template_name: tpl.name,
-                    channel: 'email',
-                    client_id: c.clientId,
-                    recipient_email: c.email,
-                    status: sent.ok ? 'sent' : 'failed',
-                    error: sent.error || null,
-                    trigger: tpl.trigger,
-                    target_date: c.targetDate,
-                    source,
-                });
-                if (sent.ok) sentCount += 1;
-                else failedCount += 1;
-            }
-        }
-    }
-
-    if (wantsWa) {
-        const dupWa = await alreadySent({
-            templateId: tpl.id,
-            targetDate: c.targetDate,
-            channel: 'whatsapp',
-            quoteId: c.quoteId,
-            clientId: c.clientId,
-        });
-        if (!dupWa) {
-            if (!c.phone) {
-                await insertLog({
-                    quote_id: c.quoteId,
-                    template_id: tpl.id,
-                    template_name: tpl.name,
-                    channel: 'whatsapp',
-                    client_id: c.clientId,
-                    recipient_email: c.email,
-                    status: 'skipped',
-                    error: 'Sin teléfono',
-                    trigger: tpl.trigger,
-                    target_date: c.targetDate,
-                    source,
-                });
-            } else {
-                const body = renderReminderWhatsappText(tpl, {
-                    nombre: c.name,
-                    fecha,
-                    total: totalStr,
-                    link: linkHref,
-                });
-                const sentWa = await sendReminderWhatsappViaDeskcomm({
-                    quoteId: c.quoteId,
-                    phone: c.phone,
-                    name: c.name,
-                    body,
-                    idempotencySeed: `reminder-cron:${tpl.id}:${c.quoteId}:${c.targetDate}`,
-                    source: 'cron',
-                });
-                await insertLog({
-                    quote_id: c.quoteId,
-                    template_id: tpl.id,
-                    template_name: tpl.name,
-                    channel: 'whatsapp',
-                    client_id: c.clientId,
-                    recipient_email: c.email || c.phone,
-                    status: sentWa.ok ? 'sent' : 'failed',
-                    error: sentWa.error || null,
-                    trigger: tpl.trigger,
-                    target_date: c.targetDate,
-                    source,
-                });
-                if (sentWa.ok) sentCount += 1;
-                else failedCount += 1;
-            }
-        }
-    }
-
-    if (sentCount > 0) return 'sent';
-    if (failedCount > 0) return 'failed';
+    const channelMode = normalizeAutoChannel(c.template.auto_channel);
+    const res = await dispatchReminderForQuote({
+        quoteId: c.quoteId,
+        clientId: c.clientId,
+        email: c.email,
+        phone: c.phone,
+        name: c.name,
+        firstName: c.firstName,
+        lastName: c.lastName,
+        eventDate: c.eventDate,
+        totalPrice: c.totalPrice,
+        token: c.token,
+        targetDate: c.targetDate,
+        template: c.template,
+        channelMode,
+        source,
+        dedup: true,
+        suppressed,
+    });
+    if (res.sentCount > 0) return 'sent';
+    if (res.failedCount > 0) return 'failed';
     return 'skipped';
 }
 
 /**
- * Job diario de recordatorios automáticos (solo email).
- * @param respectSchedule si true, respeta enabled + hora Santiago.
+ * Job diario de recordatorios automáticos (Email, WhatsApp o Ambos).
+ * También ejecuta auto-cancelación de drafts vencidos si está habilitada.
  */
 export async function runReminderJob(opts: {
     respectSchedule?: boolean;
@@ -936,22 +1105,22 @@ export async function runReminderJob(opts: {
                 failed: 0,
                 skipped: 0,
                 processed: 0,
+                cancelledExpired: 0,
                 at,
             };
             await persistJobSummary(summary);
             return summary;
         }
-        // Hobby: un disparo/día a 12:00 UTC. No bloquearlo por DST (8 vs 9 Chile).
-        // Fuera de esa ventana sí se exige la hora configurada (útil si más adelante hay cron horario).
         const hour = hourInSantiago(now);
         if (hour !== settings.hour && !isVercelDailyCronSlot(now)) {
             const summary: ReminderJobSummary = {
                 ran: false,
-                reason: `Hora Santiago ${hour} ≠ configurada ${settings.hour}. El disparo diario de Vercel (~12:00 UTC) sí corre aunque Chile esté en 8 u 9 por DST.`,
+                reason: `Hora Santiago ${hour} ≠ configurada ${settings.hour}. El disparo diario de Vercel (~13:00 UTC) sí corre aunque Chile esté en 9 o 10 por DST.`,
                 sent: 0,
                 failed: 0,
                 skipped: 0,
                 processed: 0,
+                cancelledExpired: 0,
                 at,
             };
             await persistJobSummary(summary);
@@ -960,8 +1129,12 @@ export async function runReminderJob(opts: {
     }
 
     const today = todayYmdInSantiago(now);
+    const cancelledExpired = settings.autoCancelExpiredEnabled
+        ? await autoCancelExpiredDrafts(today, settings.autoCancelAfterDays)
+        : 0;
+
     const templates = await loadAutoTemplates();
-    const suppressed = await getSuppressedEmailSet();
+    const suppressed = await getSuppressionSets();
 
     let sent = 0;
     let failed = 0;
@@ -971,7 +1144,7 @@ export async function runReminderJob(opts: {
     for (const tpl of templates) {
         let candidates: ReminderCandidate[] = [];
         if (tpl.trigger === 'draft_event') {
-            candidates = await resolveDraftCandidates(tpl, today, suppressed, now);
+            candidates = await resolveDraftCandidates(tpl, today, settings.minDraftAgeDays, now);
         } else if (tpl.trigger === 'anniversary_event') {
             candidates = await resolveAnniversaryCandidates(tpl, today, 'event');
         } else if (tpl.trigger === 'anniversary_direct') {
@@ -987,7 +1160,15 @@ export async function runReminderJob(opts: {
         }
     }
 
-    const summary: ReminderJobSummary = { ran: true, sent, failed, skipped, processed, at };
+    const summary: ReminderJobSummary = {
+        ran: true,
+        sent,
+        failed,
+        skipped,
+        processed,
+        cancelledExpired,
+        at,
+    };
     await persistJobSummary(summary);
     return summary;
 }
@@ -998,42 +1179,21 @@ async function persistJobSummary(summary: ReminderJobSummary): Promise<void> {
     await setReminderSetting('reminders_last_run_summary', JSON.stringify(summary));
 }
 
-export async function listRecentReminderLogs(limit = 100): Promise<ReminderLogRow[]> {
-    const db = createServerClient();
-    const { data, error } = await db
-        .from('reminder_logs')
-        .select('*, reminder_templates(name), quotes(client_name, client_email)')
-        .order('sent_at', { ascending: false })
-        .limit(limit);
-    if (error) {
-        console.error('[reminderService] listRecentReminderLogs:', error.message);
-        return [];
-    }
-    return (data || []) as ReminderLogRow[];
+export async function listRecentReminderLogs(limit = 200): Promise<ReminderLogRow[]> {
+    return listNotificationLogs(limit);
 }
 
-/**
- * Limpia todo el historial de monitoreo (manual + cron).
- * Acción explícita desde admin; no se usa en cron.
- */
 export async function clearReminderLogs(): Promise<{
     success: boolean;
     deleted?: number;
     error?: string;
 }> {
-    const db = createServerClient();
-    // Filtro amplio: PostgREST exige condición en DELETE
-    const { error, count } = await db
-        .from('reminder_logs')
-        .delete({ count: 'exact' })
-        .not('id', 'is', null);
-    if (error) return { success: false, error: error.message };
-    return { success: true, deleted: count ?? 0 };
+    return clearNotificationLogs();
 }
 
 /**
  * Antes de borrar una plantilla, congela su nombre en los logs
- * para que Monitoreo no quede sin etiqueta (FK hace SET NULL).
+ * para que el historial no quede sin etiqueta (FK hace SET NULL).
  */
 export async function snapshotTemplateNameOnLogs(
     templateId: string,

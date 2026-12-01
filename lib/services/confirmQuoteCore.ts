@@ -4,11 +4,9 @@
  */
 import { after } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import * as React from 'react';
-import { Resend } from 'resend';
 import { ConfirmQuoteSchema, type Quote, type QuoteItem } from '@/lib/types';
 import { GoogleSyncService } from '@/lib/services/googleSyncService';
-import { SettingsService } from '@/lib/services/settingsService';
+import { sendQuoteDocumentEmails } from '@/lib/services/emailService';
 import {
     notifyEventQuoteConfirmed,
     syncConfirmedEventLeadToDeskcomm,
@@ -20,13 +18,12 @@ import { normalizeEmail, normalizePersonName } from '@/lib/utils';
 import {
     calculateSummaryData,
     EVENT_DEFAULT_NEXT_DAY_PICKUP_TIME,
-    formatEventDate,
     resolveRegionCode,
     resolveRegionShortName,
     validateDirectSaleDate,
     resolveDirectSaleCarrier,
 } from '@/lib/wizardLogic';
-import { ADMIN_EMAIL, FROM_EMAIL, PORTATIL_MIN_LITERS, MURO_MIN_LITERS } from '@/lib/config';
+import { PORTATIL_MIN_LITERS, MURO_MIN_LITERS } from '@/lib/config';
 import { normalizePhoneE164 } from '@/lib/phone';
 import { countPortableKegs } from '@/lib/eventCapacity';
 import { checkEventDateAvailability } from '@/lib/services/eventCapacityService';
@@ -470,51 +467,11 @@ export async function confirmQuoteCore(
 
             if (!skipEmail) {
                 try {
-                    const resend = new Resend(process.env.RESEND_API_KEY);
-                    const { render } = await import('@react-email/components');
-                    const EmailComp = (await import('@/components/emails/ConfirmationEmail')).default;
-
-                    const vars = {
-                        full_name: `${quoteToSync.client_name} ${quoteToSync.client_lastname || ''}`.trim(),
-                        event_date: quoteToSync.event_date
-                            ? formatEventDate(quoteToSync.event_date)
-                            : '',
-                    };
-
-                    const [htmlClient, htmlAdmin, subClient, subAdmin] = await Promise.all([
-                        render(React.createElement(EmailComp, { quote: quoteToSync, isAdmin: false })),
-                        render(React.createElement(EmailComp, { quote: quoteToSync, isAdmin: true })),
-                        SettingsService.getResolvedValue(
-                            'email_quote_confirmed_subject',
-                            vars,
-                            'Reserva confirmada'
-                        ),
-                        SettingsService.getResolvedValue(
-                            'email_quote_confirmed_admin_subject',
-                            vars,
-                            'Nueva reserva confirmada'
-                        ),
-                    ]);
-
-                    const emailsToSend = [
-                        resend.emails.send({
-                            from: FROM_EMAIL,
-                            to: [ADMIN_EMAIL],
-                            subject: subAdmin,
-                            html: htmlAdmin,
-                        }),
-                    ];
-                    if (quoteToSync.client_email) {
-                        emailsToSend.push(
-                            resend.emails.send({
-                                from: FROM_EMAIL,
-                                to: [quoteToSync.client_email],
-                                subject: subClient,
-                                html: htmlClient,
-                            })
-                        );
-                    }
-                    await Promise.all(emailsToSend);
+                    await sendQuoteDocumentEmails({
+                        quote: quoteToSync,
+                        kind: 'confirmation',
+                        source: quoteToSync.source === 'admin' ? 'manual' : 'auto',
+                    });
                 } catch (e) {
                     console.error('[ConfirmQuote] Error Emails:', e);
                 }

@@ -23,7 +23,7 @@ Define la arquitectura, reglas irrompibles, convenciones de código, esquema de 
 | 6 | **Proxy File Convention** | Prohibido crear `middleware.ts`. Este proyecto usa exclusivamente `proxy.ts` en la raíz para protección de rutas `/admin`. |
 | 7 | **Single Contact Source** | El número de WhatsApp oficial es la única vía de soporte mencionada. Usar `WHATSAPP_URL` o `WHATSAPP_NUMBER` de `lib/config.ts`. Nunca hardcodear números. |
 | 8 | **Celulares E.164** | Pedir celular con `PhoneInput` (`components/ui/PhoneInput.tsx`). Guardar siempre E.164 con `+` (ej. `+56912345678`) vía `lib/phone.ts`. UI: al focus prefijo `+56` (sin inyectar el 9); máscara/placeholder `+56 9 1234 5678`; validación Chile `+569` + 8 dígitos (acepta CO/PE/VE). WhatsApp: `toWhatsAppDigits()`. |
-| 9 | **Iconografía Única** | Prohibido usar emojis o SVGs inline en la UI del dashboard administrativo. Usar exclusivamente **lucide-react** para iconos. Los emojis solo son aceptables en emails y asuntos de correo. **Excepción:** gráficos SVG de **Recharts** en Dashboard/Estadísticas (visualización de datos, no iconografía de UI). |
+| 9 | **Iconografía Única** | Prohibido usar emojis o SVGs inline en la UI del dashboard administrativo. Usar exclusivamente **lucide-react** para iconos. Los emojis solo son aceptables en emails y asuntos de correo. **Excepciones:** gráficos SVG de **Recharts** en Dashboard/Estadísticas (visualización de datos) y el componente compartido **`WhatsappIcon`** (`components/shared/icons.tsx`) para identificar el canal WhatsApp. |
 | 10 | **Dos Clientes Supabase** | `lib/supabase.ts` (anon key, lectura pública con caché). `lib/supabaseServer.ts` (service_role, solo Server Actions/Components). Nunca importar el server client en código client-side. |
 | 11 | **Contexto AI Actualizado** | Al finalizar cambios relevantes (features, flujos, DB, lógica), **actualizar `.agents/context.md`**. Omitir en cambios menores de copy, textos o ajustes puramente estéticos. Ver sección "Protocolo de Contexto AI". |
 | 12 | **Verificación Pragmática (Cero Rebuild en Cambios Menores)** | Prohibido ejecutar `npm run build` o esperas de compilación pesadas para cambios triviales, estéticos o de texto (copys, clases Tailwind simples, comentarios, markdown). Reservar la verificación de compilación o typecheck (`npx tsc --noEmit` / `npm run build`) exclusivamente para cambios en contratos TypeScript, Server Actions, APIs, esquemas Zod o lógica financiera/de negocio con riesgo real de regresión. |
@@ -69,8 +69,8 @@ Define la arquitectura, reglas irrompibles, convenciones de código, esquema de 
 │   │   ├── products/         # Gestión de catálogo
 │   │   ├── recetario/        # Insumos, recetas/costeo y producción
 │   │   ├── quotes/           # Administración de cotizaciones
-│   │   ├── reminders/        # Sistema de recordatorios (email / WhatsApp / ambos)
-│   │   ├── whatsapp/         # Centro de notificaciones WhatsApp (interruptores, prueba, logs, reenvío)
+│   │   ├── reminders/        # Centro único de Recordatorios y Notificaciones (Email + WhatsApp)
+│   │   ├── whatsapp/         # Redirección a /admin/reminders?tab=config
 │   │   └── settings/         # Configuración dinámica (Cerebro Central)
 │   ├── cotizar/              # Wizard público de cotización
 │   │   └── [token]/          # Vista de cotización individual (confirmación)
@@ -107,6 +107,8 @@ Define la arquitectura, reglas irrompibles, convenciones de código, esquema de 
 │       ├── createQuoteCore.ts    # Dominio crear cotización (web + API)
 │       ├── updateDraftQuoteCore.ts # Auto-guardado Zero Trust para cotizaciones borrador (/cotizar/[token])
 │       ├── deskcommService.ts    # Integración Web → DeskcommCRM (WhatsApp automáticos + sync leads)
+│       ├── emailService.ts       # Envío centralizado Resend, interruptores email_notifications y reenvío
+│       ├── notificationLogService.ts # Bitácora única Email + WhatsApp sobre reminder_logs
 │       ├── clientService.ts      # Resolve/create/merge persona + identifiers + touchpoints
 │       ├── clientLifecycleService.ts # advanceClientStage + stage events + CAPI único (Contact/Lead/Purchase)
 │       ├── metaCapiService.ts    # Meta Conversions API (Contact/Lead/Purchase) server-side
@@ -145,11 +147,10 @@ Define la arquitectura, reglas irrompibles, convenciones de código, esquema de 
 | `event_types` | Tipos de evento (Matrimonio, Cumpleaños, etc.) | `name`, `icon`, `display_order` |
 | `expenses` | Registro de gastos del negocio | `amount`, `expense_date`, `category`, `description` |
 | `payment_methods` | Medios de pago configurables | `name`, `is_active` |
-| `site_settings` | Configuración dinámica (plantillas, templates) | `key` (unique), `category`, `value`, `is_active` — categorías: `reminders` (cron enable/hora/último run), `whatsapp` (interruptores automáticos y sync DeskcommCRM), `exports` (presets guardados `export_preset_<slug>` con JSON de config) |
-| `whatsapp_notification_logs` | Auditoría de avisos WhatsApp enviados vía DeskcommCRM | `quote_id` FK nullable, `event_type`, `recipient_phone`, `status` (`sent`\|`failed`\|`skipped`), `source` (`auto`\|`manual`\|`cron`), `error` |
-| `reminder_templates` | Plantillas de recordatorio (manual + auto email) | `trigger` draft_event\|anniversary_event\|anniversary_direct; `auto_enabled`; `days_before` |
-| `reminder_logs` | Historial de envíos (manual/cron) | `status` sent\|failed\|skipped; `source` manual\|cron; `target_date`; `template_name` (snapshot al enviar / al borrar plantilla) |
-| `reminder_suppressions` | Emails omitidos (no batch ni cron) | `email` unique (lowercase) |
+| `site_settings` | Configuración dinámica (plantillas, templates) | `key` (unique), `category`, `value`, `is_active` — categorías: `reminders` (cron, resguardo días draft, auto-cancelación), `email_notifications` (interruptores automáticos de correo), `whatsapp` (interruptores automáticos y sync DeskcommCRM), `exports` (presets guardados `export_preset_<slug>` con JSON de config) |
+| `reminder_templates` | Plantillas de recordatorio (manual + auto Email/WhatsApp) | `trigger` draft_event\|anniversary_event\|anniversary_direct; `auto_enabled`; `auto_channel`; `days_before` |
+| `reminder_logs` | Bitácora única de notificaciones (Email + WhatsApp: sistema, recordatorios, reenvíos) | `channel` (`email`\|`whatsapp`); `event_type`; `status` sent\|failed\|skipped; `source` auto\|manual\|cron; `recipient_email`; `recipient_phone`; `recipient_name`; `message_preview`; `target_date`; `template_name` |
+| `reminder_suppressions` | Contactos omitidos (no batch ni cron Email/WhatsApp) | `email` nullable unique, `phone` E.164 nullable unique (`email` OR `phone` requerido) |
 | `ingredients` | Insumos de producción (formato + precio de compra) | `name` (unique), `category`, `format_qty`, `format_unit` (`ml`\|`g`\|`u`), `format_price`, `supplier` (nullable), `is_active`, `hide_in_production` (true = solo costeo, no lista de producción) |
 | `recipes` | Recetas BOM vinculadas al catálogo de venta | `product_id` (unique FK → products), `base_liters` (default 5) |
 | `recipe_items` | Líneas de receta (cantidad base por insumo) | `recipe_id` FK, `ingredient_id` FK, `applies_to` (`all`\|`disposable`\|`event`), unique (`recipe_id`,`ingredient_id`) |

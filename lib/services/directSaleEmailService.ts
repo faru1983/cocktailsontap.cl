@@ -2,41 +2,73 @@
  * Emails Resend para fulfillment venta directa (pago registrado, en reparto).
  */
 import * as React from 'react';
-import { Resend } from 'resend';
 import { render } from '@react-email/components';
-import { FROM_EMAIL } from '@/lib/config';
 import type { Quote } from '@/lib/types';
-import PaymentRegisteredEmail from '@/components/emails/PaymentRegisteredEmail';
 import DispatchEmail from '@/components/emails/DispatchEmail';
-
-async function sendResend(to: string, subject: string, html: string): Promise<{ ok: boolean; error?: string }> {
-    const key = process.env.RESEND_API_KEY;
-    if (!key) return { ok: false, error: 'RESEND_API_KEY no configurada' };
-    const resend = new Resend(key);
-    const { error } = await resend.emails.send({
-        from: FROM_EMAIL,
-        to,
-        subject,
-        html,
-    });
-    if (error) return { ok: false, error: error.message };
-    return { ok: true };
-}
-
 import { sendPaymentRegisteredEmail } from './paymentEmailService';
+import { getEmailNotificationSettings, sendAndLogEmail } from '@/lib/services/emailService';
+import {
+    insertNotificationLog,
+    type NotificationEventType,
+    type NotificationLogSource,
+} from '@/lib/services/notificationLogService';
+
 export const sendDirectSalePaymentRegisteredEmail = sendPaymentRegisteredEmail;
 
-export async function sendDirectSaleDispatchEmail(quote: Quote): Promise<{ ok: boolean; error?: string }> {
+export async function sendDirectSaleDispatchEmail(
+    quote: Quote,
+    opts?: {
+        ignoreToggle?: boolean;
+        source?: NotificationLogSource;
+        eventType?: NotificationEventType;
+    }
+): Promise<{ ok: boolean; skipped?: boolean; error?: string }> {
     const email = quote.client_email?.trim();
     if (!email) return { ok: false, error: 'Sin email de cliente' };
 
-    const html = await render(React.createElement(DispatchEmail, { quote }));
+    const fullName = `${quote.client_name} ${quote.client_lastname || ''}`.trim() || 'Cliente';
     const subject =
         quote.dispatch_mode === 'own'
             ? '📦 Tu pedido está en reparto'
             : `📦 Tu pedido fue despachado – ${quote.dispatch_carrier_name || 'envío'}`;
+    const source: NotificationLogSource = opts?.source ?? 'auto';
+    const eventType: NotificationEventType = opts?.eventType ?? 'direct_dispatched';
 
-    return sendResend(email, subject, html);
+    if (!opts?.ignoreToggle) {
+        const settings = await getEmailNotificationSettings();
+        if (!settings.enabled || !settings.directDispatched) {
+            await insertNotificationLog({
+                quoteId: quote.id,
+                clientId: quote.client_id,
+                channel: 'email',
+                eventType,
+                recipientEmail: email,
+                recipientName: fullName,
+                messagePreview: subject,
+                status: 'skipped',
+                error: 'Desactivado en configuración de Correo',
+                targetDate: quote.event_date,
+                source,
+            });
+            return { ok: true, skipped: true };
+        }
+    }
+
+    const html = await render(React.createElement(DispatchEmail, { quote }));
+    return sendAndLogEmail({
+        to: email,
+        subject,
+        html,
+        logMeta: {
+            quoteId: quote.id,
+            clientId: quote.client_id,
+            eventType,
+            recipientName: fullName,
+            messagePreview: subject,
+            targetDate: quote.event_date,
+            source,
+        },
+    });
 }
 
 /**

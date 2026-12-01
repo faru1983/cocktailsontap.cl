@@ -15,7 +15,6 @@ import {
     Boxes,
     BarChart3,
     Bell,
-    MessageSquare,
     Download,
     Settings,
     LogOut,
@@ -41,7 +40,6 @@ const navItems = [
     { href: '/admin/inventario', label: 'Inventario', icon: Boxes },
     { href: '/admin/estadisticas', label: 'Estadísticas', icon: BarChart3 },
     { href: '/admin/reminders', label: 'Recordatorios', icon: Bell },
-    { href: '/admin/whatsapp', label: 'WhatsApp', icon: MessageSquare },
     { href: '/admin/exportar', label: 'Exportar', icon: Download },
     { href: '/admin/settings', label: 'Configuración', icon: Settings },
 ];

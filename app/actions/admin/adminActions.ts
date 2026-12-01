@@ -3,11 +3,9 @@
 import { z } from 'zod';
 
 import { createServerClient } from '@/lib/supabaseServer';
-import { Resend } from 'resend';
-import * as React from 'react';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { FROM_EMAIL, SITE_URL } from '@/lib/config';
+import { SITE_URL } from '@/lib/config';
 import { GoogleSyncService } from '@/lib/services/googleSyncService';
 import { validateSession } from '@/lib/adminAuth';
 import type { Quote, QuoteItem } from '@/lib/types';
@@ -342,7 +340,7 @@ export async function addQuotePayment(
     }
 
     revalidatePath(`/admin/quotes/${quoteId}`);
-    revalidatePath('/admin/whatsapp');
+    revalidatePath('/admin/reminders');
     return { success: true, emailWarning, whatsappWarning };
 }
 
@@ -470,7 +468,7 @@ export async function markDirectSaleInDelivery(
 
     revalidatePath('/admin/quotes');
     revalidatePath(`/admin/quotes/${quoteId}`);
-    revalidatePath('/admin/whatsapp');
+    revalidatePath('/admin/reminders');
     return { success: true, emailWarning, whatsappWarning };
 }
 
@@ -1036,31 +1034,44 @@ export async function syncClientWithGoogle(clientId: string): Promise<{ success:
 // ── Send Direct Email ────────────────────────────────────────────────────
 export async function sendDirectEmail(quoteId: string, formData: FormData): Promise<{ success: boolean; error?: string }> {
     await checkAuth();
-    const subject = formData.get('subject') as string;
-    const body = formData.get('body') as string;
+    const subject = (formData.get('subject') as string || '').trim();
+    const body = (formData.get('body') as string || '').trim();
 
     if (!subject || !body) return { success: false, error: 'Asunto y mensaje son obligatorios.' };
 
     const db = createServerClient();
-    const { data: quote } = await db.from('quotes').select('client_email, client_name, client_lastname').eq('id', quoteId).single();
+    const { data: quote } = await db
+        .from('quotes')
+        .select('id, client_id, client_email, client_name, client_lastname, event_date')
+        .eq('id', quoteId)
+        .single();
     if (!quote?.client_email) return { success: false, error: 'El cliente no tiene email registrado.' };
 
-    const resend = new Resend(process.env.RESEND_API_KEY);
     const fullName = `${quote.client_name} ${quote.client_lastname || ''}`.trim();
     const html = `<div style="font-family: -apple-system, sans-serif; max-width: 600px; margin: auto; padding: 32px; background: #fff; border-radius: 12px;">
-        <p style="font-size: 15px; line-height: 1.7; color: #334155;">${body.replace(/\n/g, '<br/>')}</p>
+        <p style="font-size: 15px; line-height: 1.7; color: #334155;">${escapeHtml(body).replace(/\n/g, '<br/>')}</p>
         <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
         <p style="font-size: 12px; color: #94a3b8;">Cocktails on Tap — <a href="${SITE_URL}" style="color: #E2A049;">cocktailsontap.cl</a></p>
     </div>`;
 
-    const { error } = await resend.emails.send({
-        from: FROM_EMAIL,
+    const { sendAndLogEmail } = await import('@/lib/services/emailService');
+    const sent = await sendAndLogEmail({
         to: quote.client_email,
         subject,
         html,
+        logMeta: {
+            quoteId: quote.id,
+            clientId: quote.client_id,
+            eventType: 'manual_email',
+            recipientName: fullName,
+            messagePreview: `${subject} — ${body}`,
+            targetDate: quote.event_date,
+            source: 'manual',
+        },
     });
 
-    if (error) return { success: false, error: error.message };
+    if (!sent.ok) return { success: false, error: sent.error };
+    revalidatePath('/admin/reminders');
     return { success: true };
 }
 
@@ -1069,7 +1080,7 @@ export async function sendReviewEmail(quoteId: string): Promise<{ success: boole
     await checkAuth();
     const db = createServerClient();
     const [quoteRes, templateRes, linkRes] = await Promise.all([
-        db.from('quotes').select('client_email, client_name, client_lastname, review_email_sent').eq('id', quoteId).single(),
+        db.from('quotes').select('id, client_id, client_email, client_name, client_lastname, event_date, review_email_sent').eq('id', quoteId).single(),
         db.from('admin_settings').select('value').eq('key', 'review_template').single(),
         db.from('admin_settings').select('value').eq('key', 'review_link').single(),
     ]);
@@ -1091,19 +1102,29 @@ export async function sendReviewEmail(quoteId: string): Promise<{ success: boole
         <p style="font-size: 12px; color: #94a3b8;">Cocktails on Tap — <a href="${SITE_URL}" style="color: #E2A049;">cocktailsontap.cl</a></p>
     </div>`;
 
-    const resend = new Resend(process.env.RESEND_API_KEY);
-    const { error } = await resend.emails.send({
-        from: FROM_EMAIL,
+    const subject = '¡Gracias por elegirnos! Deja tu opinión 🌟';
+    const { sendAndLogEmail } = await import('@/lib/services/emailService');
+    const sent = await sendAndLogEmail({
         to: quoteRes.data.client_email,
-        subject: '¡Gracias por elegirnos! Deja tu opinión 🌟',
+        subject,
         html,
+        logMeta: {
+            quoteId: quoteRes.data.id,
+            clientId: quoteRes.data.client_id,
+            eventType: 'review_email',
+            recipientName: fullName,
+            messagePreview: `${subject} — ${templateRes.data?.value || ''}`,
+            targetDate: quoteRes.data.event_date,
+            source: 'manual',
+        },
     });
 
-    if (error) return { success: false, error: error.message };
+    if (!sent.ok) return { success: false, error: sent.error };
 
     await db.from('quotes').update({ review_email_sent: true }).eq('id', quoteId);
     revalidatePath('/admin/quotes');
     revalidatePath(`/admin/quotes/${quoteId}`);
+    revalidatePath('/admin/reminders');
     return { success: true };
 }
 
@@ -1124,15 +1145,14 @@ export async function sendTestReviewEmail(toEmail: string, template: string, rev
         <p style="font-size: 12px; color: #94a3b8;">Cocktails on Tap — <a href="${SITE_URL}" style="color: #E2A049;">cocktailsontap.cl</a></p>
     </div>`;
 
-    const resend = new Resend(process.env.RESEND_API_KEY);
-    const { error } = await resend.emails.send({
-        from: FROM_EMAIL,
+    const { sendResendEmail } = await import('@/lib/services/emailService');
+    const sent = await sendResendEmail({
         to: toEmail,
         subject: '¡Gracias por elegirnos! Deja tu opinión 🌟 (Prueba)',
         html,
     });
 
-    if (error) return { success: false, error: error.message };
+    if (!sent.ok) return { success: false, error: sent.error };
     return { success: true };
 }
 
@@ -1211,7 +1231,7 @@ export async function deleteReminderTemplate(id: string): Promise<{ success: boo
     return { success: true };
 }
 
-// ── Batch Send Email Reminders ──────────────────────────────────────────
+// ── Batch Send Email/WhatsApp Reminders ──────────────────────────────────
 export async function sendBatchReminders(
     quoteIds: string[],
     templateId: string,
@@ -1221,54 +1241,30 @@ export async function sendBatchReminders(
     const { sendManualBatchReminders } = await import('@/lib/services/reminderService');
     const res = await sendManualBatchReminders(quoteIds, templateId, channel);
     revalidatePath('/admin/reminders');
-    revalidatePath('/admin/whatsapp');
     return res;
 }
 
-// ── Send Test Reminder Email ──────────────────────────────────────────
+// ── Send Test Reminder (Email / WhatsApp) ────────────────────────────────
 export async function sendTestReminderEmail(
     toEmail: string,
     template: { subject: string; content: string }
 ): Promise<{ success: boolean; error?: string }> {
     await checkAuth();
     const { sendTestReminderEmailService } = await import('@/lib/services/reminderService');
-    return sendTestReminderEmailService(toEmail, template);
+    const res = await sendTestReminderEmailService(toEmail, template);
+    revalidatePath('/admin/reminders');
+    return res;
 }
 
-// ── Log Reminder Send ────────────────────────────────────────────────────
-export async function logReminderSend(
-    quoteId: string,
-    templateId: string,
-    channel: 'email' | 'whatsapp'
-) {
+export async function sendTestReminderWhatsapp(
+    toPhone: string,
+    template: { content: string }
+): Promise<{ success: boolean; error?: string }> {
     await checkAuth();
-    const db = createServerClient();
-    const { data: quote } = await db
-        .from('quotes')
-        .select('client_id, client_email, event_date')
-        .eq('id', quoteId)
-        .maybeSingle();
-    const { data: template } = await db
-        .from('reminder_templates')
-        .select('trigger, name')
-        .eq('id', templateId)
-        .maybeSingle();
-
-    const { error } = await db.from('reminder_logs').insert({
-        quote_id: quoteId,
-        template_id: templateId,
-        template_name: template?.name || null,
-        channel,
-        client_id: quote?.client_id || null,
-        recipient_email: quote?.client_email || null,
-        status: 'sent',
-        trigger: template?.trigger || null,
-        target_date: quote?.event_date || null,
-        source: 'manual',
-    });
-    if (error) return { success: false, error: error.message };
+    const { sendTestReminderWhatsappService } = await import('@/lib/services/reminderService');
+    const res = await sendTestReminderWhatsappService(toPhone, template);
     revalidatePath('/admin/reminders');
-    return { success: true };
+    return res;
 }
 
 export async function clearReminderLogsAction(): Promise<{
@@ -1283,28 +1279,47 @@ export async function clearReminderLogsAction(): Promise<{
     return res;
 }
 
-// ── Reminder suppressions ────────────────────────────────────────────────
+// ── Reminder suppressions (email + phone) ────────────────────────────────
 export async function addReminderSuppression(
-    email: string,
-    note?: string
+    input: { email?: string; phone?: string; note?: string } | string,
+    legacyNote?: string
 ): Promise<{ success: boolean; error?: string; suppression?: any }> {
     await checkAuth();
-    const { normalizeReminderEmail } = await import('@/lib/services/reminderService');
-    const normalized = normalizeReminderEmail(email);
-    if (!normalized || !normalized.includes('@')) {
+    const { normalizeReminderEmail, normalizeReminderPhone } = await import(
+        '@/lib/services/reminderService'
+    );
+
+    const rawEmail = typeof input === 'string' ? input : input.email;
+    const rawPhone = typeof input === 'string' ? '' : input.phone;
+    const rawNote = typeof input === 'string' ? legacyNote : input.note;
+
+    const normalizedEmail = normalizeReminderEmail(rawEmail);
+    const normalizedPhone = normalizeReminderPhone(rawPhone);
+
+    if (rawEmail && rawEmail.trim() && (!normalizedEmail || !normalizedEmail.includes('@'))) {
         return { success: false, error: 'Email inválido.' };
     }
+    if (rawPhone && rawPhone.trim() && !normalizedPhone) {
+        return { success: false, error: 'Teléfono inválido (usa formato +56 9 ...).' };
+    }
+    if (!normalizedEmail && !normalizedPhone) {
+        return { success: false, error: 'Ingresa un email o un teléfono para omitir.' };
+    }
+
     const db = createServerClient();
     const { data, error } = await db
         .from('reminder_suppressions')
         .insert({
-            email: normalized,
-            note: note?.trim() || null,
+            email: normalizedEmail || null,
+            phone: normalizedPhone || null,
+            note: rawNote?.trim() || null,
         })
         .select()
         .single();
     if (error) {
-        if (error.code === '23505') return { success: false, error: 'Ese email ya está en omitidos.' };
+        if (error.code === '23505') {
+            return { success: false, error: 'Ese email o teléfono ya está en omitidos.' };
+        }
         return { success: false, error: error.message };
     }
     revalidatePath('/admin/reminders');
@@ -1322,17 +1337,20 @@ export async function deleteReminderSuppression(id: string): Promise<{ success: 
 
 // ── Reminder automation settings + run now ───────────────────────────────
 export async function updateReminderCronSettings(data: {
-    enabled: boolean;
-}): Promise<{ success: boolean; error?: string }> {
+    enabled?: boolean;
+    minDraftAgeDays?: number;
+    autoCancelExpiredEnabled?: boolean;
+    autoCancelAfterDays?: number;
+}): Promise<{
+    success: boolean;
+    settings?: import('@/lib/services/reminderService').ReminderCronSettings;
+    error?: string;
+}> {
     await checkAuth();
-    const db = createServerClient();
-    const { error } = await db
-        .from('site_settings')
-        .update({ value: data.enabled ? 'true' : 'false', updated_at: new Date().toISOString() })
-        .eq('key', 'reminders_cron_enabled');
-    if (error) return { success: false, error: error.message };
-    revalidatePath('/admin/reminders');
-    return { success: true };
+    const { saveReminderAutomationSettings } = await import('@/lib/services/reminderService');
+    const res = await saveReminderAutomationSettings(data);
+    if (res.success) revalidatePath('/admin/reminders');
+    return res;
 }
 
 export async function runRemindersNow(): Promise<{
@@ -1700,69 +1718,22 @@ export async function sendQuoteEmailAdmin(quoteId: string, emailType: 'draft' | 
     await checkAuth();
     const db = createServerClient();
     const { data: quote, error: fetchErr } = await db.from('quotes').select('*, quote_items(*)').eq('id', quoteId).single();
-    
+
     if (fetchErr || !quote) return { success: false, error: 'Cotización no encontrada.' };
     if (!quote.client_email) return { success: false, error: 'El cliente no tiene email registrado.' };
 
     try {
-        const resend = new Resend(process.env.RESEND_API_KEY);
-        const { render } = await import('@react-email/components');
-        const { SettingsService } = await import('@/lib/services/settingsService');
-        const { ADMIN_EMAIL } = await import('@/lib/config');
-
-        let EmailComponent;
-        const isDirectSale = quote.service_type === 'direct' || quote.dispenser === 'desechable';
-        const isConfirmation = emailType === 'confirmation';
-        const useConfirmationTemplate = isDirectSale || isConfirmation;
-
-        if (useConfirmationTemplate) {
-            EmailComponent = (await import('@/components/emails/ConfirmationEmail')).default;
-        } else {
-            EmailComponent = (await import('@/components/emails/QuoteEmail')).default;
-        }
-
-        const eventDate = quote.event_date
-            ? new Date(quote.event_date + 'T12:00:00').toLocaleDateString('es-CL', { day: '2-digit', month: 'long', year: 'numeric' })
-            : '';
-        const fullName = `${quote.client_name} ${quote.client_lastname || ''}`.trim();
-
-        const emailVars = {
-            full_name: fullName,
-            event_date: eventDate
-        };
-
-        let clientSubjectKey, adminSubjectKey, defaultClientSubject, defaultAdminSubject;
-
-        if (isDirectSale) {
-            clientSubjectKey = 'email_direct_sale_subject';
-            adminSubjectKey = 'email_direct_sale_admin_subject';
-            defaultClientSubject = `✅ Tu pedido ha sido confirmado – ${eventDate}`;
-            defaultAdminSubject = `[Pedido Confirmado] ${fullName} – ${eventDate}`;
-        } else if (isConfirmation) {
-            clientSubjectKey = 'email_quote_confirmed_subject';
-            adminSubjectKey = 'email_quote_confirmed_admin_subject';
-            defaultClientSubject = `✅ Reserva confirmada – ${eventDate}`;
-            defaultAdminSubject = `[Nueva Reserva] ${fullName} – ${eventDate}`;
-        } else {
-            clientSubjectKey = 'email_quote_draft_subject';
-            adminSubjectKey = 'email_quote_draft_admin_subject';
-            defaultClientSubject = `🍸 Tu cotización – ${eventDate}`;
-            defaultAdminSubject = `[Nueva Cotización] ${fullName} – ${eventDate}`;
-        }
-
-        const [clientHtml, adminHtml, clientSubject, adminSubject] = await Promise.all([
-            render(React.createElement(EmailComponent, { quote, isAdmin: false })),
-            render(React.createElement(EmailComponent, { quote, isAdmin: true })),
-            SettingsService.getResolvedValue(clientSubjectKey, emailVars, defaultClientSubject),
-            SettingsService.getResolvedValue(adminSubjectKey, emailVars, defaultAdminSubject)
-        ]);
-
-        await Promise.allSettled([
-            resend.emails.send({ from: FROM_EMAIL, to: quote.client_email, subject: clientSubject, html: clientHtml }),
-            resend.emails.send({ from: FROM_EMAIL, to: ADMIN_EMAIL, subject: adminSubject, html: adminHtml }),
-        ]);
+        const { sendQuoteDocumentEmails } = await import('@/lib/services/emailService');
+        const res = await sendQuoteDocumentEmails({
+            quote: quote as Quote & { quote_items?: QuoteItem[] },
+            kind: emailType,
+            source: 'manual',
+            eventTypeOverride: 'manual_resend',
+        });
 
         revalidatePath(`/admin/quotes/${quoteId}`);
+        revalidatePath('/admin/reminders');
+        if (!res.ok) return { success: false, error: res.error || 'Error al enviar email.' };
         return { success: true };
     } catch (e: any) {
         console.error('Error enviando email manual:', e);
@@ -1800,7 +1771,54 @@ export async function syncQuoteToCalendarAdmin(quoteId: string): Promise<{ succe
     }
 }
 
-// ── WhatsApp Notifications Control Center (/admin/whatsapp & /admin/quotes/[id]) ──
+// ── Centro Unificado de Notificaciones (/admin/reminders & /admin/quotes/[id]) ──
+
+export async function saveEmailNotificationSettingsAction(
+    settings: Partial<import('@/lib/services/emailService').EmailNotificationSettings>
+): Promise<{
+    success: boolean;
+    settings?: import('@/lib/services/emailService').EmailNotificationSettings;
+    error?: string;
+}> {
+    await checkAuth();
+    const { saveEmailNotificationSettings } = await import('@/lib/services/emailService');
+    const res = await saveEmailNotificationSettings(settings);
+    revalidatePath('/admin/reminders');
+    return res;
+}
+
+export async function sendTestEmailAction(
+    email: string,
+    customMessage?: string
+): Promise<{ success: boolean; error?: string }> {
+    await checkAuth();
+    const { sendTestEmailNotification } = await import('@/lib/services/emailService');
+    const res = await sendTestEmailNotification(email, customMessage);
+    revalidatePath('/admin/reminders');
+    if (!res.ok) return { success: false, error: res.error || 'No se pudo enviar el correo de prueba.' };
+    return { success: true };
+}
+
+export async function resendQuoteEmailAction(
+    quoteId: string,
+    mode: import('@/lib/services/emailService').ResendQuoteEmailMode = 'auto'
+): Promise<{ success: boolean; sentKind?: string; error?: string }> {
+    await checkAuth();
+    const db = createServerClient();
+    const { data: quote, error: fetchErr } = await db
+        .from('quotes')
+        .select('*, quote_items(*)')
+        .eq('id', quoteId)
+        .single();
+    if (fetchErr || !quote) return { success: false, error: 'Cotización no encontrada.' };
+
+    const { resendQuoteEmail } = await import('@/lib/services/emailService');
+    const res = await resendQuoteEmail(quote as Quote & { quote_items?: import('@/lib/types').QuoteItem[] }, mode);
+    revalidatePath('/admin/reminders');
+    revalidatePath(`/admin/quotes/${quoteId}`);
+    if (!res.ok) return { success: false, error: res.error || 'Error al enviar Correo.' };
+    return { success: true, sentKind: res.sentKind };
+}
 
 export async function saveWhatsappNotificationSettingsAction(
     settings: Partial<import('@/lib/services/deskcommService').WhatsappNotificationSettings>
@@ -1812,7 +1830,7 @@ export async function saveWhatsappNotificationSettingsAction(
     await checkAuth();
     const { saveWhatsappNotificationSettings } = await import('@/lib/services/deskcommService');
     const res = await saveWhatsappNotificationSettings(settings);
-    revalidatePath('/admin/whatsapp');
+    revalidatePath('/admin/reminders');
     return res;
 }
 
@@ -1823,7 +1841,7 @@ export async function sendTestWhatsappAction(
     await checkAuth();
     const { sendTestWhatsappViaDeskcomm } = await import('@/lib/services/deskcommService');
     const res = await sendTestWhatsappViaDeskcomm(phone, customMessage);
-    revalidatePath('/admin/whatsapp');
+    revalidatePath('/admin/reminders');
     if (!res.ok) return { success: false, error: res.error || 'No se pudo enviar la prueba.' };
     return { success: true };
 }
@@ -1843,21 +1861,9 @@ export async function resendQuoteWhatsappAction(
 
     const { resendQuoteWhatsapp } = await import('@/lib/services/deskcommService');
     const res = await resendQuoteWhatsapp(quote as Quote & { quote_items?: import('@/lib/types').QuoteItem[] }, mode);
-    revalidatePath('/admin/whatsapp');
+    revalidatePath('/admin/reminders');
     revalidatePath(`/admin/quotes/${quoteId}`);
     if (!res.ok) return { success: false, error: res.error || 'Error al enviar WhatsApp.' };
     return { success: true, sentKind: res.sentKind };
-}
-
-export async function clearWhatsappLogsAction(): Promise<{
-    success: boolean;
-    deleted?: number;
-    error?: string;
-}> {
-    await checkAuth();
-    const { clearWhatsappNotificationLogs } = await import('@/lib/services/deskcommService');
-    const res = await clearWhatsappNotificationLogs();
-    revalidatePath('/admin/whatsapp');
-    return res;
 }
 

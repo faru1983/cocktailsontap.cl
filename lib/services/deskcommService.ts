@@ -18,6 +18,11 @@ import type { Quote, QuoteItem } from '@/lib/types';
 import { formatCurrency } from '@/lib/utils';
 import { buildWhatsAppMessageFromQuote } from '@/lib/wizardLogic';
 import { resolvePaymentMessageContext } from '@/lib/paymentMessageContext';
+import {
+    insertNotificationLog,
+    type NotificationEventType,
+    type NotificationLogSource,
+} from '@/lib/services/notificationLogService';
 
 const PEDIDOS_STAGE_QUOTED_ID = '4efb5192-f37f-408c-80e7-e23c0b4fa798'; // Cotización enviada
 const PEDIDOS_STAGE_WON_ID = 'cf99a7c4-5f58-4a80-890e-f13d844e20b3'; // Reserva / Pedido confirmado
@@ -27,19 +32,8 @@ const REQUEST_TIMEOUT_MS = 10_000;
 
 type QuoteWithOptionalItems = Quote & { quote_items?: QuoteItem[] };
 
-export type WhatsappEventType =
-    | 'web_event_quote'
-    | 'web_direct_order'
-    | 'event_confirmed'
-    | 'payment_registered'
-    | 'direct_dispatched'
-    | 'reminder_auto'
-    | 'reminder_manual'
-    | 'manual_resend'
-    | 'test';
-
-export type WhatsappLogStatus = 'sent' | 'failed' | 'skipped';
-export type WhatsappLogSource = 'auto' | 'manual' | 'cron';
+export type WhatsappEventType = NotificationEventType;
+export type WhatsappLogSource = NotificationLogSource;
 
 export interface WhatsappNotificationSettings {
     enabled: boolean;
@@ -49,26 +43,6 @@ export interface WhatsappNotificationSettings {
     paymentRegistered: boolean;
     directDispatched: boolean;
     syncDeskcommLeads: boolean;
-}
-
-export interface WhatsappNotificationLogRow {
-    id: string;
-    quote_id: string | null;
-    event_type: string;
-    recipient_phone: string | null;
-    recipient_name: string | null;
-    message_preview: string | null;
-    status: WhatsappLogStatus;
-    error: string | null;
-    source: WhatsappLogSource;
-    created_at: string;
-    quotes?: {
-        token: string | null;
-        service_type: string | null;
-        status: string | null;
-        client_name: string | null;
-        client_lastname: string | null;
-    } | null;
 }
 
 const SETTING_KEYS = {
@@ -194,69 +168,37 @@ export async function saveWhatsappNotificationSettings(
 
 async function logWhatsappNotification(entry: {
     quoteId?: string | null;
+    clientId?: string | null;
+    templateId?: string | null;
+    templateName?: string | null;
+    trigger?: string | null;
+    targetDate?: string | null;
+    recipientEmail?: string | null;
     eventType: WhatsappEventType;
     recipientPhone?: string | null;
     recipientName?: string | null;
     messagePreview?: string | null;
-    status: WhatsappLogStatus;
+    status: 'sent' | 'failed' | 'skipped';
     error?: string | null;
     source: WhatsappLogSource;
 }): Promise<void> {
-    try {
-        const db = createServerClient();
-        const preview = entry.messagePreview
-            ? entry.messagePreview.replace(/\s+/g, ' ').trim().slice(0, 220)
-            : null;
-        await db.from('whatsapp_notification_logs').insert({
-            quote_id: entry.quoteId ?? null,
-            event_type: entry.eventType,
-            recipient_phone: entry.recipientPhone ?? null,
-            recipient_name: entry.recipientName ?? null,
-            message_preview: preview,
-            status: entry.status,
-            error: entry.error ? entry.error.slice(0, 500) : null,
-            source: entry.source,
-        });
-    } catch (err) {
-        console.error('[DeskcommCRM] Error guardando whatsapp_notification_logs:', err);
-    }
-}
-
-export async function listWhatsappNotificationLogs(limit = 80): Promise<WhatsappNotificationLogRow[]> {
-    try {
-        const db = createServerClient();
-        const { data, error } = await db
-            .from('whatsapp_notification_logs')
-            .select('*, quotes(token, service_type, status, client_name, client_lastname)')
-            .order('created_at', { ascending: false })
-            .limit(limit);
-        if (error) {
-            console.error('[DeskcommCRM] listWhatsappNotificationLogs:', error.message);
-            return [];
-        }
-        return (data || []) as WhatsappNotificationLogRow[];
-    } catch (err) {
-        console.error('[DeskcommCRM] listWhatsappNotificationLogs exception:', err);
-        return [];
-    }
-}
-
-export async function clearWhatsappNotificationLogs(): Promise<{
-    success: boolean;
-    deleted?: number;
-    error?: string;
-}> {
-    try {
-        const db = createServerClient();
-        const { error, count } = await db
-            .from('whatsapp_notification_logs')
-            .delete({ count: 'exact' })
-            .not('id', 'is', null);
-        if (error) return { success: false, error: error.message };
-        return { success: true, deleted: count ?? 0 };
-    } catch (err) {
-        return { success: false, error: err instanceof Error ? err.message : String(err) };
-    }
+    await insertNotificationLog({
+        quoteId: entry.quoteId ?? null,
+        clientId: entry.clientId ?? null,
+        templateId: entry.templateId ?? null,
+        templateName: entry.templateName ?? null,
+        trigger: entry.trigger ?? null,
+        targetDate: entry.targetDate ?? null,
+        channel: 'whatsapp',
+        eventType: entry.eventType,
+        recipientEmail: entry.recipientEmail ?? null,
+        recipientPhone: entry.recipientPhone ?? null,
+        recipientName: entry.recipientName ?? null,
+        messagePreview: entry.messagePreview ?? null,
+        status: entry.status,
+        error: entry.error ?? null,
+        source: entry.source,
+    });
 }
 
 /** Genera un UUID v4 determinístico a partir de una semilla para Idempotency-Key. */
@@ -608,6 +550,12 @@ export async function sendWhatsappMessageViaDeskcomm(params: {
     idempotencySeed: string;
     logMeta?: {
         quoteId?: string | null;
+        clientId?: string | null;
+        templateId?: string | null;
+        templateName?: string | null;
+        trigger?: string | null;
+        targetDate?: string | null;
+        recipientEmail?: string | null;
         eventType: WhatsappEventType;
         source: WhatsappLogSource;
     };
@@ -780,16 +728,23 @@ export async function notifyWebQuoteCreated(quote: QuoteWithOptionalItems): Prom
 
     if (!quote.client_phone) return;
 
+    const baseLogMeta = {
+        quoteId: quote.id,
+        clientId: quote.client_id,
+        targetDate: quote.event_date,
+        recipientEmail: quote.client_email,
+        eventType,
+        source: 'auto' as const,
+    };
+
     const flagEnabled = isDirect ? settings.webDirectOrder : settings.webEventQuote;
     if (!settings.enabled || !flagEnabled) {
         await logWhatsappNotification({
-            quoteId: quote.id,
-            eventType,
+            ...baseLogMeta,
             recipientPhone: quote.client_phone,
             recipientName: getClientFullName(quote),
             status: 'skipped',
             error: 'Desactivado en configuración de WhatsApp',
-            source: 'auto',
         });
         return;
     }
@@ -800,7 +755,7 @@ export async function notifyWebQuoteCreated(quote: QuoteWithOptionalItems): Prom
         name: getClientFullName(quote),
         body,
         idempotencySeed: `quote-created:${quote.id}`,
-        logMeta: { quoteId: quote.id, eventType, source: 'auto' },
+        logMeta: baseLogMeta,
     });
 }
 
@@ -826,15 +781,22 @@ export async function notifyEventQuoteConfirmed(
 
     if (!quote.client_phone) return;
 
+    const baseLogMeta = {
+        quoteId: quote.id,
+        clientId: quote.client_id,
+        targetDate: quote.event_date,
+        recipientEmail: quote.client_email,
+        eventType: 'event_confirmed' as const,
+        source: 'auto' as const,
+    };
+
     if (!settings.enabled || !settings.eventConfirmed) {
         await logWhatsappNotification({
-            quoteId: quote.id,
-            eventType: 'event_confirmed',
+            ...baseLogMeta,
             recipientPhone: quote.client_phone,
             recipientName: getClientFullName(quote),
             status: 'skipped',
             error: 'Desactivado en configuración de WhatsApp',
-            source: 'auto',
         });
         return;
     }
@@ -845,7 +807,7 @@ export async function notifyEventQuoteConfirmed(
         name: getClientFullName(quote),
         body,
         idempotencySeed: `quote-confirmed:${quote.id}`,
-        logMeta: { quoteId: quote.id, eventType: 'event_confirmed', source: 'auto' },
+        logMeta: baseLogMeta,
     });
 }
 
@@ -874,15 +836,22 @@ export async function notifyQuotePaymentRegistered(
 
     if (!quote.client_phone) return { ok: false, error: 'Sin teléfono de cliente' };
 
+    const baseLogMeta = {
+        quoteId: quote.id,
+        clientId: quote.client_id,
+        targetDate: quote.event_date,
+        recipientEmail: quote.client_email,
+        eventType: 'payment_registered' as const,
+        source: 'auto' as const,
+    };
+
     if (!settings.enabled || !settings.paymentRegistered) {
         await logWhatsappNotification({
-            quoteId: quote.id,
-            eventType: 'payment_registered',
+            ...baseLogMeta,
             recipientPhone: quote.client_phone,
             recipientName: getClientFullName(quote),
             status: 'skipped',
             error: 'Desactivado en configuración de WhatsApp',
-            source: 'auto',
         });
         return { ok: true, skipped: true };
     }
@@ -893,7 +862,7 @@ export async function notifyQuotePaymentRegistered(
         name: getClientFullName(quote),
         body,
         idempotencySeed: `payment-registered:${quote.id}:${paymentCount}:${Math.round(paymentAmount)}`,
-        logMeta: { quoteId: quote.id, eventType: 'payment_registered', source: 'auto' },
+        logMeta: baseLogMeta,
     });
 }
 
@@ -905,16 +874,23 @@ export async function notifyDirectSaleDispatched(
 ): Promise<{ ok: boolean; skipped?: boolean; error?: string }> {
     if (!quote.client_phone) return { ok: false, error: 'Sin teléfono de cliente' };
 
+    const baseLogMeta = {
+        quoteId: quote.id,
+        clientId: quote.client_id,
+        targetDate: quote.event_date,
+        recipientEmail: quote.client_email,
+        eventType: 'direct_dispatched' as const,
+        source: 'auto' as const,
+    };
+
     const settings = await getWhatsappNotificationSettings();
     if (!settings.enabled || !settings.directDispatched) {
         await logWhatsappNotification({
-            quoteId: quote.id,
-            eventType: 'direct_dispatched',
+            ...baseLogMeta,
             recipientPhone: quote.client_phone,
             recipientName: getClientFullName(quote),
             status: 'skipped',
             error: 'Desactivado en configuración de WhatsApp',
-            source: 'auto',
         });
         return { ok: true, skipped: true };
     }
@@ -925,36 +901,53 @@ export async function notifyDirectSaleDispatched(
         name: getClientFullName(quote),
         body,
         idempotencySeed: `direct-dispatched:${quote.id}:${quote.dispatch_tracking_number || 'own'}`,
-        logMeta: { quoteId: quote.id, eventType: 'direct_dispatched', source: 'auto' },
+        logMeta: baseLogMeta,
     });
 }
 
 /**
  * Envía un recordatorio (cron o lote manual desde /admin/reminders) por WhatsApp vía DeskcommCRM.
+ * Registra una única entrada completa en `reminder_logs` (sin duplicar).
  */
 export async function sendReminderWhatsappViaDeskcomm(params: {
     quoteId: string;
+    clientId?: string | null;
+    templateId?: string | null;
+    templateName?: string | null;
+    trigger?: string | null;
+    targetDate?: string | null;
+    recipientEmail?: string | null;
     phone: string;
     name: string;
     body: string;
     idempotencySeed: string;
     source: 'cron' | 'manual';
-}): Promise<{ ok: boolean; error?: string }> {
+}): Promise<{ ok: boolean; skipped?: boolean; error?: string }> {
+    const logFields = {
+        quoteId: params.quoteId,
+        clientId: params.clientId ?? null,
+        templateId: params.templateId ?? null,
+        templateName: params.templateName ?? null,
+        trigger: params.trigger ?? null,
+        targetDate: params.targetDate ?? null,
+        recipientEmail: params.recipientEmail ?? null,
+        eventType: (params.source === 'cron' ? 'reminder_auto' : 'reminder_manual') as WhatsappEventType,
+        source: params.source,
+    };
+
     if (params.source === 'cron') {
         const settings = await getWhatsappNotificationSettings();
         if (!settings.enabled) {
             const error = 'Notificaciones WhatsApp pausadas (interruptor maestro)';
             await logWhatsappNotification({
-                quoteId: params.quoteId,
-                eventType: 'reminder_auto',
+                ...logFields,
                 recipientPhone: params.phone,
                 recipientName: params.name,
                 messagePreview: params.body,
                 status: 'skipped',
                 error,
-                source: 'cron',
             });
-            return { ok: false, error };
+            return { ok: false, skipped: true, error };
         }
     }
 
@@ -963,11 +956,7 @@ export async function sendReminderWhatsappViaDeskcomm(params: {
         name: params.name,
         body: params.body,
         idempotencySeed: params.idempotencySeed,
-        logMeta: {
-            quoteId: params.quoteId,
-            eventType: params.source === 'cron' ? 'reminder_auto' : 'reminder_manual',
-            source: params.source,
-        },
+        logMeta: logFields,
     });
 }
 
@@ -1054,6 +1043,9 @@ export async function resendQuoteWhatsapp(
         idempotencySeed: `manual-resend:${quote.id}:${effectiveMode}:${Date.now()}`,
         logMeta: {
             quoteId: quote.id,
+            clientId: quote.client_id,
+            targetDate: quote.event_date,
+            recipientEmail: quote.client_email,
             eventType: 'manual_resend',
             source: 'manual',
         },
