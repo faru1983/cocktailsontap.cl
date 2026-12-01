@@ -499,6 +499,15 @@ function validateEventDispenserAndItems(
     return null;
 }
 
+function getActiveEventRegionNames(
+    regions: { isActive: boolean; availableForEvents: boolean; shortName: string; name: string }[]
+): string[] {
+    return regions
+        .filter((r) => r.isActive && r.availableForEvents)
+        .map((r) => r.shortName || r.name)
+        .filter(Boolean);
+}
+
 export function formatMcpEventQuoteText(params: {
     eventDate?: string | null;
     comuna?: string | null;
@@ -531,9 +540,9 @@ export function formatMcpEventQuoteText(params: {
     detailLines.push(`📅 Evento: ${dateLabel}`);
 
     const comunaClean = (params.comuna ?? '').trim();
-    const regionClean = (params.regionName ?? 'Región Metropolitana').trim();
+    const regionClean = (params.regionName ?? '').trim();
     if (comunaClean) {
-        detailLines.push(`📍 ${comunaClean}, ${regionClean}`);
+        detailLines.push(regionClean ? `📍 ${comunaClean}, ${regionClean}` : `📍 ${comunaClean}`);
     }
 
     const eventTypeClean = (params.eventType ?? '').trim();
@@ -671,13 +680,18 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                     : undefined;
 
                 const activeComunas = catalog.comunas.filter((c) => c.isActive);
+                const eventRegions = getActiveEventRegionNames(catalog.regions);
                 const matchedComuna = findComuna(activeComunas, args.comuna);
 
                 let deliveryLookup: Record<string, unknown> | null = null;
                 if (args.comuna) {
                     if (matchedComuna) {
+                        const matchedRegion = catalog.regions.find((r) => r.code === matchedComuna.regionCode);
+                        const availableForEvents = Boolean(
+                            matchedRegion?.isActive && matchedRegion?.availableForEvents
+                        );
                         const eventShipping =
-                            serviceType === 'direct'
+                            serviceType === 'direct' || !availableForEvents
                                 ? null
                                 : resolveShipping({
                                       serviceType: 'event',
@@ -705,11 +719,17 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                             found: true,
                             comuna: matchedComuna.name,
                             region: matchedComuna.regionShortName,
+                            availableForEvents,
                             ...(eventShipping
                                 ? {
                                       eventShipping,
                                       freeEventFromLiters:
                                           matchedComuna.freeFrom ?? matchedComuna.regionFreeFrom,
+                                  }
+                                : {}),
+                            ...(!availableForEvents && serviceType !== 'direct'
+                                ? {
+                                      eventCoverageNote: `La comuna "${matchedComuna.name}" (${matchedComuna.regionShortName}) no tiene cobertura de eventos habilitada actualmente. Regiones habilitadas para eventos: ${eventRegions.join(', ') || 'ninguna'}. Ofrece barriles desechables 5L en ${SITE_URL}/barriles.`,
                                   }
                                 : {}),
                             ...(directShipping ? { directShipping } : {}),
@@ -727,7 +747,8 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                         deliveryLookup = {
                             found: false,
                             requestedComuna: args.comuna,
-                            note: 'Comuna no encontrada en el listado exacto; verifica la ortografía o confirma si pertenece a la Región Metropolitana.',
+                            availableForEvents: false,
+                            note: `Comuna no encontrada en el listado activo; verifica la ortografía o confirma si pertenece a las regiones habilitadas para eventos (${eventRegions.join(', ') || 'consultar en panel'}).`,
                         };
                     }
                 }
@@ -747,6 +768,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                                   muroMinLiters: MURO_MIN_LITERS,
                                   muroSizes: [20, 30],
                                   muroInstallationCostClp: MURO_INSTALLATION_COST,
+                                  eventRegions,
                                   ...(mixerOptions.length > 0 ? { mixerOptions } : {}),
                                   ...(eventSchedulePolicy ? { eventSchedulePolicy } : {}),
                               },
@@ -821,6 +843,9 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                         : null;
 
                 const matchedComuna = findComuna(catalog.comunas.filter((c) => c.isActive), args.comuna);
+                const matchedRegion = matchedComuna
+                    ? catalog.regions.find((r) => r.code === matchedComuna.regionCode)
+                    : undefined;
                 let exactSummary: Record<string, unknown> | null = null;
 
                 if (args.items && args.items.length > 0) {
@@ -914,7 +939,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                             ? {
                                   formattedQuoteText: formatMcpEventQuoteText({
                                       comuna: matchedComuna?.name ?? args.comuna ?? null,
-                                      regionName: matchedComuna?.regionShortName ?? 'Región Metropolitana',
+                                      regionName: matchedComuna?.regionShortName ?? null,
                                       guests: args.guests,
                                       dispenser: inferredDispenser,
                                       items: mappedExactItems,
@@ -936,7 +961,12 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                     estimate,
                     exactSummary,
                     resolvedComuna: matchedComuna
-                        ? { name: matchedComuna.name, regionCode: matchedComuna.regionCode, regionName: matchedComuna.regionName }
+                        ? {
+                              name: matchedComuna.name,
+                              regionCode: matchedComuna.regionCode,
+                              regionName: matchedComuna.regionName,
+                              availableForEvents: Boolean(matchedRegion?.isActive && matchedRegion?.availableForEvents),
+                          }
                         : null,
                 });
             } catch (err) {
@@ -960,7 +990,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                     phone: z.string().optional(),
                     address: z.string().optional().default(''),
                     region: z.string().optional(),
-                    comuna: z.string().optional().describe('Comuna de entrega en RM'),
+                    comuna: z.string().optional().describe('Comuna de entrega habilitada para eventos'),
                     otherComuna: z.string().optional(),
                     comments: z.string().optional(),
                 }),
@@ -1056,22 +1086,23 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                     return errorResult(dispenserErr);
                 }
 
+                const eventRegions = getActiveEventRegionNames(catalog.regions);
                 const matchedComuna = findComuna(
                     catalog.comunas.filter((c) => c.isActive),
                     parsed.data.client.comuna
                 );
                 if (matchedComuna) {
                     const region = catalog.regions.find((r) => r.code === matchedComuna.regionCode);
-                    if (region && !region.availableForEvents) {
+                    if (!region || !region.isActive || !region.availableForEvents) {
                         return errorResult(
-                            `La comuna "${matchedComuna.name}" (${matchedComuna.regionShortName}) está fuera de la cobertura de eventos (solo Región Metropolitana). Ofrece barriles desechables 5L en ${SITE_URL}/barriles.`
+                            `La comuna "${matchedComuna.name}" (${matchedComuna.regionShortName}) está fuera de la cobertura de eventos habilitada (${eventRegions.join(', ') || 'sin regiones activas'}). Ofrece barriles desechables 5L en ${SITE_URL}/barriles.`
                         );
                     }
                     parsed.data.client.comuna = matchedComuna.name;
                     parsed.data.client.region = matchedComuna.regionCode;
                 } else {
                     return errorResult(
-                        `Comuna no encontrada: "${parsed.data.client.comuna}". Verifica la ortografía o confirma si pertenece a la Región Metropolitana.`
+                        `Comuna no encontrada: "${parsed.data.client.comuna}". Verifica la ortografía o confirma si pertenece a las regiones habilitadas (${eventRegions.join(', ') || 'consultar'}).`
                     );
                 }
 
@@ -1121,7 +1152,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                         formattedQuoteText: formatMcpEventQuoteText({
                             eventDate: state.eventData.date,
                             comuna: state.contact.comuna,
-                            regionName: matchedComuna.regionShortName || 'Región Metropolitana',
+                            regionName: matchedComuna.regionShortName || null,
                             eventType: summary.eventTypeDisplay,
                             guests,
                             dispenser: parsed.data.dispenser,
@@ -1210,7 +1241,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 'Actualiza una cotización de evento existente en estado borrador (draft) usando su token, recalculando totales en servidor y conservando el mismo enlace /cotizar/<token> sin crear duplicados ni reenviar correos. Úsala siempre que el cliente ya tenga una cotización emitida y pida cambiar cócteles, litros, fecha, invitados o comuna.',
             inputSchema: {
                 token: z.string().min(1).describe('Token de la cotización existente (la parte final de /cotizar/<token>)'),
-                comuna: z.string().optional().describe('Nueva comuna RM si el cliente la cambió'),
+                comuna: z.string().optional().describe('Nueva comuna habilitada para eventos si el cliente la cambió'),
                 eventDate: z
                     .string()
                     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -1298,16 +1329,17 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 let nextComuna: { comuna_name: string; region_name: string } | undefined;
                 if (args.comuna?.trim()) {
                     const activeComunas = catalog.comunas.filter((c) => c.isActive);
+                    const eventRegions = getActiveEventRegionNames(catalog.regions);
                     const matchedComuna = findComuna(activeComunas, args.comuna);
                     if (!matchedComuna) {
                         return errorResult(
-                            `Comuna no encontrada: "${args.comuna}". Verifica la ortografía o confirma si pertenece a la Región Metropolitana.`
+                            `Comuna no encontrada: "${args.comuna}". Verifica la ortografía o confirma si pertenece a las regiones habilitadas (${eventRegions.join(', ') || 'consultar'}).`
                         );
                     }
                     const region = catalog.regions.find((r) => r.code === matchedComuna.regionCode);
-                    if (region && !region.availableForEvents) {
+                    if (!region || !region.isActive || !region.availableForEvents) {
                         return errorResult(
-                            `La comuna "${matchedComuna.name}" (${matchedComuna.regionShortName}) está fuera de la cobertura de eventos (solo RM).`
+                            `La comuna "${matchedComuna.name}" (${matchedComuna.regionShortName}) está fuera de la cobertura de eventos habilitada (${eventRegions.join(', ') || 'sin regiones activas'}).`
                         );
                     }
                     nextComuna = {

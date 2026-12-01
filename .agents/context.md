@@ -54,6 +54,11 @@
   - Eliminada la entrada separada de WhatsApp en [`AdminSidebar.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/AdminSidebar.tsx) (manteniendo `/admin/whatsapp` como redirección a `/admin/reminders?tab=config`).
   - Reestructurada la pantalla en 5 pestañas (`Pendientes`, `Últimos envíos`, `Plantillas`, `Configuración`, `Omitidos`) usando `useOptimistic` + `router.refresh()` para refresco inmediato, columna `Último Envío` ordenada por último `status = 'sent'`, filtros en hora de Chile y modal único de envío (1 o N cotizaciones) con selector de canales Correo + WhatsApp vía Agente DeskcommCRM (eliminado el flujo legado de `wa.me` manual). Verificado `npx tsc --noEmit` y ESLint sin errores (pendiente de `git push`).
 
+### 01-12-2026 (2) — Cobertura Dinámica de Eventos por Región y Comuna en `/api/mcp`
+
+- **Servidor MCP ([`lib/mcp/cocktailsMcpServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/cocktailsMcpServer.ts)):**
+  - `get_catalog_and_delivery` devuelve ahora `deliveryLookup.availableForEvents` (evaluado en vivo desde `regions.availableForEvents` + `regions.isActive`), omite `eventShipping` engañoso cuando la región no tiene eventos activos (`eventCoverageNote`), expone `rules.eventRegions` con las regiones activas para eventos y elimina textos fijos que asumían cobertura exclusiva en RM en `get_catalog_and_delivery`, `calculate_event_proposal`, `create_event_quote_or_reservation` y `update_event_quote`.
+
 ### 01-12-2026 — Ficha de Cotización Pre-Formateada en Servidor MCP (`/api/mcp`)
 
 - **Servidor MCP ([`lib/mcp/cocktailsMcpServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/cocktailsMcpServer.ts)):**
