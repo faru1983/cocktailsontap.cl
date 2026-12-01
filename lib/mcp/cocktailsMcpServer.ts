@@ -40,10 +40,13 @@ import {
     calculateEstimatedProposal,
     calculateSmartConfig,
     calculateSummaryData,
+    formatEventDate,
+    formatProductWithVariant,
     getSizeLiters,
     isEventBarrelSizeLabelCompatible,
     resolveShipping,
 } from '@/lib/wizardLogic';
+import { formatCurrency } from '@/lib/utils';
 import { resolveProductVariant } from '@/lib/catalogPricing';
 import type { CocktailForWizard, Comuna, WizardState } from '@/lib/types';
 
@@ -496,6 +499,90 @@ function validateEventDispenserAndItems(
     return null;
 }
 
+export function formatMcpEventQuoteText(params: {
+    eventDate?: string | null;
+    comuna?: string | null;
+    regionName?: string | null;
+    eventType?: string | null;
+    guests?: number | null;
+    dispenser: 'portatil' | 'muro';
+    items: {
+        name: string;
+        size: string;
+        quantity: number;
+        variant?: string | null;
+        totalNormalPrice: number;
+        totalOfferPrice: number;
+    }[];
+    productsNormalSubtotalClp: number;
+    discountClp: number;
+    shippingCostClp: number;
+    installationCostClp: number;
+    totalPriceClp: number;
+    totalLiters: number;
+    totalCocktails: number;
+}): string {
+    const dispenserLabel = params.dispenser === 'muro' ? 'Muro de Coctelería' : 'Dispensador Portátil';
+    const guests = typeof params.guests === 'number' && params.guests > 0 ? params.guests : 0;
+    const avgPerGuest = guests > 0 ? (params.totalCocktails / guests).toFixed(1) : null;
+
+    const detailLines: string[] = [];
+    const dateLabel = params.eventDate ? formatEventDate(params.eventDate) : 'Por definir';
+    detailLines.push(`📅 Evento: ${dateLabel}`);
+
+    const comunaClean = (params.comuna ?? '').trim();
+    const regionClean = (params.regionName ?? 'Región Metropolitana').trim();
+    if (comunaClean) {
+        detailLines.push(`📍 ${comunaClean}, ${regionClean}`);
+    }
+
+    const eventTypeClean = (params.eventType ?? '').trim();
+    if (eventTypeClean && guests > 0) {
+        detailLines.push(`🎉 ${eventTypeClean} · ${guests} invitados`);
+    } else if (eventTypeClean) {
+        detailLines.push(`🎉 ${eventTypeClean}`);
+    } else if (guests > 0) {
+        detailLines.push(`🎉 ${guests} invitados`);
+    }
+
+    detailLines.push(`🍸 Formato: ${dispenserLabel}`);
+
+    const itemsLines = params.items.map((item) => {
+        const hasOffer = item.totalNormalPrice > item.totalOfferPrice;
+        const label = formatProductWithVariant(item.name, item.variant);
+        const priceStr = hasOffer
+            ? `~${formatCurrency(item.totalNormalPrice)}~ *${formatCurrency(item.totalOfferPrice)}*`
+            : `*${formatCurrency(item.totalOfferPrice)}*`;
+        return `• x${item.quantity} ${label} (${item.size}): ${priceStr}`;
+    });
+
+    const totalsLines: string[] = [
+        `*Subtotal:* ${formatCurrency(params.productsNormalSubtotalClp)}`,
+        ...(params.discountClp > 0 ? [`*Descuento:* -${formatCurrency(params.discountClp)}`] : []),
+        `*Traslados:* ${params.shippingCostClp === 0 ? '¡Gratis!' : formatCurrency(params.shippingCostClp)}`,
+        `*${dispenserLabel}:* ${params.installationCostClp === 0 ? '¡Gratis!' : formatCurrency(params.installationCostClp)}`,
+        `*TOTAL: ${formatCurrency(params.totalPriceClp)}*`,
+        `_Valores netos. No incluyen IVA._`,
+    ];
+
+    const yieldParts = [
+        `_${params.totalLiters}L en total · aprox. ${params.totalCocktails} cócteles${avgPerGuest ? ` (${avgPerGuest} cócteles p/p)` : ''}_`,
+        `_Rendimiento aproximado basado en porciones de 200 ml de líquido en vaso con hielo (1 litro ≈ 5 tragos)._`,
+    ];
+
+    return [
+        `*COTIZACIÓN EVENTO*`,
+        ``,
+        `*Detalles del Evento:*\n${detailLines.join('\n')}`,
+        ``,
+        `*PRODUCTOS:*\n${itemsLines.join('\n')}`,
+        ``,
+        totalsLines.join('\n'),
+        ``,
+        yieldParts.join('\n'),
+    ].join('\n');
+}
+
 export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServer {
     const server = new McpServer({
         name: SERVER_NAME,
@@ -796,6 +883,15 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                     };
 
                     const summary = calculateSummaryData(dummyState, catalog.cocktails, catalog.comunas);
+                    const mappedExactItems = summary.items.map((item) => ({
+                        id: item.id,
+                        name: item.name,
+                        size: item.selectedSize,
+                        quantity: item.quantity,
+                        ...(item.variant ? { variant: item.variant } : {}),
+                        totalNormalPrice: item.totalNormalPrice,
+                        totalOfferPrice: item.totalOfferPrice,
+                    }));
                     exactSummary = {
                         totalLiters: summary.totalLiters,
                         totalCocktails: summary.totalCocktails,
@@ -813,15 +909,25 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                         canHavePortatil: summary.canHavePortatil,
                         pricePerCocktailClp:
                             summary.totalCocktails > 0 ? Math.round(summary.totalPrice / summary.totalCocktails) : 0,
-                        items: summary.items.map((item) => ({
-                            id: item.id,
-                            name: item.name,
-                            size: item.selectedSize,
-                            quantity: item.quantity,
-                            ...(item.variant ? { variant: item.variant } : {}),
-                            totalNormalPrice: item.totalNormalPrice,
-                            totalOfferPrice: item.totalOfferPrice,
-                        })),
+                        items: mappedExactItems,
+                        ...(args.serviceType === 'event'
+                            ? {
+                                  formattedQuoteText: formatMcpEventQuoteText({
+                                      comuna: matchedComuna?.name ?? args.comuna ?? null,
+                                      regionName: matchedComuna?.regionShortName ?? 'Región Metropolitana',
+                                      guests: args.guests,
+                                      dispenser: inferredDispenser,
+                                      items: mappedExactItems,
+                                      productsNormalSubtotalClp: summary.totalNormalPrice,
+                                      discountClp: summary.totalDiscount,
+                                      shippingCostClp: summary.shippingCost,
+                                      installationCostClp: summary.installationCost,
+                                      totalPriceClp: summary.totalPrice,
+                                      totalLiters: summary.totalLiters,
+                                      totalCocktails: summary.totalCocktails,
+                                  }),
+                              }
+                            : {}),
                     };
                 }
 
@@ -983,25 +1089,8 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 const quoteSource = normalizeQuoteSource(parsed.data.source);
                 const summary = calculateSummaryData(state, catalog.cocktails, catalog.comunas);
                 const guests = state.consumption.guests || 0;
-                const buildBreakdown = (quoteId: string, token: string, status: string, totalPriceClp: number, extra: Record<string, unknown> = {}) => ({
-                    success: true,
-                    quoteId,
-                    token,
-                    status,
-                    dispenser: parsed.data.dispenser,
-                    comuna: state.contact.comuna,
-                    eventDate: state.eventData.date,
-                    totalLiters: summary.totalLiters,
-                    totalCocktails: summary.totalCocktails,
-                    avgCocktailsPerGuest: guests > 0 ? Number((summary.totalCocktails / guests).toFixed(1)) : 0,
-                    productsNormalSubtotalClp: summary.totalNormalPrice,
-                    productsSubtotalClp: summary.totalOfferPrice,
-                    discountClp: summary.totalDiscount,
-                    shippingCostClp: summary.shippingCost,
-                    shippingLabel: summary.shippingLabel,
-                    installationCostClp: summary.installationCost,
-                    totalPriceClp,
-                    items: summary.items.map((item) => ({
+                const buildBreakdown = (quoteId: string, token: string, status: string, totalPriceClp: number, extra: Record<string, unknown> = {}) => {
+                    const mappedItems = summary.items.map((item) => ({
                         id: item.id,
                         name: item.name,
                         size: item.selectedSize,
@@ -1009,10 +1098,46 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                         ...(item.variant ? { variant: item.variant } : {}),
                         totalNormalPrice: item.totalNormalPrice,
                         totalOfferPrice: item.totalOfferPrice,
-                    })),
-                    url: `${SITE_URL}/cotizar/${token}`,
-                    ...extra,
-                });
+                    }));
+                    return {
+                        success: true,
+                        quoteId,
+                        token,
+                        status,
+                        dispenser: parsed.data.dispenser,
+                        comuna: state.contact.comuna,
+                        eventDate: state.eventData.date,
+                        totalLiters: summary.totalLiters,
+                        totalCocktails: summary.totalCocktails,
+                        avgCocktailsPerGuest: guests > 0 ? Number((summary.totalCocktails / guests).toFixed(1)) : 0,
+                        productsNormalSubtotalClp: summary.totalNormalPrice,
+                        productsSubtotalClp: summary.totalOfferPrice,
+                        discountClp: summary.totalDiscount,
+                        shippingCostClp: summary.shippingCost,
+                        shippingLabel: summary.shippingLabel,
+                        installationCostClp: summary.installationCost,
+                        totalPriceClp,
+                        items: mappedItems,
+                        formattedQuoteText: formatMcpEventQuoteText({
+                            eventDate: state.eventData.date,
+                            comuna: state.contact.comuna,
+                            regionName: matchedComuna.regionShortName || 'Región Metropolitana',
+                            eventType: summary.eventTypeDisplay,
+                            guests,
+                            dispenser: parsed.data.dispenser,
+                            items: mappedItems,
+                            productsNormalSubtotalClp: summary.totalNormalPrice,
+                            discountClp: summary.totalDiscount,
+                            shippingCostClp: summary.shippingCost,
+                            installationCostClp: summary.installationCost,
+                            totalPriceClp,
+                            totalLiters: summary.totalLiters,
+                            totalCocktails: summary.totalCocktails,
+                        }),
+                        url: `${SITE_URL}/cotizar/${token}`,
+                        ...extra,
+                    };
+                };
 
                 lockKey = `evt:${quoteSource}:${normalizeContactPhone(state.contact.phone) ?? state.contact.email.toLowerCase()}:${state.eventData.date}`;
                 if (!acquireInFlightQuoteLock(lockKey)) {
@@ -1109,7 +1234,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 const db = createServerClient();
                 const { data: existingQuote, error: fetchErr } = await db
                     .from('quotes')
-                    .select('id, status, service_type, dispenser, quote_items(id, product_id, size, quantity, variant)')
+                    .select('id, status, service_type, dispenser, event_date, guests, event_type_id, event_type_other, quote_items(id, product_id, size, quantity, variant)')
                     .eq('token', token)
                     .single();
 
@@ -1227,6 +1352,32 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
 
                 const totalNormal = updateResult.quote.total_normal_price;
                 const totalOffer = updateResult.quote.total_offer_price;
+                const discountClp = Math.max(0, totalNormal - totalOffer);
+                const updatedCocktails = updateResult.quote.total_liters * COCKTAILS_PER_LITER;
+                const updatedDispenser: 'portatil' | 'muro' =
+                    updateResult.quote.dispenser === 'muro' ? 'muro' : 'portatil';
+                const resolvedDate = args.eventDate ?? existingQuote.event_date ?? null;
+                const resolvedGuests = args.guests ?? existingQuote.guests ?? null;
+                const rawEventTypeKey =
+                    args.eventType ?? existingQuote.event_type_other ?? existingQuote.event_type_id ?? null;
+                const matchedEventType = rawEventTypeKey
+                    ? catalog.eventTypes.find(
+                          (e) =>
+                              normalizeText(e.id) === normalizeText(rawEventTypeKey) ||
+                              normalizeText(e.name) === normalizeText(rawEventTypeKey)
+                      )
+                    : undefined;
+                const resolvedEventTypeLabel = matchedEventType?.name ?? rawEventTypeKey;
+                const mappedUpdatedItems = (updateResult.items ?? []).map((item) => ({
+                    id: item.product_id ?? item.id,
+                    name: item.product_name,
+                    size: item.size,
+                    quantity: item.quantity,
+                    ...(item.variant ? { variant: item.variant } : {}),
+                    totalNormalPrice: Number(item.price_at_time) * item.quantity,
+                    totalOfferPrice: Number(item.offer_price_at_time) * item.quantity,
+                }));
+
                 return okResult({
                     success: true,
                     updated: true,
@@ -1235,23 +1386,32 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                     status: 'draft',
                     dispenser: updateResult.quote.dispenser,
                     comuna: updateResult.quote.comuna_name,
+                    eventDate: resolvedDate,
                     totalLiters: updateResult.quote.total_liters,
-                    totalCocktails: updateResult.quote.total_liters * COCKTAILS_PER_LITER,
+                    totalCocktails: updatedCocktails,
                     productsNormalSubtotalClp: totalNormal,
                     productsSubtotalClp: totalOffer,
-                    discountClp: Math.max(0, totalNormal - totalOffer),
+                    discountClp,
                     shippingCostClp: updateResult.quote.shipping_cost,
                     installationCostClp: updateResult.quote.installation_cost,
                     totalPriceClp: updateResult.quote.total_price,
-                    items: (updateResult.items ?? []).map((item) => ({
-                        id: item.product_id ?? item.id,
-                        name: item.product_name,
-                        size: item.size,
-                        quantity: item.quantity,
-                        ...(item.variant ? { variant: item.variant } : {}),
-                        totalNormalPrice: Number(item.price_at_time) * item.quantity,
-                        totalOfferPrice: Number(item.offer_price_at_time) * item.quantity,
-                    })),
+                    items: mappedUpdatedItems,
+                    formattedQuoteText: formatMcpEventQuoteText({
+                        eventDate: resolvedDate,
+                        comuna: updateResult.quote.comuna_name,
+                        regionName: updateResult.quote.region_name ?? 'Región Metropolitana',
+                        eventType: resolvedEventTypeLabel,
+                        guests: resolvedGuests,
+                        dispenser: updatedDispenser,
+                        items: mappedUpdatedItems,
+                        productsNormalSubtotalClp: totalNormal,
+                        discountClp,
+                        shippingCostClp: updateResult.quote.shipping_cost,
+                        installationCostClp: updateResult.quote.installation_cost,
+                        totalPriceClp: updateResult.quote.total_price,
+                        totalLiters: updateResult.quote.total_liters,
+                        totalCocktails: updatedCocktails,
+                    }),
                     url: `${SITE_URL}/cotizar/${token}`,
                 });
             } catch (err) {

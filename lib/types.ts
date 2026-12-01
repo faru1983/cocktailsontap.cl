@@ -713,3 +713,65 @@ export const RecipeSaveSchema = z
 export type IngredientSaveInput = z.infer<typeof IngredientSaveSchema>;
 export type IngredientPatchInput = z.infer<typeof IngredientPatchSchema>;
 export type RecipeSaveInput = z.infer<typeof RecipeSaveSchema>;
+
+/** Inventario */
+export const InventoryCategorySchema = z.enum([
+    'Licor',
+    'Bebida',
+    'Pulpa',
+    'Fruta',
+    'Azúcar',
+    'Agua y Hielo',
+    'Otros',
+]);
+export const InventoryUnitSchema = z.enum([
+    'botella',
+    'lata',
+    'bolsa',
+    'malla',
+    'kg',
+    'bidón',
+    'unidad',
+]);
+
+export const InventoryItemSaveSchema = z.object({
+    id: z.string().uuid().optional().nullable(),
+    ingredient_id: z.string().uuid().optional().nullable(),
+    name: z.string().trim().min(1, 'Nombre requerido').max(120),
+    category: InventoryCategorySchema,
+    unit_label: InventoryUnitSchema,
+    unit_price: z.coerce.number().min(0, 'Precio inválido'),
+    supplier: z.string().max(120).nullable().optional(),
+    optimal_stock: z.coerce.number().min(0, 'Stock óptimo inválido').default(0),
+    display_order: z.coerce.number().int().min(0).default(0),
+    is_active: z.boolean().optional().default(true),
+});
+
+export const InventoryItemPatchSchema = z.object({
+    id: z.string().uuid(),
+    name: z.string().trim().min(1).max(120).optional(),
+    category: InventoryCategorySchema.optional(),
+    unit_label: InventoryUnitSchema.optional(),
+    unit_price: z.coerce.number().min(0).optional(),
+    supplier: z.string().max(120).nullable().optional(),
+    optimal_stock: z.coerce.number().min(0).optional(),
+    display_order: z.coerce.number().int().min(0).optional(),
+    is_active: z.boolean().optional(),
+});
+
+export const InventoryCountSaveSchema = z.object({
+    id: z.string().uuid().optional().nullable(),
+    count_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha inválida (YYYY-MM-DD)'),
+    status: z.enum(['draft', 'completed']),
+    notes: z.string().max(500).nullable().optional(),
+    items: z.array(
+        z.object({
+            item_id: z.string().uuid(),
+            quantity: z.coerce.number().min(0, 'Cantidad inválida'),
+        })
+    ),
+});
+
+export type InventoryItemSaveInput = z.infer<typeof InventoryItemSaveSchema>;
+export type InventoryItemPatchInput = z.infer<typeof InventoryItemPatchSchema>;
+export type InventoryCountSaveInput = z.infer<typeof InventoryCountSaveSchema>;

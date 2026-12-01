@@ -25,9 +25,9 @@ import { formatCLP } from '@/lib/adminStats';
 import { toWhatsAppDigits } from '@/lib/phone';
 import { formatQuoteAddress } from '@/lib/geo';
 import type {
-    AgendaChecklistGroup,
     AgendaDayTotals,
     AgendaOrderBreakdown,
+    AgendaOrderChecklist,
     AgendaQuoteInput,
 } from '@/lib/agendaChecklist';
 
@@ -38,10 +38,11 @@ interface AgendaDayDetailProps {
     dateLabel: string;
     orders: { quote: AgendaQuoteInput; breakdown: AgendaOrderBreakdown }[];
     totals: AgendaDayTotals;
-    checklistGroups: AgendaChecklistGroup[];
+    orderChecklists: AgendaOrderChecklist[];
     checkedKeys: string[];
     savingChecklist: boolean;
     onToggleChecklistKey: (key: string) => void;
+    onToggleManyChecklistKeys: (keys: string[], checkAll: boolean) => void;
     onResetChecklist: () => void;
 }
 
@@ -57,17 +58,18 @@ export default function AgendaDayDetail({
     dateLabel,
     orders,
     totals,
-    checklistGroups,
+    orderChecklists,
     checkedKeys,
     savingChecklist,
     onToggleChecklistKey,
+    onToggleManyChecklistKeys,
     onResetChecklist,
 }: AgendaDayDetailProps) {
     const [tab, setTab] = useState<AgendaDetailTab>('resumen');
 
     const checkedSet = new Set(checkedKeys);
-    const totalChecklistItems = checklistGroups.reduce((sum, g) => sum + g.items.length, 0);
-    const checkedCount = checklistGroups.reduce(
+    const totalChecklistItems = orderChecklists.reduce((sum, g) => sum + g.items.length, 0);
+    const checkedCount = orderChecklists.reduce(
         (sum, g) => sum + g.items.filter((it) => checkedSet.has(it.key)).length,
         0,
     );
@@ -91,9 +93,15 @@ export default function AgendaDayDetail({
                 <div>
                     <h2 className="text-lg md:text-xl font-black text-white capitalize">{dateLabel}</h2>
                     <p className="text-sm text-slate-400">
-                        {totals.orderCount} {totals.orderCount === 1 ? 'pedido' : 'pedidos'} · {totals.totalLiters} L totales
-                        {totals.dispensers > 0 && ` · ${totals.dispensers} portátiles`}
-                        {totals.muros > 0 && ` · ${totals.muros} muro`}
+                        {[
+                            totals.eventCount > 0 && `${totals.eventCount} ${totals.eventCount === 1 ? 'evento' : 'eventos'}`,
+                            totals.directCount > 0 && `${totals.directCount} ${totals.directCount === 1 ? 'desechable' : 'desechables'}`,
+                            `${totals.totalLiters} L totales`,
+                            totals.dispensers > 0 && `${totals.dispensers} portátiles`,
+                            totals.muros > 0 && `${totals.muros} muro`,
+                        ]
+                            .filter(Boolean)
+                            .join(' · ')}
                     </p>
                 </div>
 
@@ -140,6 +148,11 @@ export default function AgendaDayDetail({
                                             {k.variant && (
                                                 <span className="text-slate-400 font-normal"> ({k.variant})</span>
                                             )}
+                                            {k.isDisposable && (
+                                                <span className="ml-2 inline-block px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-[10px] font-black text-sky-400 uppercase align-middle">
+                                                    Desechable
+                                                </span>
+                                            )}
                                         </span>
                                         <span className="font-black text-white whitespace-nowrap">
                                             {k.quantity} × {k.sizeLabel}
@@ -176,27 +189,31 @@ export default function AgendaDayDetail({
                     )}
 
                     {/* Hielo */}
-                    {(totals.iceCuboKg > 0 || totals.iceFrappeKg > 0 || totals.iceBins > 0) && (
+                    {(totals.iceCuboKg > 0 || totals.iceFrappeKg > 0 || totals.iceDispenserKg > 0 || totals.iceBins > 0) && (
                         <div className="bg-admin-surface border border-admin-border rounded-2xl p-5 space-y-3 shadow-xl shadow-black/20">
                             <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-sky-400">
                                 <Snowflake size={15} />
                                 Hielo y Frío
                             </div>
-                            <div className="grid grid-cols-2 gap-2.5">
+                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                                 <div className="bg-black/25 border border-admin-border rounded-xl p-3">
-                                    <div className="text-[10px] font-bold text-slate-400">Hielo Cubo</div>
+                                    <div className="text-[11px] font-bold text-slate-400">Hielo Cubo</div>
                                     <div className="text-lg font-black text-white">{totals.iceCuboKg} kg</div>
                                 </div>
                                 <div className="bg-black/25 border border-admin-border rounded-xl p-3">
-                                    <div className="text-[10px] font-bold text-slate-400">Hielo Frappé</div>
+                                    <div className="text-[11px] font-bold text-slate-400">Hielo Frappé</div>
                                     <div className="text-lg font-black text-white">{totals.iceFrappeKg} kg</div>
                                 </div>
+                                <div className="bg-black/25 border border-sky-500/30 rounded-xl p-3 col-span-2 sm:col-span-1">
+                                    <div className="text-[11px] font-bold text-sky-300">Hielo Dispensador</div>
+                                    <div className="text-lg font-black text-white">{totals.iceDispenserKg} kg</div>
+                                </div>
                             </div>
-                            <div className="flex items-center justify-between text-xs pt-1 text-slate-300">
+                            <div className="flex items-center justify-between text-sm pt-1 text-slate-300">
                                 <span>Depósitos de hielo</span>
                                 <span className="font-black text-white">{totals.iceBins} u</span>
                             </div>
-                            <div className="flex items-center justify-between text-xs text-slate-300">
+                            <div className="flex items-center justify-between text-sm text-slate-300">
                                 <span>Palas de hielo</span>
                                 <span className="font-black text-white">{totals.shovels} u</span>
                             </div>
@@ -498,10 +515,15 @@ export default function AgendaDayDetail({
                                             {breakdown.kegs.map((k) => (
                                                 <span
                                                     key={k.key}
-                                                    className="px-2.5 py-1 rounded-lg bg-white/5 border border-admin-border text-xs font-bold text-white"
+                                                    className={`px-2.5 py-1 rounded-lg border text-xs font-bold ${
+                                                        k.isDisposable
+                                                            ? 'bg-sky-500/10 border-sky-500/35 text-sky-300'
+                                                            : 'bg-white/5 border-admin-border text-white'
+                                                    }`}
                                                 >
                                                     {k.quantity} × {k.sizeLabel} {k.productName}
                                                     {k.variant ? ` (${k.variant})` : ''}
+                                                    {k.isDisposable ? ' (Desechable)' : ''}
                                                 </span>
                                             ))}
                                         </div>
@@ -551,9 +573,13 @@ export default function AgendaDayDetail({
                                         <div>
                                             <span className="text-slate-400 block">Hielo</span>
                                             <span className="font-bold text-white">
-                                                {breakdown.iceCuboKg > 0 && `${breakdown.iceCuboKg}kg Cubo`}
-                                                {breakdown.iceCuboKg > 0 && breakdown.iceFrappeKg > 0 && ' · '}
-                                                {breakdown.iceFrappeKg > 0 && `${breakdown.iceFrappeKg}kg Frappé`}
+                                                {[
+                                                    breakdown.iceCuboKg > 0 && `${breakdown.iceCuboKg}kg Cubo`,
+                                                    breakdown.iceFrappeKg > 0 && `${breakdown.iceFrappeKg}kg Frappé`,
+                                                    breakdown.iceDispenserKg > 0 && `${breakdown.iceDispenserKg}kg Disp.`,
+                                                ]
+                                                    .filter(Boolean)
+                                                    .join(' · ') || '—'}
                                             </span>
                                         </div>
                                         <div>
@@ -627,44 +653,86 @@ export default function AgendaDayDetail({
                         </div>
                     </div>
 
-                    {checklistGroups.map((group) => (
-                        <div key={group.id} className="bg-admin-surface border border-admin-border rounded-2xl p-5 space-y-3 shadow-xl shadow-black/20">
-                            <h3 className="text-xs font-black uppercase tracking-wider text-slate-300">
-                                {group.title}
-                            </h3>
-                            <div className="space-y-1.5">
-                                {group.items.map((item) => {
-                                    const checked = checkedSet.has(item.key);
-                                    return (
-                                        <button
-                                            key={item.key}
-                                            type="button"
-                                            onClick={() => onToggleChecklistKey(item.key)}
-                                            className={`w-full flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl border text-left transition-colors ${
-                                                checked
-                                                    ? 'bg-emerald-500/10 border-emerald-500/30 text-slate-400'
-                                                    : 'bg-black/25 border-admin-border hover:border-slate-600 text-white'
-                                            }`}
-                                        >
-                                            <div className="flex items-center gap-3 min-w-0">
-                                                {checked ? (
-                                                    <CheckSquare size={18} className="text-emerald-400 shrink-0" />
-                                                ) : (
-                                                    <Square size={18} className="text-slate-500 shrink-0" />
-                                                )}
-                                                <span className={`text-sm font-bold truncate ${checked ? 'line-through' : ''}`}>
-                                                    {item.label}
-                                                </span>
-                                            </div>
-                                            <span className={`text-sm font-black whitespace-nowrap ${checked ? 'text-emerald-400/80' : 'text-primary'}`}>
-                                                {item.detail}
+                    {orderChecklists.map((orderGroup) => {
+                        const groupKeys = orderGroup.items.map((it) => it.key);
+                        const groupChecked = orderGroup.items.filter((it) => checkedSet.has(it.key)).length;
+                        const allDone = orderGroup.items.length > 0 && groupChecked === orderGroup.items.length;
+                        const laneLabel =
+                            orderGroup.lane === 'muro'
+                                ? 'Muro'
+                                : orderGroup.lane === 'direct'
+                                  ? 'Desechables 5L'
+                                  : 'Dispensador';
+                        const laneBadgeClass =
+                            orderGroup.lane === 'muro'
+                                ? 'bg-purple-500/15 text-purple-300 border-purple-500/30'
+                                : orderGroup.lane === 'direct'
+                                  ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+                                  : 'bg-primary/15 text-primary border-primary/30';
+
+                        return (
+                            <div key={orderGroup.quoteId} className="bg-admin-surface border border-admin-border rounded-2xl p-5 space-y-3 shadow-xl shadow-black/20">
+                                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-admin-border/60">
+                                    <div>
+                                        <div className="flex items-center gap-2">
+                                            <span className={`px-2 py-0.5 rounded-md border text-[10px] font-black uppercase ${laneBadgeClass}`}>
+                                                {laneLabel}
                                             </span>
+                                            <h3 className="text-base font-black text-white">{orderGroup.title}</h3>
+                                        </div>
+                                        {orderGroup.subtitle && (
+                                            <p className="text-xs text-slate-400 mt-0.5">{orderGroup.subtitle}</p>
+                                        )}
+                                    </div>
+
+                                    <div className="flex items-center gap-2">
+                                        <span className={`text-xs font-black ${allDone ? 'text-emerald-400' : 'text-slate-300'}`}>
+                                            {groupChecked}/{orderGroup.items.length}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() => onToggleManyChecklistKeys(groupKeys, !allDone)}
+                                            className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] font-bold text-slate-200"
+                                        >
+                                            {allDone ? 'Desmarcar' : 'Marcar todo'}
                                         </button>
-                                    );
-                                })}
+                                    </div>
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    {orderGroup.items.map((item) => {
+                                        const checked = checkedSet.has(item.key);
+                                        return (
+                                            <button
+                                                key={item.key}
+                                                type="button"
+                                                onClick={() => onToggleChecklistKey(item.key)}
+                                                className={`w-full flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl border text-left transition-colors ${
+                                                    checked
+                                                        ? 'bg-emerald-500/10 border-emerald-500/30 text-slate-400'
+                                                        : 'bg-black/25 border-admin-border hover:border-slate-600 text-white'
+                                                }`}
+                                            >
+                                                <div className="flex items-center gap-3 min-w-0">
+                                                    {checked ? (
+                                                        <CheckSquare size={18} className="text-emerald-400 shrink-0" />
+                                                    ) : (
+                                                        <Square size={18} className="text-slate-500 shrink-0" />
+                                                    )}
+                                                    <span className={`text-sm font-bold truncate ${checked ? 'line-through' : ''}`}>
+                                                        {item.label}
+                                                    </span>
+                                                </div>
+                                                <span className={`text-sm font-black whitespace-nowrap ${checked ? 'text-emerald-400/80' : 'text-primary'}`}>
+                                                    {item.detail}
+                                                </span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
                             </div>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
             )}
         </div>

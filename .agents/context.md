@@ -41,6 +41,11 @@
 
 ## Ultimos Cambios
 
+### 01-12-2026 — Ficha de Cotización Pre-Formateada en Servidor MCP (`/api/mcp`)
+
+- **Servidor MCP ([`lib/mcp/cocktailsMcpServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/cocktailsMcpServer.ts)):**
+  - Agregada función pura `formatMcpEventQuoteText` (reutilizando `formatCurrency`, `formatEventDate` y `formatProductWithVariant` de `lib/wizardLogic.ts` y `lib/utils.ts`) para entregar el campo `formattedQuoteText` listo para enviar por WhatsApp en `calculate_event_proposal` (`exactSummary`, solo eventos), `create_event_quote_or_reservation` y `update_event_quote`, ahorrando tokens de generación y asegurando formato exacto en CLP. Verificado con `npx tsc --noEmit` y test unitario (en local, pendiente de `git push`).
+
 ### 30-11-2026 (3) — Blindaje Integral del Servidor MCP (`/api/mcp`), Motor de Propuestas y Prevención de Duplicados
 
 - **Motor compartido ([`lib/wizardLogic.ts`](file:///c:/Webs/cocktailsontap.cl/lib/wizardLogic.ts), [`lib/catalogPricing.ts`](file:///c:/Webs/cocktailsontap.cl/lib/catalogPricing.ts)):**

@@ -65,6 +65,7 @@ Define la arquitectura, reglas irrompibles, convenciones de código, esquema de 
 │   │   ├── estadisticas/     # Estadísticas y BI
 │   │   ├── exportar/         # Exportación configurable (Meta Ads, Mailchimp, Contabilidad)
 │   │   ├── gastos/           # Gestión de gastos
+│   │   ├── inventario/       # Toma de inventario semanal, valorización y lista de compras
 │   │   ├── products/         # Gestión de catálogo
 │   │   ├── recetario/        # Insumos, recetas/costeo y producción
 │   │   ├── quotes/           # Administración de cotizaciones
@@ -94,6 +95,7 @@ Define la arquitectura, reglas irrompibles, convenciones de código, esquema de 
 │   ├── supabase.ts           # Cliente público (anon key)
 │   ├── supabaseServer.ts     # Cliente servidor (service_role key)
 │   ├── utils.ts              # Helpers (formatCurrency, copyToClipboard)
+│   ├── inventory.ts          # Lógica pura de inventario, valorización y compras
 │   ├── phone.ts              # Celulares E.164 (normalize, display, WhatsApp, validate)
 │   ├── integrationAuth.ts        # Bearer INTEGRATION_API_KEY
 │   ├── integrationSchemas.ts     # Zod DTOs /api/v1
@@ -113,6 +115,7 @@ Define la arquitectura, reglas irrompibles, convenciones de código, esquema de 
 │       ├── settingsService.ts    # Configuración dinámica desde site_settings
 │       ├── reminderService.ts    # Recordatorios: audiencias, omitidos, Resend, cron job
 │       ├── productionService.ts  # Costeo de recetas y escalado de producción
+│       ├── inventoryService.ts   # Lectura y persistencia Zero Trust de inventario semanal
 │       └── exportService.ts      # Exportación admin: clientes/cotizaciones, CSV/TXT/JSON, presets Meta/Mailchimp
 ├── proxy.ts                  # Protección de rutas /admin (reemplaza middleware.ts)
 ├── vercel.json               # Redirects + Security Headers + cron horario /api/cron/reminders
@@ -150,6 +153,9 @@ Define la arquitectura, reglas irrompibles, convenciones de código, esquema de 
 | `ingredients` | Insumos de producción (formato + precio de compra) | `name` (unique), `category`, `format_qty`, `format_unit` (`ml`\|`g`\|`u`), `format_price`, `supplier` (nullable), `is_active`, `hide_in_production` (true = solo costeo, no lista de producción) |
 | `recipes` | Recetas BOM vinculadas al catálogo de venta | `product_id` (unique FK → products), `base_liters` (default 5) |
 | `recipe_items` | Líneas de receta (cantidad base por insumo) | `recipe_id` FK, `ingredient_id` FK, `applies_to` (`all`\|`disposable`\|`event`), unique (`recipe_id`,`ingredient_id`) |
+| `inventory_items` | Catálogo físico de bodega (con vínculo opcional a `ingredients`) | `ingredient_id` unique FK nullable, `name` unique, `category`, `unit_label`, `unit_price`, `supplier`, `optimal_stock`, `is_active` |
+| `inventory_counts` | Tomas semanales de inventario (`draft`\|`completed`) | `count_date`, `status`, `total_value`, `completed_at` |
+| `inventory_count_items` | Líneas contadas por toma con snapshot de precio y valor | `count_id` FK, `item_id` FK, `quantity`, `unit_price_snapshot`, `line_value`, unique (`count_id`,`item_id`) |
 
 ### Campos Críticos en `quotes`
 - `token`: UUID auto-generado por Supabase, usado como URL pública `/cotizar/[token]`

@@ -5,7 +5,7 @@ export type AgendaIceType = 'cubo' | 'frappe';
 export type AgendaGarnishType = 'naranja' | 'limon' | 'none';
 export type AgendaFilterLane = 'portatil' | 'muro' | 'direct';
 
-export const DEFAULT_AGENDA_FILTER_LANES: AgendaFilterLane[] = ['portatil', 'muro'];
+export const DEFAULT_AGENDA_FILTER_LANES: AgendaFilterLane[] = ['portatil', 'muro', 'direct'];
 export const AGENDA_CONFIG_SETTING_KEY = 'agenda_checklist_config';
 
 export interface ProductAgendaRule {
@@ -22,6 +22,7 @@ export interface ProductAgendaRule {
 
 export interface AgendaChecklistConfig {
     iceKgPer5L: number;
+    dispenserIceKgPerUnit: number;
     strawsPer5L: number;
     garnishPacksPer5L: number;
     mintPacksPer5L: number;
@@ -35,6 +36,7 @@ export interface AgendaChecklistConfig {
 
 export const DEFAULT_AGENDA_CHECKLIST_CONFIG: AgendaChecklistConfig = {
     iceKgPer5L: 4,
+    dispenserIceKgPerUnit: 6,
     strawsPer5L: 25,
     garnishPacksPer5L: 1,
     mintPacksPer5L: 1,
@@ -142,6 +144,7 @@ export interface AgendaOrderBreakdown {
     customItems: AgendaQuoteItemInput[];
     iceCuboKg: number;
     iceFrappeKg: number;
+    iceDispenserKg: number;
     sourConvertedToFrappe: boolean;
     glasses: AgendaOrderGlassSummary;
     equipment: AgendaOrderEquipmentSummary;
@@ -163,6 +166,7 @@ export interface AgendaDayTotals {
     customItems: { label: string; quantity: number }[];
     iceCuboKg: number;
     iceFrappeKg: number;
+    iceDispenserKg: number;
     pet360: number;
     vaso450: number;
     copa480: number;
@@ -361,6 +365,7 @@ export function parseAgendaChecklistConfig(raw: string | null | undefined): Agen
         }
         return {
             iceKgPer5L: num(parsed.iceKgPer5L, DEFAULT_AGENDA_CHECKLIST_CONFIG.iceKgPer5L),
+            dispenserIceKgPerUnit: num(parsed.dispenserIceKgPerUnit, DEFAULT_AGENDA_CHECKLIST_CONFIG.dispenserIceKgPerUnit),
             strawsPer5L: num(parsed.strawsPer5L, DEFAULT_AGENDA_CHECKLIST_CONFIG.strawsPer5L),
             garnishPacksPer5L: num(parsed.garnishPacksPer5L, DEFAULT_AGENDA_CHECKLIST_CONFIG.garnishPacksPer5L),
             mintPacksPer5L: num(parsed.mintPacksPer5L, DEFAULT_AGENDA_CHECKLIST_CONFIG.mintPacksPer5L),
@@ -611,6 +616,11 @@ export function calculateOrderBreakdown(
         tongs = config.muroTongs;
     }
 
+    const iceDispenserKg =
+        lane === 'portatil' && dispensers > 0
+            ? roundUpHalf(dispensers * config.dispenserIceKgPerUnit)
+            : 0;
+
     const paidAmount = (quote.payments || []).reduce((sum, p) => sum + (Number(p?.amount) || 0), 0);
     const totalPrice = Number(quote.total_price) || 0;
     const pendingBalance = Math.max(0, totalPrice - paidAmount);
@@ -624,6 +634,7 @@ export function calculateOrderBreakdown(
         customItems,
         iceCuboKg,
         iceFrappeKg,
+        iceDispenserKg,
         sourConvertedToFrappe,
         glasses: {
             mode: glassMode,
@@ -672,6 +683,7 @@ export function aggregateDayTotals(breakdowns: AgendaOrderBreakdown[]): AgendaDa
         customItems: [],
         iceCuboKg: 0,
         iceFrappeKg: 0,
+        iceDispenserKg: 0,
         pet360: 0,
         vaso450: 0,
         copa480: 0,
@@ -718,6 +730,7 @@ export function aggregateDayTotals(breakdowns: AgendaOrderBreakdown[]): AgendaDa
 
         totals.iceCuboKg = roundUpHalf(totals.iceCuboKg + b.iceCuboKg);
         totals.iceFrappeKg = roundUpHalf(totals.iceFrappeKg + b.iceFrappeKg);
+        totals.iceDispenserKg = roundUpHalf(totals.iceDispenserKg + b.iceDispenserKg);
 
         totals.pet360 += b.glasses.pet360;
         totals.vaso450 += b.glasses.vaso450;
@@ -752,124 +765,130 @@ export function aggregateDayTotals(breakdowns: AgendaOrderBreakdown[]): AgendaDa
     return totals;
 }
 
-export function buildDayChecklistGroups(totals: AgendaDayTotals): AgendaChecklistGroup[] {
-    const groups: AgendaChecklistGroup[] = [];
+export interface AgendaOrderChecklist {
+    quoteId: string;
+    title: string;
+    subtitle: string;
+    lane: AgendaFilterLane;
+    items: AgendaChecklistItem[];
+}
 
-    // 1. Barriles
-    const kegItems: AgendaChecklistItem[] = [];
-    for (const k of totals.eventKegs) {
-        const label = k.variant ? `${k.productName} (${k.variant})` : k.productName;
-        kegItems.push({
-            key: `keg:event:${k.key}`,
-            label,
-            detail: `${k.quantity} × ${k.sizeLabel}`,
-        });
-    }
-    for (const k of totals.directKegs) {
-        const label = k.variant ? `${k.productName} (${k.variant})` : k.productName;
-        kegItems.push({
-            key: `keg:direct:${k.key}`,
-            label: `${label} (Desechable)`,
-            detail: `${k.quantity} × ${k.sizeLabel}`,
-        });
-    }
-    for (const c of totals.customItems) {
-        kegItems.push({
-            key: `custom:${c.label}`,
-            label: c.label,
-            detail: `${c.quantity} u`,
-        });
-    }
-    if (kegItems.length > 0) {
-        groups.push({ id: 'barriles', title: 'Barriles y Extras', items: kegItems });
-    }
+export function buildOrderChecklists(
+    orders: { quote: AgendaQuoteInput; breakdown: AgendaOrderBreakdown }[],
+): AgendaOrderChecklist[] {
+    return orders.map(({ quote, breakdown }) => {
+        const items: AgendaChecklistItem[] = [];
+        const prefix = `order:${quote.id}`;
 
-    // 2. Equipos y Mobiliario
-    const equipItems: AgendaChecklistItem[] = [];
-    if (totals.dispensers > 0) {
-        equipItems.push({ key: 'equip:dispensers', label: 'Dispensadores Portátiles', detail: `${totals.dispensers} u` });
-    }
-    if (totals.muros > 0) {
-        equipItems.push({ key: 'equip:muros', label: 'Muro de Coctelería (paneles + neón)', detail: `${totals.muros} u` });
-    }
-    if (totals.inoxTrays > 0) {
-        equipItems.push({ key: 'equip:inoxTrays', label: 'Bandejas Inox', detail: `${totals.inoxTrays} u` });
-    }
-    if (totals.co2Tanks > 0) {
-        equipItems.push({ key: 'equip:co2Tanks', label: 'Reguladores + Tanques CO₂', detail: `${totals.co2Tanks} u` });
-    }
-    if (totals.acrylics > 0) {
-        equipItems.push({ key: 'equip:acrylics', label: 'Acrílicos Nombre', detail: `${totals.acrylics} u` });
-    }
-    if (totals.tables > 0) {
-        equipItems.push({ key: 'equip:tables', label: 'Mesas', detail: `${totals.tables} u` });
-    }
-    if (totals.tablecloths > 0) {
-        equipItems.push({ key: 'equip:tablecloths', label: 'Manteles', detail: `${totals.tablecloths} u` });
-    }
-    if (equipItems.length > 0) {
-        groups.push({ id: 'equipos', title: 'Equipos y Mobiliario', items: equipItems });
-    }
+        // 1. Barriles y extras
+        for (const k of breakdown.kegs) {
+            const baseLabel = k.variant ? `${k.productName} (${k.variant})` : k.productName;
+            const label =
+                breakdown.lane === 'direct' || k.isDisposable
+                    ? `${baseLabel} (Desechable)`
+                    : baseLabel;
+            items.push({
+                key: `${prefix}:keg:${k.key}`,
+                label,
+                detail: `${k.quantity} × ${k.sizeLabel}`,
+            });
+        }
 
-    // 3. Hielo y Frío
-    const iceItems: AgendaChecklistItem[] = [];
-    if (totals.iceCuboKg > 0) {
-        iceItems.push({ key: 'ice:cubo', label: 'Hielo Cubo', detail: `${totals.iceCuboKg} kg` });
-    }
-    if (totals.iceFrappeKg > 0) {
-        iceItems.push({ key: 'ice:frappe', label: 'Hielo Frappé', detail: `${totals.iceFrappeKg} kg` });
-    }
-    if (totals.iceBins > 0) {
-        iceItems.push({ key: 'equip:iceBins', label: 'Depósitos de Hielo', detail: `${totals.iceBins} u` });
-    }
-    if (totals.shovels > 0) {
-        iceItems.push({ key: 'equip:shovels', label: 'Palas de Hielo', detail: `${totals.shovels} u` });
-    }
-    if (iceItems.length > 0) {
-        groups.push({ id: 'hielo', title: 'Hielo y Frío', items: iceItems });
-    }
+        for (const c of breakdown.customItems) {
+            const label = c.variant ? `${c.product_name} (${c.variant})` : c.product_name;
+            items.push({
+                key: `${prefix}:custom:${c.id}`,
+                label,
+                detail: `${c.quantity} u`,
+            });
+        }
 
-    // 4. Vasos y Bombillas
-    const glassItems: AgendaChecklistItem[] = [];
-    if (totals.pet360 > 0) {
-        glassItems.push({ key: 'glass:pet360', label: 'Vasos PET 360 ml (desechables)', detail: `${totals.pet360} u` });
-    }
-    if (totals.vaso450 > 0) {
-        glassItems.push({ key: 'glass:vaso450', label: 'Vasos Reutilizables 450 ml', detail: `${totals.vaso450} u` });
-    }
-    if (totals.copa480 > 0) {
-        glassItems.push({ key: 'glass:copa480', label: 'Copas Reutilizables 480 ml', detail: `${totals.copa480} u` });
-    }
-    if (totals.sour200 > 0) {
-        glassItems.push({ key: 'glass:sour200', label: 'Vasos Pisco Sour 200 ml', detail: `${totals.sour200} u` });
-    }
-    if (totals.straws > 0) {
-        glassItems.push({ key: 'bar:straws', label: 'Bombillas', detail: `${totals.straws} u` });
-    }
-    if (glassItems.length > 0) {
-        groups.push({ id: 'vasos', title: 'Vasos y Bombillas', items: glassItems });
-    }
+        // Si es Desechables 5L, solo barriles + extras
+        if (breakdown.lane !== 'direct') {
+            // 2. Equipos y mobiliario
+            if (breakdown.equipment.dispensers > 0) {
+                items.push({ key: `${prefix}:equip:dispensers`, label: 'Dispensadores Portátiles', detail: `${breakdown.equipment.dispensers} u` });
+            }
+            if (breakdown.equipment.muros > 0) {
+                items.push({ key: `${prefix}:equip:muros`, label: 'Muro de Coctelería (paneles + neón)', detail: `${breakdown.equipment.muros} u` });
+            }
+            if (breakdown.equipment.inoxTrays > 0) {
+                items.push({ key: `${prefix}:equip:inoxTrays`, label: 'Bandejas Inox', detail: `${breakdown.equipment.inoxTrays} u` });
+            }
+            if (breakdown.equipment.co2Tanks > 0) {
+                items.push({ key: `${prefix}:equip:co2Tanks`, label: 'Reguladores + Tanques CO₂', detail: `${breakdown.equipment.co2Tanks} u` });
+            }
+            if (breakdown.equipment.acrylics > 0) {
+                items.push({ key: `${prefix}:equip:acrylics`, label: 'Acrílicos Nombre', detail: `${breakdown.equipment.acrylics} u` });
+            }
+            if (breakdown.equipment.tables > 0) {
+                items.push({ key: `${prefix}:equip:tables`, label: 'Mesas', detail: `${breakdown.equipment.tables} u` });
+            }
+            if (breakdown.equipment.tablecloths > 0) {
+                items.push({ key: `${prefix}:equip:tablecloths`, label: 'Manteles', detail: `${breakdown.equipment.tablecloths} u` });
+            }
 
-    // 5. Garnish y Accesorios de Barra
-    const barItems: AgendaChecklistItem[] = [];
-    if (totals.garnishNaranjaPacks > 0) {
-        barItems.push({ key: 'bar:naranja', label: 'Naranja deshidratada (pack 25u)', detail: `${totals.garnishNaranjaPacks} packs` });
-    }
-    if (totals.garnishLimonPacks > 0) {
-        barItems.push({ key: 'bar:limon', label: 'Limón deshidratado (pack 25u)', detail: `${totals.garnishLimonPacks} packs` });
-    }
-    if (totals.mintPacks > 0) {
-        barItems.push({ key: 'bar:menta', label: 'Menta fresca (pack 25u)', detail: `${totals.mintPacks} packs` });
-    }
-    if (totals.pineapplePlates > 0) {
-        barItems.push({ key: 'equip:pineapplePlates', label: 'Platos Piña', detail: `${totals.pineapplePlates} u` });
-    }
-    if (totals.tongs > 0) {
-        barItems.push({ key: 'equip:tongs', label: 'Pinzas', detail: `${totals.tongs} u` });
-    }
-    if (barItems.length > 0) {
-        groups.push({ id: 'barra', title: 'Garnish y Accesorios de Barra', items: barItems });
-    }
+            // 3. Hielo y frío
+            if (breakdown.iceCuboKg > 0) {
+                items.push({ key: `${prefix}:ice:cubo`, label: 'Hielo Cubo (vasos)', detail: `${breakdown.iceCuboKg} kg` });
+            }
+            if (breakdown.iceFrappeKg > 0) {
+                items.push({ key: `${prefix}:ice:frappe`, label: 'Hielo Frappé (vasos)', detail: `${breakdown.iceFrappeKg} kg` });
+            }
+            if (breakdown.iceDispenserKg > 0) {
+                items.push({ key: `${prefix}:ice:dispenser`, label: 'Hielo Dispensador (Cubo)', detail: `${breakdown.iceDispenserKg} kg` });
+            }
+            if (breakdown.equipment.iceBins > 0) {
+                items.push({ key: `${prefix}:equip:iceBins`, label: 'Depósitos de Hielo', detail: `${breakdown.equipment.iceBins} u` });
+            }
+            if (breakdown.equipment.shovels > 0) {
+                items.push({ key: `${prefix}:equip:shovels`, label: 'Palas de Hielo', detail: `${breakdown.equipment.shovels} u` });
+            }
 
-    return groups;
+            // 4. Vasos y bombillas
+            if (breakdown.glasses.pet360 > 0) {
+                items.push({ key: `${prefix}:glass:pet360`, label: 'Vasos PET 360 ml', detail: `${breakdown.glasses.pet360} u` });
+            }
+            if (breakdown.glasses.vaso450 > 0) {
+                items.push({ key: `${prefix}:glass:vaso450`, label: 'Vasos Reutilizables 450 ml', detail: `${breakdown.glasses.vaso450} u` });
+            }
+            if (breakdown.glasses.copa480 > 0) {
+                items.push({ key: `${prefix}:glass:copa480`, label: 'Copas Reutilizables 480 ml', detail: `${breakdown.glasses.copa480} u` });
+            }
+            if (breakdown.glasses.sour200 > 0) {
+                items.push({ key: `${prefix}:glass:sour200`, label: 'Vasos Pisco Sour 200 ml', detail: `${breakdown.glasses.sour200} u` });
+            }
+            if (breakdown.straws > 0) {
+                items.push({ key: `${prefix}:bar:straws`, label: 'Bombillas', detail: `${breakdown.straws} u` });
+            }
+
+            // 5. Garnish y accesorios
+            if (breakdown.garnishNaranjaPacks > 0) {
+                items.push({ key: `${prefix}:bar:naranja`, label: 'Naranja deshidratada (pack 25u)', detail: `${breakdown.garnishNaranjaPacks} packs` });
+            }
+            if (breakdown.garnishLimonPacks > 0) {
+                items.push({ key: `${prefix}:bar:limon`, label: 'Limón deshidratado (pack 25u)', detail: `${breakdown.garnishLimonPacks} packs` });
+            }
+            if (breakdown.mintPacks > 0) {
+                items.push({ key: `${prefix}:bar:menta`, label: 'Menta fresca (pack 25u)', detail: `${breakdown.mintPacks} packs` });
+            }
+            if (breakdown.equipment.pineapplePlates > 0) {
+                items.push({ key: `${prefix}:equip:pineapplePlates`, label: 'Platos Piña', detail: `${breakdown.equipment.pineapplePlates} u` });
+            }
+            if (breakdown.equipment.tongs > 0) {
+                items.push({ key: `${prefix}:equip:tongs`, label: 'Pinzas', detail: `${breakdown.equipment.tongs} u` });
+            }
+        }
+
+        const comuna = quote.comuna_name === 'Otra' ? quote.comuna_other : quote.comuna_name;
+        const subtitle = [quote.start_time, comuna, `${breakdown.totalLiters} L`].filter(Boolean).join(' · ');
+
+        return {
+            quoteId: quote.id,
+            title: `${quote.client_name}${quote.client_lastname ? ` ${quote.client_lastname}` : ''}`,
+            subtitle,
+            lane: breakdown.lane,
+            items,
+        };
+    });
 }

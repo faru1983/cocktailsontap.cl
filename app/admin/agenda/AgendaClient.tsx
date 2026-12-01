@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import {
     aggregateDayTotals,
-    buildDayChecklistGroups,
+    buildOrderChecklists,
     calculateOrderBreakdown,
     DEFAULT_AGENDA_FILTER_LANES,
     resolveOrderLane,
@@ -31,6 +31,7 @@ import AgendaConfigModal from './AgendaConfigModal';
 type CalendarView = 'day' | 'week' | 'month';
 
 const WEEKDAYS_SHORT = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+const WEEKDAYS_COMPACT = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
 function parseYmd(ymd: string): Date {
     const [y, m, d] = ymd.split('-').map(Number);
@@ -194,9 +195,9 @@ export default function AgendaClient({ initialToday, initialPayload }: AgendaCli
         [selectedOrders],
     );
 
-    const checklistGroups = useMemo(
-        () => buildDayChecklistGroups(selectedTotals),
-        [selectedTotals],
+    const orderChecklists = useMemo(
+        () => buildOrderChecklists(selectedOrders),
+        [selectedOrders],
     );
 
     const selectedCheckedKeys = payload.checklistStates[selectedDate] || [];
@@ -205,6 +206,32 @@ export default function AgendaClient({ initialToday, initialPayload }: AgendaCli
         const current = payload.checklistStates[selectedDate] || [];
         const exists = current.includes(key);
         const nextKeys = exists ? current.filter((k) => k !== key) : [...current, key];
+
+        setPayload((prev) => ({
+            ...prev,
+            checklistStates: {
+                ...prev.checklistStates,
+                [selectedDate]: nextKeys,
+            },
+        }));
+
+        setSavingChecklist(true);
+        try {
+            await saveAgendaChecklistStateAction(selectedDate, nextKeys);
+        } finally {
+            setSavingChecklist(false);
+        }
+    };
+
+    const handleToggleManyChecklistKeys = async (keys: string[], checkAll: boolean) => {
+        const current = payload.checklistStates[selectedDate] || [];
+        const currentSet = new Set(current);
+        if (checkAll) {
+            for (const k of keys) currentSet.add(k);
+        } else {
+            for (const k of keys) currentSet.delete(k);
+        }
+        const nextKeys = Array.from(currentSet);
 
         setPayload((prev) => ({
             ...prev,
@@ -365,9 +392,9 @@ export default function AgendaClient({ initialToday, initialPayload }: AgendaCli
                         Todos
                     </button>
                     {([
-                        { id: 'portatil', label: 'Dispensador' },
-                        { id: 'muro', label: 'Muro' },
-                        { id: 'direct', label: 'Desechables 5L' },
+                        { id: 'portatil', label: 'Dispensador', activeClass: 'bg-primary/15 border-primary/40 text-primary', accent: 'accent-primary' },
+                        { id: 'muro', label: 'Muro', activeClass: 'bg-primary/15 border-primary/40 text-primary', accent: 'accent-primary' },
+                        { id: 'direct', label: 'Desechables 5L', activeClass: 'bg-sky-500/15 border-sky-500/40 text-sky-400', accent: 'accent-sky-400' },
                     ] as const).map((lane) => {
                         const active = activeLanes.includes(lane.id);
                         return (
@@ -375,7 +402,7 @@ export default function AgendaClient({ initialToday, initialPayload }: AgendaCli
                                 key={lane.id}
                                 className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold border cursor-pointer transition-colors ${
                                     active
-                                        ? 'bg-primary/15 border-primary/40 text-primary'
+                                        ? lane.activeClass
                                         : 'bg-black/20 border-admin-border text-slate-400 hover:text-white'
                                 }`}
                             >
@@ -383,7 +410,7 @@ export default function AgendaClient({ initialToday, initialPayload }: AgendaCli
                                     type="checkbox"
                                     checked={active}
                                     onChange={() => toggleLane(lane.id)}
-                                    className="accent-primary"
+                                    className={lane.accent}
                                 />
                                 {lane.label}
                             </label>
@@ -397,12 +424,14 @@ export default function AgendaClient({ initialToday, initialPayload }: AgendaCli
 
             {/* VISTA SEMANA */}
             {view === 'week' && (
-                <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+                <div className="grid grid-cols-7 gap-1 sm:gap-2">
                     {weekDays.map((ymd, idx) => {
                         const dayOrders = ordersByDate.get(ymd) || [];
                         const isSelected = ymd === selectedDate;
                         const isToday = ymd === initialToday;
                         const dayNum = Number(ymd.slice(8, 10));
+                        const eventCount = dayOrders.filter((o) => o.breakdown.lane !== 'direct').length;
+                        const directCount = dayOrders.filter((o) => o.breakdown.lane === 'direct').length;
                         const totalLiters = dayOrders.reduce((s, o) => s + o.breakdown.totalLiters, 0);
 
                         return (
@@ -410,18 +439,21 @@ export default function AgendaClient({ initialToday, initialPayload }: AgendaCli
                                 key={ymd}
                                 type="button"
                                 onClick={() => handleSelectDate(ymd)}
-                                className={`p-2.5 sm:p-3.5 rounded-xl border text-left transition-all flex flex-col justify-between min-h-[80px] sm:min-h-[96px] ${
+                                className={`px-1 py-2 sm:p-3.5 rounded-xl border transition-all flex flex-col items-center sm:items-stretch justify-between min-h-[78px] sm:min-h-[100px] ${
                                     isSelected
                                         ? 'bg-primary/15 border-primary text-white shadow-lg shadow-black/20'
                                         : 'bg-admin-surface border-admin-border hover:border-slate-500 text-slate-300'
                                 }`}
                             >
-                                <div className="flex items-center justify-between w-full">
-                                    <span className="text-[11px] font-bold uppercase text-slate-400">
+                                <div className="flex flex-col sm:flex-row items-center sm:justify-between w-full gap-1">
+                                    <span className="sm:hidden text-[10px] font-bold uppercase text-slate-400">
+                                        {WEEKDAYS_COMPACT[idx]}
+                                    </span>
+                                    <span className="hidden sm:inline text-[11px] font-bold uppercase text-slate-400">
                                         {WEEKDAYS_SHORT[idx]}
                                     </span>
                                     <span
-                                        className={`text-sm font-black px-1.5 py-0.5 rounded-md ${
+                                        className={`w-7 h-7 sm:w-auto sm:h-auto flex items-center justify-center sm:px-1.5 sm:py-0.5 rounded-full sm:rounded-md text-xs sm:text-sm font-black ${
                                             isToday ? 'bg-primary text-black' : ''
                                         }`}
                                     >
@@ -430,16 +462,29 @@ export default function AgendaClient({ initialToday, initialPayload }: AgendaCli
                                 </div>
 
                                 {dayOrders.length > 0 ? (
-                                    <div className="mt-2">
-                                        <div className="text-xs font-black text-primary leading-tight">
-                                            {dayOrders.length} {dayOrders.length === 1 ? 'ped.' : 'peds.'}
-                                        </div>
-                                        <div className="hidden sm:block text-xs text-slate-400">
+                                    <div className="mt-1.5 flex flex-col items-center sm:items-start gap-0.5 w-full">
+                                        {eventCount > 0 && (
+                                            <div className="text-[10px] sm:text-xs font-black text-primary leading-tight">
+                                                <span className="sm:hidden">{eventCount} Ev.</span>
+                                                <span className="hidden sm:inline">
+                                                    {eventCount} {eventCount === 1 ? 'evento' : 'eventos'}
+                                                </span>
+                                            </div>
+                                        )}
+                                        {directCount > 0 && (
+                                            <div className="text-[10px] sm:text-xs font-black text-sky-400 leading-tight">
+                                                <span className="sm:hidden">{directCount} Des.</span>
+                                                <span className="hidden sm:inline">
+                                                    {directCount} {directCount === 1 ? 'desech.' : 'desech.'}
+                                                </span>
+                                            </div>
+                                        )}
+                                        <div className="hidden sm:block text-[11px] text-slate-400">
                                             {totalLiters} L
                                         </div>
                                     </div>
                                 ) : (
-                                    <div className="text-xs text-slate-600 mt-2">—</div>
+                                    <div className="text-xs text-slate-600 mt-1.5">—</div>
                                 )}
                             </button>
                         );
@@ -449,11 +494,12 @@ export default function AgendaClient({ initialToday, initialPayload }: AgendaCli
 
             {/* VISTA MES */}
             {view === 'month' && (
-                <div className="bg-admin-surface border border-admin-border rounded-2xl p-3.5 sm:p-5 shadow-xl shadow-black/20">
+                <div className="bg-admin-surface border border-admin-border rounded-2xl p-3 sm:p-5 shadow-xl shadow-black/20">
                     <div className="grid grid-cols-7 gap-1 mb-2">
-                        {WEEKDAYS_SHORT.map((d) => (
+                        {WEEKDAYS_SHORT.map((d, i) => (
                             <div key={d} className="text-center text-xs font-black uppercase text-slate-500 py-1">
-                                {d}
+                                <span className="sm:hidden">{WEEKDAYS_COMPACT[i]}</span>
+                                <span className="hidden sm:inline">{d}</span>
                             </div>
                         ))}
                     </div>
@@ -464,6 +510,8 @@ export default function AgendaClient({ initialToday, initialPayload }: AgendaCli
                             const isSelected = ymd === selectedDate;
                             const isToday = ymd === initialToday;
                             const dayNum = Number(ymd.slice(8, 10));
+                            const eventCount = dayOrders.filter((o) => o.breakdown.lane !== 'direct').length;
+                            const directCount = dayOrders.filter((o) => o.breakdown.lane === 'direct').length;
                             const portCount = dayOrders.reduce((s, o) => s + o.breakdown.equipment.dispensers, 0);
                             const muroCount = dayOrders.reduce((s, o) => s + o.breakdown.equipment.muros, 0);
 
@@ -472,7 +520,7 @@ export default function AgendaClient({ initialToday, initialPayload }: AgendaCli
                                     key={ymd}
                                     type="button"
                                     onClick={() => handleSelectDate(ymd)}
-                                    className={`p-1.5 sm:p-2 rounded-xl border text-left transition-all min-h-[52px] sm:min-h-[82px] flex flex-col justify-between ${
+                                    className={`p-1.5 sm:p-2 rounded-xl border text-center sm:text-left transition-all min-h-[52px] sm:min-h-[86px] flex flex-col items-center sm:items-stretch justify-between ${
                                         isSelected
                                             ? 'bg-primary/15 border-primary'
                                             : inMonth
@@ -480,26 +528,36 @@ export default function AgendaClient({ initialToday, initialPayload }: AgendaCli
                                               : 'bg-black/10 border-transparent opacity-40'
                                     }`}
                                 >
-                                    <div className="flex items-center justify-between w-full">
+                                    <div className="flex flex-col sm:flex-row items-center sm:justify-between w-full gap-1">
                                         <span
-                                            className={`text-[11px] font-black px-1.5 py-0.5 rounded ${
+                                            className={`w-6 h-6 sm:w-auto sm:h-auto flex items-center justify-center sm:px-1.5 sm:py-0.5 rounded-full sm:rounded text-xs font-black ${
                                                 isToday ? 'bg-primary text-black' : 'text-slate-200'
                                             }`}
                                         >
                                             {dayNum}
                                         </span>
                                         {dayOrders.length > 0 && (
-                                            <span className="sm:hidden w-2 h-2 rounded-full bg-primary" />
+                                            <span className="sm:hidden flex items-center gap-1">
+                                                {eventCount > 0 && <span className="w-1.5 h-1.5 rounded-full bg-primary" />}
+                                                {directCount > 0 && <span className="w-1.5 h-1.5 rounded-full bg-sky-400" />}
+                                            </span>
                                         )}
                                     </div>
 
                                     {dayOrders.length > 0 && (
                                         <div className="hidden sm:block space-y-0.5 mt-1">
-                                            <div className="text-[10px] font-black text-primary truncate">
-                                                {dayOrders.length} {dayOrders.length === 1 ? 'pedido' : 'pedidos'}
-                                            </div>
+                                            {eventCount > 0 && (
+                                                <div className="text-[11px] font-black text-primary truncate">
+                                                    {eventCount} {eventCount === 1 ? 'evento' : 'eventos'}
+                                                </div>
+                                            )}
+                                            {directCount > 0 && (
+                                                <div className="text-[11px] font-black text-sky-400 truncate">
+                                                    {directCount} {directCount === 1 ? 'desechable' : 'desechables'}
+                                                </div>
+                                            )}
                                             {(portCount > 0 || muroCount > 0) && (
-                                                <div className="text-[9px] text-slate-400 truncate">
+                                                <div className="text-[10px] text-slate-400 truncate">
                                                     {portCount > 0 && `${portCount}/${payload.capacityConfig.portableDispensers}P`}
                                                     {portCount > 0 && muroCount > 0 && ' · '}
                                                     {muroCount > 0 && `${muroCount}/${payload.capacityConfig.muroDispensers}M`}
@@ -520,10 +578,11 @@ export default function AgendaClient({ initialToday, initialPayload }: AgendaCli
                 dateLabel={formatHumanDate(selectedDate)}
                 orders={selectedOrders}
                 totals={selectedTotals}
-                checklistGroups={checklistGroups}
+                orderChecklists={orderChecklists}
                 checkedKeys={selectedCheckedKeys}
                 savingChecklist={savingChecklist}
                 onToggleChecklistKey={handleToggleChecklistKey}
+                onToggleManyChecklistKeys={handleToggleManyChecklistKeys}
                 onResetChecklist={handleResetChecklist}
             />
 

@@ -114,7 +114,8 @@ export default function AgendaConfigModal({
                         </h3>
                         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                             {[
-                                { key: 'iceKgPer5L', label: 'Hielo (kg cada 5L)' },
+                                { key: 'iceKgPer5L', label: 'Hielo cóctel (kg cada 5L)' },
+                                { key: 'dispenserIceKgPerUnit', label: 'Hielo dispensador (kg x disp.)' },
                                 { key: 'strawsPer5L', label: 'Bombillas (cada 5L)' },
                                 { key: 'garnishPacksPer5L', label: 'Packs Garnish (cada 5L)' },
                                 { key: 'mintPacksPer5L', label: 'Packs Menta (cada 5L)' },

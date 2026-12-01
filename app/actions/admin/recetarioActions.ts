@@ -13,6 +13,7 @@ import {
     type RecipeSaveInput,
 } from '@/lib/types';
 import { rangeFor, sortRecipeItemRowsByIngredientName, type QuoteRange } from '@/lib/services/productionService';
+import { normalizeSupplierName } from '@/lib/inventory';
 
 async function checkAuth() {
     const isAuth = await validateSession();
@@ -21,6 +22,7 @@ async function checkAuth() {
 
 function revalidateRecetario() {
     revalidatePath('/admin/recetario');
+    revalidatePath('/admin/inventario');
     revalidatePath('/admin/products');
     revalidateTag('product-data', 'max');
 }
@@ -78,7 +80,7 @@ export async function saveIngredient(raw: IngredientSaveInput) {
         format_qty: data.format_qty,
         format_unit: data.format_unit,
         format_price: data.format_price,
-        supplier: data.supplier?.trim() ? data.supplier.trim() : null,
+        supplier: normalizeSupplierName(data.supplier),
         is_active: data.is_active ?? true,
         hide_in_production: data.hide_in_production ?? false,
         updated_at: new Date().toISOString(),
@@ -161,7 +163,7 @@ export async function patchIngredient(raw: IngredientPatchInput) {
     if (fields.format_unit !== undefined) payload.format_unit = fields.format_unit;
     if (fields.format_price !== undefined) payload.format_price = fields.format_price;
     if (fields.supplier !== undefined) {
-        payload.supplier = fields.supplier?.trim() ? fields.supplier.trim() : null;
+        payload.supplier = normalizeSupplierName(fields.supplier);
     }
     if (fields.is_active !== undefined) payload.is_active = fields.is_active;
     if (fields.hide_in_production !== undefined) payload.hide_in_production = fields.hide_in_production;
