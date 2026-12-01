@@ -32,14 +32,24 @@ export type PeriodMetrics = {
     directRevenue: number;
     eventCount: number;
     directCount: number;
+    liters: number;
+    eventLiters: number;
+    directLiters: number;
 };
 
 export type QuoteLaneRow = {
+    id?: string;
     total_price: number | string;
     service_type?: string | null;
     dispenser?: string | null;
     event_date?: string;
     status?: string;
+};
+
+export type QuoteItemLiterRow = {
+    quote_id: string;
+    quantity: number;
+    size?: string | null;
 };
 
 export type ExpenseRow = {
@@ -67,6 +77,33 @@ export const MONTH_OPTIONS = [
 
 export const formatCLP = (n: number) =>
     new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', minimumFractionDigits: 0 }).format(n);
+
+export const formatLiters = (n: number) =>
+    `${new Intl.NumberFormat('es-CL', { maximumFractionDigits: 1 }).format(n)} L`;
+
+/**
+ * Extrae el volumen en litros desde `quote_items.size` (ej. '5L', '5L - Desechable', '10L').
+ * Ignora ítems que no representan litros de cócteles (ej. '30g', '2kg', '50unid', 'Servicio').
+ */
+export function parseLitersFromSize(size?: string | null): number {
+    if (!size) return 0;
+    const match = size.trim().match(/^(\d+(?:[.,]\d+)?)\s*l(?:\s|$|-)/i);
+    if (!match) return 0;
+    const value = Number(match[1].replace(',', '.'));
+    return Number.isFinite(value) ? value : 0;
+}
+
+export function buildQuoteLitersMap(quoteItems: QuoteItemLiterRow[]): Map<string, number> {
+    const map = new Map<string, number>();
+    for (const item of quoteItems) {
+        const litersPerUnit = parseLitersFromSize(item.size);
+        if (litersPerUnit <= 0) continue;
+        const qty = Number(item.quantity) || 0;
+        if (qty <= 0) continue;
+        map.set(item.quote_id, (map.get(item.quote_id) || 0) + litersPerUnit * qty);
+    }
+    return map;
+}
 
 export const pctDelta = (current: number, previous: number) =>
     previous > 0 ? ((current - previous) / previous) * 100 : 0;
@@ -154,12 +191,33 @@ export function filterQuotesByLane<T extends QuoteLaneRow>(rows: T[], lane: Lane
     return rows.filter((q) => !isDirectSaleQuote(q));
 }
 
+export function splitLitersByLane(rows: QuoteLaneRow[], litersByQuote?: Map<string, number>) {
+    let event = 0;
+    let direct = 0;
+    if (!litersByQuote || litersByQuote.size === 0) {
+        return { event: 0, direct: 0, total: 0 };
+    }
+    for (const q of rows) {
+        if (!q.id) continue;
+        const liters = litersByQuote.get(q.id) || 0;
+        if (liters <= 0) continue;
+        if (isDirectSaleQuote(q)) direct += liters;
+        else event += liters;
+    }
+    return { event, direct, total: event + direct };
+}
+
 export function sumExpenses(rows: ExpenseRow[]) {
     return rows.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
 }
 
-export function buildPeriodMetrics(quotes: QuoteLaneRow[], expenses: ExpenseRow[]): PeriodMetrics {
+export function buildPeriodMetrics(
+    quotes: QuoteLaneRow[],
+    expenses: ExpenseRow[],
+    litersByQuote?: Map<string, number>
+): PeriodMetrics {
     const split = splitByLane(quotes);
+    const litersSplit = splitLitersByLane(quotes, litersByQuote);
     const revenue = split.total;
     const expenseTotal = sumExpenses(expenses);
     const profit = revenue - expenseTotal;
@@ -174,6 +232,9 @@ export function buildPeriodMetrics(quotes: QuoteLaneRow[], expenses: ExpenseRow[
         directRevenue: split.direct,
         eventCount: split.eventCount,
         directCount: split.directCount,
+        liters: litersSplit.total,
+        eventLiters: litersSplit.event,
+        directLiters: litersSplit.direct,
     };
 }
 

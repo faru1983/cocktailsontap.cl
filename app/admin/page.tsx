@@ -8,7 +8,7 @@ import { DashboardClient } from './DashboardClient';
 export const dynamic = 'force-dynamic';
 
 const QUOTE_SELECT =
-    'id, client_id, status, total_price, event_date, client_name, client_lastname, comuna_name, comuna_other, service_type, dispenser, payments, created_at';
+    'id, client_id, status, total_price, event_date, client_name, client_lastname, comuna_name, comuna_other, service_type, dispenser, payments, created_at, quote_items(quote_id, quantity, size)';
 
 async function getDashboardData() {
     const db = createServerClient();
@@ -30,12 +30,14 @@ async function getDashboardData() {
         getEventOccupancyByDateRange(todayYmd, nextEnd),
     ]);
 
-    const allQuotes = (quotesRes.data || []).map((q) => ({
+    const rawQuotes = (quotesRes.data || []) as any[];
+    const allQuotes = rawQuotes.map(({ quote_items: _items, ...q }) => ({
         ...q,
         payments: Array.isArray(q.payments) ? q.payments : [],
     }));
+    const quoteItems = rawQuotes.flatMap((q) => q.quote_items || []);
 
-    const payload = buildDashboardPayload(allQuotes, expensesRes.data || []);
+    const payload = buildDashboardPayload(allQuotes, expensesRes.data || [], undefined, quoteItems);
 
     const upcomingCapacityDays = Object.values(capacityData.days).sort((a, b) => a.date.localeCompare(b.date));
 

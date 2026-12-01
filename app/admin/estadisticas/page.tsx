@@ -152,6 +152,10 @@ export default async function EstadisticasPage({ searchParams }: { searchParams:
         directCount: bundles.all.metrics.directCount,
         yoyEvent: bundles.all.yoyMetrics.eventRevenue,
         yoyDirect: bundles.all.yoyMetrics.directRevenue,
+        eventLiters: bundles.all.metrics.eventLiters,
+        directLiters: bundles.all.metrics.directLiters,
+        yoyEventLiters: bundles.all.yoyMetrics.eventLiters,
+        yoyDirectLiters: bundles.all.yoyMetrics.directLiters,
     };
 
     const operations = buildOperationsPayload(quotes, quoteItems);

@@ -2,6 +2,7 @@ import {
     ACTIVE_STATUSES,
     REVENUE_STATUSES,
     buildPeriodMetrics,
+    buildQuoteLitersMap,
     buildRollingMonthlySeries,
     buildMonthlyTrendSeries,
     buildWeeklyTrendSeries,
@@ -9,12 +10,15 @@ import {
     getMonthBounds,
     getYearBounds,
     monthName,
+    parseLitersFromSize,
     pctDelta,
     shiftMonthKey,
     santiagoDateParts,
     splitByLane,
+    splitLitersByLane,
     ymd,
     lastDayOfMonth,
+    type QuoteItemLiterRow,
     type QuoteLaneRow,
     type ExpenseRow,
 } from '@/lib/adminStats';
@@ -53,7 +57,8 @@ function filterRevenueQuotes(rows: RawQuoteRow[], start: string, end: string) {
 export function buildDashboardPayload(
     allQuotes: RawQuoteRow[],
     allExpenses: RawExpenseRow[],
-    anchor = santiagoDateParts()
+    anchor = santiagoDateParts(),
+    quoteItems: QuoteItemLiterRow[] = []
 ) {
     const { year, month, day } = anchor;
     const monthKey = `${year}-${String(month).padStart(2, '0')}`;
@@ -88,10 +93,13 @@ export function buildDashboardPayload(
     const monthExpenses = allExpenses.filter((e) => inRange(e.expense_date, monthStart, monthEnd));
     const lyMonthExpenses = allExpenses.filter((e) => inRange(e.expense_date, lyMonthStart, lyMonthEnd));
 
-    const monthMetrics = buildPeriodMetrics(monthQuotes, monthExpenses);
-    const lyMonthMetrics = buildPeriodMetrics(lyMonthQuotes, lyMonthExpenses);
+    const litersByQuote = buildQuoteLitersMap(quoteItems);
+    const monthMetrics = buildPeriodMetrics(monthQuotes, monthExpenses, litersByQuote);
+    const lyMonthMetrics = buildPeriodMetrics(lyMonthQuotes, lyMonthExpenses, litersByQuote);
     const ytdSplit = splitByLane(ytdQuotes);
     const lyYtdSplit = splitByLane(lyYtdQuotes);
+    const ytdLitersSplit = splitLitersByLane(ytdQuotes, litersByQuote);
+    const lyYtdLitersSplit = splitLitersByLane(lyYtdQuotes, litersByQuote);
 
     const trendSeries = buildRollingMonthlySeries(revenueQuotes, allExpenses, revenueQuotes, year, month, 12);
 
@@ -150,6 +158,20 @@ export function buildDashboardPayload(
             ytdDirectPrev: lyYtdSplit.direct,
             ytdEventDelta: pctDelta(ytdSplit.event, lyYtdSplit.event),
             ytdDirectDelta: pctDelta(ytdSplit.direct, lyYtdSplit.direct),
+            monthlyLiters: monthMetrics.liters,
+            monthlyEventLiters: monthMetrics.eventLiters,
+            monthlyDirectLiters: monthMetrics.directLiters,
+            lastYearMonthlyLiters: lyMonthMetrics.liters,
+            lastYearMonthlyEventLiters: lyMonthMetrics.eventLiters,
+            lastYearMonthlyDirectLiters: lyMonthMetrics.directLiters,
+            yoyLitersDelta: pctDelta(monthMetrics.liters, lyMonthMetrics.liters),
+            ytdLiters: ytdLitersSplit.total,
+            ytdEventLiters: ytdLitersSplit.event,
+            ytdDirectLiters: ytdLitersSplit.direct,
+            ytdPrevLiters: lyYtdLitersSplit.total,
+            ytdEventPrevLiters: lyYtdLitersSplit.event,
+            ytdDirectPrevLiters: lyYtdLitersSplit.direct,
+            ytdLitersDelta: pctDelta(ytdLitersSplit.total, lyYtdLitersSplit.total),
         },
         trendSeries,
         upcomingEvents: activeThisMonth.filter((q) => !isDirectSaleQuote(q)),
@@ -167,7 +189,8 @@ export type StatsPeriodBundle = {
     yoyMetrics: ReturnType<typeof buildPeriodMetrics>;
     trend: ReturnType<typeof buildWeeklyTrendSeries>;
     expenseCategories: { name: string; value: number }[];
-    topProducts: { name: string; value: number; qty: number }[];
+    topProducts: { name: string; value: number; qty: number; liters: number }[];
+    topProductsByLiters: { name: string; value: number; qty: number; liters: number }[];
     topClients: { name: string; value: number; count: number }[];
     topComunas: { name: string; value: number }[];
     alerts: string[];
@@ -176,7 +199,7 @@ export type StatsPeriodBundle = {
 export function buildStatsBundleForPeriod(
     quotes: RawQuoteRow[],
     expenses: RawExpenseRow[],
-    quoteItems: { quote_id: string; product_name: string; quantity: number; offer_price_at_time: number }[],
+    quoteItems: { quote_id: string; product_name: string; quantity: number; offer_price_at_time: number; size?: string | null }[],
     start: string,
     end: string,
     prevStart: string,
@@ -202,9 +225,10 @@ export function buildStatsBundleForPeriod(
     const yoyQuotes = rev(yoyStart, yoyEnd);
     const currentExpenses = exp(start, end);
 
-    const metrics = buildPeriodMetrics(currentQuotes, currentExpenses);
-    const prevMetrics = buildPeriodMetrics(prevQuotes, exp(prevStart, prevEnd));
-    const yoyMetrics = buildPeriodMetrics(yoyQuotes, exp(yoyStart, yoyEnd));
+    const litersByQuote = buildQuoteLitersMap(quoteItems);
+    const metrics = buildPeriodMetrics(currentQuotes, currentExpenses, litersByQuote);
+    const prevMetrics = buildPeriodMetrics(prevQuotes, exp(prevStart, prevEnd), litersByQuote);
+    const yoyMetrics = buildPeriodMetrics(yoyQuotes, exp(yoyStart, yoyEnd), litersByQuote);
 
     const trend =
         mode === 'weekly'
@@ -226,11 +250,12 @@ export function buildStatsBundleForPeriod(
     const ids = new Set(currentQuotes.map((q) => q.id));
     const items = quoteItems.filter((i) => ids.has(i.quote_id));
 
-    const productMap: Record<string, { value: number; qty: number }> = {};
+    const productMap: Record<string, { value: number; qty: number; liters: number }> = {};
     items.forEach((i) => {
-        if (!productMap[i.product_name]) productMap[i.product_name] = { value: 0, qty: 0 };
+        if (!productMap[i.product_name]) productMap[i.product_name] = { value: 0, qty: 0, liters: 0 };
         productMap[i.product_name].value += i.offer_price_at_time * i.quantity;
         productMap[i.product_name].qty += i.quantity;
+        productMap[i.product_name].liters += parseLitersFromSize(i.size) * i.quantity;
     });
 
     const clientMap: Record<string, { name: string; value: number; count: number }> = {};
@@ -279,8 +304,13 @@ export function buildStatsBundleForPeriod(
         trend,
         expenseCategories,
         topProducts: Object.entries(productMap)
-            .map(([name, v]) => ({ name, value: v.value, qty: v.qty }))
+            .map(([name, v]) => ({ name, value: v.value, qty: v.qty, liters: v.liters }))
             .sort((a, b) => b.value - a.value)
+            .slice(0, 10),
+        topProductsByLiters: Object.entries(productMap)
+            .filter(([, v]) => v.liters > 0)
+            .map(([name, v]) => ({ name, value: v.value, qty: v.qty, liters: v.liters }))
+            .sort((a, b) => b.liters - a.liters)
             .slice(0, 10),
         topClients: Object.values(clientMap)
             .sort((a, b) => b.value - a.value)
@@ -320,15 +350,19 @@ export function buildOperationsPayload(quotes: RawQuoteRow[], quoteItems: { quot
         if (i.size) sizeMap[i.size] = (sizeMap[i.size] || 0) + i.quantity;
     });
 
+    const litersByQuote = buildQuoteLitersMap(items);
+    const litersSplit = splitLitersByLane(confirmed, litersByQuote);
+
     return {
         service: { event, direct },
+        liters: { event: litersSplit.event, direct: litersSplit.direct, total: litersSplit.total },
         dispenser: { muro, portatil },
         comunas: Object.entries(comunaMap)
             .map(([name, value]) => ({ name, value }))
             .sort((a, b) => b.value - a.value)
             .slice(0, 5),
         sizes: Object.entries(sizeMap)
-            .map(([name, value]) => ({ name, value }))
+            .map(([name, value]) => ({ name, value, liters: parseLitersFromSize(name) * value }))
             .sort((a, b) => (parseInt(a.name) || 0) - (parseInt(b.name) || 0)),
     };
 }

@@ -17,7 +17,7 @@ import { EmptyState } from '@/components/admin/ui/EmptyState';
 import { SplitBar } from '@/components/admin/ui/SplitBar';
 import { RevenueTrendChart } from '@/components/admin/charts/RevenueTrendChart';
 import { LaneDonut } from '@/components/admin/charts/LaneDonut';
-import { formatCLP, formatListDate, type TrendPoint } from '@/lib/adminStats';
+import { formatCLP, formatLiters, formatListDate, formatPctDelta, type TrendPoint } from '@/lib/adminStats';
 import { DashboardRow } from '@/app/admin/DashboardRow';
 
 export type DashboardListQuote = {
@@ -66,6 +66,20 @@ type DashboardClientProps = {
         ytdDirectPrev: number;
         ytdEventDelta: number;
         ytdDirectDelta: number;
+        monthlyLiters: number;
+        monthlyEventLiters: number;
+        monthlyDirectLiters: number;
+        lastYearMonthlyLiters: number;
+        lastYearMonthlyEventLiters: number;
+        lastYearMonthlyDirectLiters: number;
+        yoyLitersDelta: number;
+        ytdLiters: number;
+        ytdEventLiters: number;
+        ytdDirectLiters: number;
+        ytdPrevLiters: number;
+        ytdEventPrevLiters: number;
+        ytdDirectPrevLiters: number;
+        ytdLitersDelta: number;
     };
     trendSeries: TrendPoint[];
     upcomingEvents: DashboardListQuote[];
@@ -189,7 +203,7 @@ export function DashboardClient({
                     label="Ventas del mes"
                     value={formatCLP(kpis.monthlyRevenue)}
                     icon={<CircleDollarSign size={20} />}
-                    sub={`${kpis.monthlyOrderCount} pedidos confirmados`}
+                    sub={`${kpis.monthlyOrderCount} pedidos · ${formatLiters(kpis.monthlyLiters)}`}
                     accent="emerald"
                     yoyDelta={{
                         label: `vs ${lastYear}`,
@@ -201,7 +215,7 @@ export function DashboardClient({
                     label="Eventos"
                     value={formatCLP(kpis.monthlyEventRevenue)}
                     icon={<CalendarDays size={20} />}
-                    sub={`${kpis.monthlyEventCount} pedidos`}
+                    sub={`${kpis.monthlyEventCount} pedidos · ${formatLiters(kpis.monthlyEventLiters)}`}
                     accent="blue"
                     yoyDelta={{
                         label: `vs ${lastYear}`,
@@ -213,7 +227,7 @@ export function DashboardClient({
                     label="Ventas directas"
                     value={formatCLP(kpis.monthlyDirectRevenue)}
                     icon={<Package size={20} />}
-                    sub={`${kpis.monthlyDirectCount} pedidos`}
+                    sub={`${kpis.monthlyDirectCount} pedidos · ${formatLiters(kpis.monthlyDirectLiters)}`}
                     accent="orange"
                     yoyDelta={{
                         label: `vs ${lastYear}`,
@@ -276,8 +290,30 @@ export function DashboardClient({
                     <div className="rounded-xl border border-admin-border bg-black/10 p-4 text-center">
                         <div className="text-slate-500 text-[10px] font-black uppercase tracking-widest mb-1">Ventas totales</div>
                         <div className="text-white text-2xl font-black">{formatCLP(kpis.monthlyRevenue)}</div>
-                        <div className="text-slate-500 text-xs mt-1">{kpis.monthlyOrderCount} pedidos</div>
+                        <div className="text-slate-500 text-xs mt-1">{kpis.monthlyOrderCount} pedidos · {formatLiters(kpis.monthlyLiters)}</div>
                         <SplitBar event={kpis.monthlyEventRevenue} direct={kpis.monthlyDirectRevenue} className="mt-3" />
+                    </div>
+                    <div className="rounded-xl border border-admin-border bg-black/10 p-3">
+                        <div className="flex items-baseline justify-between gap-2">
+                            <div>
+                                <div className="text-slate-500 text-[10px] font-black uppercase tracking-widest mb-0.5">Litros del mes</div>
+                                <div className="text-white text-lg font-black">{formatLiters(kpis.monthlyLiters)}</div>
+                            </div>
+                            <div className={`text-[10px] font-bold text-right ${kpis.yoyLitersDelta >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                                vs {lastYear}: {formatPctDelta(kpis.yoyLitersDelta)} ({formatLiters(kpis.lastYearMonthlyLiters)})
+                            </div>
+                        </div>
+                        <SplitBar event={kpis.monthlyEventLiters} direct={kpis.monthlyDirectLiters} className="mt-2" />
+                        <div className="grid grid-cols-2 gap-2 mt-2.5 text-[11px]">
+                            <div>
+                                <span className="text-chart-event font-bold">Eventos:</span>{' '}
+                                <span className="text-white font-black">{formatLiters(kpis.monthlyEventLiters)}</span>
+                            </div>
+                            <div className="text-right">
+                                <span className="text-chart-direct font-bold">Directas:</span>{' '}
+                                <span className="text-white font-black">{formatLiters(kpis.monthlyDirectLiters)}</span>
+                            </div>
+                        </div>
                     </div>
                     <LaneDonut event={kpis.monthlyEventRevenue} direct={kpis.monthlyDirectRevenue} height={180} centerLabel="Mes" />
                     <div className="grid grid-cols-1 gap-3">
@@ -296,6 +332,24 @@ export function DashboardClient({
                                     <div className="text-chart-direct font-bold">Directas</div>
                                     <div className="text-white font-black">{formatCLP(kpis.ytdDirectRevenue)}</div>
                                     <div className="text-slate-500">{kpis.ytdDirectCount} pedidos</div>
+                                </div>
+                            </div>
+                            <div className="mt-3 pt-3 border-t border-admin-border/60">
+                                <div className="flex items-baseline justify-between gap-2">
+                                    <div className="text-white text-sm font-black">{formatLiters(kpis.ytdLiters)}</div>
+                                    <div className={`text-[10px] font-bold ${kpis.ytdLitersDelta >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                                        vs {lastYear} YTD: {formatPctDelta(kpis.ytdLitersDelta)} ({formatLiters(kpis.ytdPrevLiters)})
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-2 gap-2 mt-1.5 text-[11px]">
+                                    <div>
+                                        <span className="text-chart-event font-bold">Eventos:</span>{' '}
+                                        <span className="text-slate-200 font-bold">{formatLiters(kpis.ytdEventLiters)}</span>
+                                    </div>
+                                    <div className="text-right">
+                                        <span className="text-chart-direct font-bold">Directas:</span>{' '}
+                                        <span className="text-slate-200 font-bold">{formatLiters(kpis.ytdDirectLiters)}</span>
+                                    </div>
                                 </div>
                             </div>
                         </div>

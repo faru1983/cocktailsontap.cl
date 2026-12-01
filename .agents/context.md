@@ -41,6 +41,16 @@
 
 ## Ultimos Cambios
 
+### 01-12-2026 (4) — Litros Vendidos de Cócteles en Dashboard (`/admin`) y Estadísticas (`/admin/estadisticas`)
+
+- **Lógica compartida y agregación ([`lib/adminStats.ts`](file:///c:/Webs/cocktailsontap.cl/lib/adminStats.ts), [`lib/adminStatsServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/adminStatsServer.ts)):**
+  - Agregados `parseLitersFromSize`, `formatLiters`, `buildQuoteLitersMap` y `splitLitersByLane` para extraer estrictamente los litros de cócteles desde `quote_items.size` (`5L`, `5L - Desechable`, `10L`, `20L`, `30L`) ignorando extras en gramos, kilos o unidades (`30g`, `2kg`, `50unid`, `Servicio`) sobre pedidos `confirmed` y `completed`.
+  - Extendidos `buildDashboardPayload`, `buildStatsBundleForPeriod` y `buildOperationsPayload` con métricas de litros por carril (Eventos vs Directas), YoY, YTD, `topProductsByLiters` y volumen histórico por formato.
+- **Dashboard (`/admin` — [`app/admin/page.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/page.tsx), [`DashboardClient.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/DashboardClient.tsx)):**
+  - Sumados litros en las 3 tarjetas superiores (`Ventas del mes`, `Eventos`, `Ventas directas`) y agregados bloques dedicados de **Litros del mes vs año anterior** y **Litros acumulados del año (YTD) vs año anterior** con desglose Eventos vs Directas en `Mix`.
+- **Estadísticas (`/admin/estadisticas` — [`app/admin/estadisticas/page.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/estadisticas/page.tsx), [`StatsClient.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/estadisticas/StatsClient.tsx), [`StatCard.tsx`](file:///c:/Webs/cocktailsontap.cl/components/admin/ui/StatCard.tsx), [`DeltaBadge.tsx`](file:///c:/Webs/cocktailsontap.cl/components/admin/ui/DeltaBadge.tsx), [`LaneDonut.tsx`](file:///c:/Webs/cocktailsontap.cl/components/admin/charts/LaneDonut.tsx), [`ChartTooltip.tsx`](file:///c:/Webs/cocktailsontap.cl/components/admin/charts/ChartTooltip.tsx)):**
+  - Agregados litros totales, por carril y comparativa YoY en `Ventas del periodo`, nueva tarjeta KPI `Litros vendidos` (con promedio por pedido, `vs periodo anterior` y `vs año anterior`), toggle `Ingresos ($) | Litros (L)` en `Catálogo destacado`, gráfico `Volumen histórico (litros)` en `Operaciones` y corrección de etiqueta duplicada `L` en `Rotación de formatos`. Verificado `npx tsc --noEmit` sin errores (pendiente de `git push`).
+
 ### 01-12-2026 (3) — Litros Mínimos de Eventos Configurables por Región
 
 - **Base de datos (`supabase/migrations/20261201133000_region_event_min_liters.sql`):**

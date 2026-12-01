@@ -26,6 +26,7 @@ import { CategoryBars } from '@/components/admin/charts/CategoryBars';
 import {
     MONTH_OPTIONS,
     formatCLP,
+    formatLiters,
     formatPctDelta,
     pctDelta,
     type LaneFilter,
@@ -41,12 +42,17 @@ type StatsClientProps = {
         directCount: number;
         yoyEvent: number;
         yoyDirect: number;
+        eventLiters: number;
+        directLiters: number;
+        yoyEventLiters: number;
+        yoyDirectLiters: number;
     };
     operations: {
         service: { event: number; direct: number };
+        liters: { event: number; direct: number; total: number };
         dispenser: { muro: number; portatil: number };
         comunas: { name: string; value: number }[];
-        sizes: { name: string; value: number }[];
+        sizes: { name: string; value: number; liters: number }[];
     };
     selectedMonth: string;
     currentMonth: string;
@@ -83,6 +89,7 @@ export default function StatsClient({
         initialTab === 'anual' ? 'anual' : initialTab === 'operaciones' ? 'operaciones' : 'mensual'
     );
     const [lane, setLane] = useState<LaneFilter>(initialLane);
+    const [catalogMetric, setCatalogMetric] = useState<'revenue' | 'liters'>('revenue');
 
     useEffect(() => {
         const currentTab = searchParams.get('tab') || 'mensual';
@@ -100,16 +107,29 @@ export default function StatsClient({
     const yearOptions = Array.from({ length: 7 }, (_, i) => String(currentYear - 3 + i));
 
     const bundle = bundles[lane];
-    const { metrics, prevMetrics, yoyMetrics, trend, expenseCategories, topProducts, topClients, topComunas, alerts } =
-        bundle;
+    const {
+        metrics,
+        prevMetrics,
+        yoyMetrics,
+        trend,
+        expenseCategories,
+        topProducts,
+        topProductsByLiters,
+        topClients,
+        topComunas,
+        alerts,
+    } = bundle;
 
     const revenueDelta = pctDelta(metrics.revenue, prevMetrics.revenue);
     const expensesDelta = pctDelta(metrics.expenses, prevMetrics.expenses);
     const profitDelta = pctDelta(metrics.profit, prevMetrics.profit);
+    const litersDelta = pctDelta(metrics.liters, prevMetrics.liters);
     const yoyRevenueDelta = pctDelta(metrics.revenue, yoyMetrics.revenue);
     const yoyExpensesDelta = pctDelta(metrics.expenses, yoyMetrics.expenses);
     const yoyProfitDelta = pctDelta(metrics.profit, yoyMetrics.profit);
+    const yoyLitersDelta = pctDelta(metrics.liters, yoyMetrics.liters);
     const costRatio = metrics.revenue > 0 ? (metrics.expenses / metrics.revenue) * 100 : 0;
+    const avgLitersPerOrder = metrics.orderCount > 0 ? metrics.liters / metrics.orderCount : 0;
 
     const prevPeriodLabel = tab === 'anual' ? 'año anterior' : 'periodo anterior';
     const yoyLabel = tab === 'anual' ? `vs ${lastYear}` : `vs ${lastYear} mismo mes`;
@@ -134,6 +154,11 @@ export default function StatsClient({
 
     const laneEventYoY = pctDelta(laneComparison.event, laneComparison.yoyEvent);
     const laneDirectYoY = pctDelta(laneComparison.direct, laneComparison.yoyDirect);
+    const totalLiters = laneComparison.eventLiters + laneComparison.directLiters;
+    const yoyTotalLiters = laneComparison.yoyEventLiters + laneComparison.yoyDirectLiters;
+    const totalLitersYoY = pctDelta(totalLiters, yoyTotalLiters);
+    const laneEventLitersYoY = pctDelta(laneComparison.eventLiters, laneComparison.yoyEventLiters);
+    const laneDirectLitersYoY = pctDelta(laneComparison.directLiters, laneComparison.yoyDirectLiters);
 
     const expenseChartItems = useMemo(
         () =>
@@ -278,18 +303,23 @@ export default function StatsClient({
                                         {formatCLP(laneComparison.event + laneComparison.direct)}
                                     </div>
                                     <div className="text-slate-500 text-xs mt-1">
-                                        {laneComparison.eventCount + laneComparison.directCount} pedidos
+                                        {laneComparison.eventCount + laneComparison.directCount} pedidos · {formatLiters(totalLiters)}
                                     </div>
                                 </div>
-                                <div className={`text-[11px] font-bold ${pctDelta(laneComparison.event + laneComparison.direct, laneComparison.yoyEvent + laneComparison.yoyDirect) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
-                                    {yoyLabel}{' '}
-                                    {formatPctDelta(
-                                        pctDelta(
-                                            laneComparison.event + laneComparison.direct,
-                                            laneComparison.yoyEvent + laneComparison.yoyDirect
-                                        )
-                                    )}{' '}
-                                    ({formatCLP(laneComparison.yoyEvent + laneComparison.yoyDirect)})
+                                <div className="text-right space-y-0.5">
+                                    <div className={`text-[11px] font-bold ${pctDelta(laneComparison.event + laneComparison.direct, laneComparison.yoyEvent + laneComparison.yoyDirect) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                                        {yoyLabel}{' '}
+                                        {formatPctDelta(
+                                            pctDelta(
+                                                laneComparison.event + laneComparison.direct,
+                                                laneComparison.yoyEvent + laneComparison.yoyDirect
+                                            )
+                                        )}{' '}
+                                        ({formatCLP(laneComparison.yoyEvent + laneComparison.yoyDirect)})
+                                    </div>
+                                    <div className={`text-[11px] font-bold ${totalLitersYoY >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                                        Litros {yoyLabel}: {formatPctDelta(totalLitersYoY)} ({formatLiters(yoyTotalLiters)})
+                                    </div>
                                 </div>
                             </div>
                             <SplitBar event={laneComparison.event} direct={laneComparison.direct} className="mt-4" />
@@ -298,17 +328,27 @@ export default function StatsClient({
                             <div className="rounded-xl border border-admin-border bg-black/10 p-4">
                                 <div className="text-chart-event text-[10px] font-black uppercase tracking-widest mb-1">Eventos</div>
                                 <div className="text-white text-xl font-black">{formatCLP(laneComparison.event)}</div>
-                                <div className="text-slate-500 text-xs mt-1">{laneComparison.eventCount} pedidos</div>
+                                <div className="text-slate-500 text-xs mt-1">
+                                    {laneComparison.eventCount} pedidos · {formatLiters(laneComparison.eventLiters)}
+                                </div>
                                 <div className={`text-[11px] font-bold mt-2 ${laneEventYoY >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
                                     {yoyLabel} {formatPctDelta(laneEventYoY)} ({formatCLP(laneComparison.yoyEvent)})
+                                </div>
+                                <div className={`text-[11px] font-bold mt-0.5 ${laneEventLitersYoY >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                                    Litros {yoyLabel}: {formatPctDelta(laneEventLitersYoY)} ({formatLiters(laneComparison.yoyEventLiters)})
                                 </div>
                             </div>
                             <div className="rounded-xl border border-admin-border bg-black/10 p-4">
                                 <div className="text-chart-direct text-[10px] font-black uppercase tracking-widest mb-1">Ventas directas</div>
                                 <div className="text-white text-xl font-black">{formatCLP(laneComparison.direct)}</div>
-                                <div className="text-slate-500 text-xs mt-1">{laneComparison.directCount} pedidos</div>
+                                <div className="text-slate-500 text-xs mt-1">
+                                    {laneComparison.directCount} pedidos · {formatLiters(laneComparison.directLiters)}
+                                </div>
                                 <div className={`text-[11px] font-bold mt-2 ${laneDirectYoY >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
                                     {yoyLabel} {formatPctDelta(laneDirectYoY)} ({formatCLP(laneComparison.yoyDirect)})
+                                </div>
+                                <div className={`text-[11px] font-bold mt-0.5 ${laneDirectLitersYoY >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                                    Litros {yoyLabel}: {formatPctDelta(laneDirectLitersYoY)} ({formatLiters(laneComparison.yoyDirectLiters)})
                                 </div>
                             </div>
                         </div>
@@ -395,7 +435,26 @@ export default function StatsClient({
                         />
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
+                        <StatCard
+                            label="Litros vendidos"
+                            value={formatLiters(metrics.liters)}
+                            icon={<GlassWater size={18} />}
+                            sub={`Prom. ${formatLiters(avgLitersPerOrder)} / pedido`}
+                            accent="amber"
+                            prevDelta={{
+                                label: `vs ${prevPeriodLabel}`,
+                                delta: litersDelta,
+                                amount: prevMetrics.liters,
+                                formatAmount: formatLiters,
+                            }}
+                            yoyDelta={{
+                                label: yoyLabel,
+                                delta: yoyLitersDelta,
+                                amount: yoyMetrics.liters,
+                                formatAmount: formatLiters,
+                            }}
+                        />
                         <StatCard label="Pedidos" value={String(metrics.orderCount)} icon={<Award size={18} />} accent="blue" />
                         <StatCard label="Ticket promedio" value={formatCLP(metrics.ticketAvg)} icon={<DollarSign size={18} />} accent="primary" />
                         <StatCard
@@ -436,16 +495,33 @@ export default function StatsClient({
                                 <CategoryBars items={expenseChartItems} defaultColor="#fb7185" />
                             )}
                         </Panel>
-                        <Panel title="Catálogo destacado" accent="neutral" bodyClassName="p-4 @md:p-6">
-                            {topProducts.length === 0 ? (
+                        <Panel
+                            title="Catálogo destacado"
+                            accent="neutral"
+                            bodyClassName="p-4 @md:p-6"
+                            actions={
+                                <SegmentedControl
+                                    value={catalogMetric}
+                                    options={[
+                                        { value: 'revenue', label: 'Ingresos ($)' },
+                                        { value: 'liters', label: 'Litros (L)' },
+                                    ]}
+                                    onChange={(v) => setCatalogMetric(v as 'revenue' | 'liters')}
+                                    ariaLabel="Métrica de catálogo"
+                                    size="sm"
+                                />
+                            }
+                        >
+                            {(catalogMetric === 'liters' ? topProductsByLiters : topProducts).length === 0 ? (
                                 <EmptyState message="Sin datos de venta suficientes." icon={GlassWater} />
                             ) : (
                                 <CategoryBars
-                                    items={topProducts.map((p, i) => ({
+                                    items={(catalogMetric === 'liters' ? topProductsByLiters : topProducts).map((p, i) => ({
                                         name: p.name,
-                                        value: p.value,
+                                        value: catalogMetric === 'liters' ? p.liters : p.value,
                                         color: ['#a78bfa', '#818cf8', '#6366f1', '#8b5cf6', '#c084fc'][i % 5],
                                     }))}
+                                    formatValue={catalogMetric === 'liters' ? formatLiters : undefined}
                                     defaultColor="#a78bfa"
                                 />
                             )}
@@ -523,10 +599,22 @@ export default function StatsClient({
                             formatValue={(v) => `${v} pedidos`}
                         />
                     </Panel>
+                    <Panel title="Volumen histórico (litros)" accent="primary" bodyClassName="p-4 @md:p-6">
+                        <SimpleDonut
+                            data={[
+                                { name: 'Eventos', value: operations.liters.event, color: '#34d399' },
+                                { name: 'Directas', value: operations.liters.direct, color: '#fb923c' },
+                            ]}
+                            height={220}
+                            centerLabel="Litros"
+                            centerValue={formatLiters(operations.liters.total)}
+                            formatValue={formatLiters}
+                        />
+                    </Panel>
                     <Panel title="Rotación de formatos" accent="direct" bodyClassName="p-4 @md:p-6">
                         <CategoryBars
                             items={operations.sizes.map((s) => ({
-                                name: `${s.name}L`,
+                                name: s.liters > 0 ? `${s.name} (${formatLiters(s.liters)})` : s.name,
                                 value: s.value,
                                 color: '#fb923c',
                             }))}

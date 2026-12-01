@@ -10,8 +10,8 @@ type StatCardProps = {
     accent?: 'emerald' | 'rose' | 'sky' | 'amber' | 'orange' | 'blue' | 'pink' | 'primary';
     eventAmount?: number;
     directAmount?: number;
-    prevDelta?: { label: string; delta: number; amount: number; invert?: boolean; positiveClass?: string };
-    yoyDelta?: { label: string; delta: number; amount: number; invert?: boolean; positiveClass?: string };
+    prevDelta?: { label: string; delta: number; amount: number; invert?: boolean; positiveClass?: string; formatAmount?: (value: number) => string };
+    yoyDelta?: { label: string; delta: number; amount: number; invert?: boolean; positiveClass?: string; formatAmount?: (value: number) => string };
     className?: string;
 };
 
@@ -64,6 +64,7 @@ export function StatCard({
                         amount={prevDelta.amount}
                         invert={prevDelta.invert}
                         positiveClass={prevDelta.positiveClass}
+                        formatAmount={prevDelta.formatAmount}
                     />
                 )}
                 {yoyDelta && (
@@ -73,6 +74,7 @@ export function StatCard({
                         amount={yoyDelta.amount}
                         invert={yoyDelta.invert}
                         positiveClass={yoyDelta.positiveClass || 'text-emerald-300/90'}
+                        formatAmount={yoyDelta.formatAmount}
                     />
                 )}
             </div>

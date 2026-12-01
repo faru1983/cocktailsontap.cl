@@ -59,9 +59,10 @@ type SimpleDonutProps = {
     height?: number;
     centerLabel?: string;
     centerValue?: string;
+    formatValue?: (value: number) => string;
 };
 
-export function SimpleDonut({ data, height = 240, centerLabel, centerValue }: SimpleDonutProps) {
+export function SimpleDonut({ data, height = 240, centerLabel, centerValue, formatValue }: SimpleDonutProps) {
     const total = data.reduce((s, d) => s + d.value, 0);
     if (total <= 0) return <EmptyState message="Sin datos para mostrar." />;
 
@@ -83,7 +84,7 @@ export function SimpleDonut({ data, height = 240, centerLabel, centerValue }: Si
                             <Cell key={entry.name} fill={entry.color} />
                         ))}
                     </Pie>
-                    <Tooltip content={<ChartTooltip />} />
+                    <Tooltip content={<ChartTooltip formatValue={formatValue} />} />
                 </PieChart>
             </ResponsiveContainer>
             {(centerLabel || centerValue) && (

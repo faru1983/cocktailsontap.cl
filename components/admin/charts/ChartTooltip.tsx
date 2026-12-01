@@ -13,9 +13,10 @@ type ChartTooltipProps = {
     active?: boolean;
     payload?: TooltipPayloadItem[];
     label?: string;
+    formatValue?: (value: number) => string;
 };
 
-export function ChartTooltip({ active, payload, label }: ChartTooltipProps) {
+export function ChartTooltip({ active, payload, label, formatValue = formatCLP }: ChartTooltipProps) {
     if (!active || !payload?.length) return null;
 
     return (
@@ -28,7 +29,7 @@ export function ChartTooltip({ active, payload, label }: ChartTooltipProps) {
                             <span className="w-2 h-2 rounded-full" style={{ background: item.color }} />
                             {item.name}
                         </span>
-                        <span className="text-white font-black">{formatCLP(Number(item.value) || 0)}</span>
+                        <span className="text-white font-black">{formatValue(Number(item.value) || 0)}</span>
                     </div>
                 ))}
             </div>

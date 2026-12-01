@@ -8,6 +8,7 @@ type DeltaBadgeProps = {
     invert?: boolean;
     positiveClass?: string;
     className?: string;
+    formatAmount?: (value: number) => string;
 };
 
 export function DeltaBadge({
@@ -17,11 +18,12 @@ export function DeltaBadge({
     invert = false,
     positiveClass = 'text-emerald-300',
     className = '',
+    formatAmount = formatCLP,
 }: DeltaBadgeProps) {
     const positive = invert ? delta <= 0 : delta >= 0;
     return (
         <div className={`text-[10px] font-bold leading-snug ${positive ? positiveClass : 'text-rose-300'} ${className}`}>
-            {label}: {formatPctDelta(delta)} ({formatCLP(amount)})
+            {label}: {formatPctDelta(delta)} ({formatAmount(amount)})
         </div>
     );
 }
