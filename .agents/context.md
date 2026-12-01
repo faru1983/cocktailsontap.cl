@@ -41,6 +41,14 @@
 
 ## Ultimos Cambios
 
+### 01-12-2026 (6) — Auto-sincronización de leads CRM en `/api/mcp` y robustez de ítems
+
+- **Integración CRM (`lib/services/deskcommService.ts`):**
+  - Agregada función best-effort `syncMcpEventQuoteToDeskcomm` que, al crear o actualizar una cotización de evento vía MCP, actualiza automáticamente el correo del contacto y el lead abierto en DeskcommCRM (etapa `Cotización enviada`, `value_cents`, `expected_close_date`, `custom_fields` y etiqueta de formato), preservando la atribución `meta_ads` y sin silenciar al agente IA.
+- **Servidor MCP (`lib/mcp/cocktailsMcpServer.ts`):**
+  - `create_event_quote_or_reservation` y `update_event_quote` invocan `syncMcpEventQuoteToDeskcomm` automáticamente y devuelven `crmLeadSynced`.
+  - `McpItemInputSchema` y `normalizeMcpItemsInput` aceptan alias de tamaño (`liters`, `format`, `tamano`) y usan `quantity = 1` por defecto cuando se omite; descripciones de herramientas compactadas para menor consumo de tokens. Verificado con `npx tsc --noEmit` sin errores (en local, pendiente de `git push`).
+
 ### 01-12-2026 (5) — Resolución tolerante de comunas compuestas en `/api/mcp`
 
 - **Servidor MCP ([`lib/mcp/cocktailsMcpServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/cocktailsMcpServer.ts)):**

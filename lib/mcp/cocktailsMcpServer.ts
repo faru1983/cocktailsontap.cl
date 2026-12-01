@@ -17,6 +17,7 @@ import { validateConfirmNowState } from '@/lib/confirmNowValidation';
 import { normalizeQuoteSource } from '@/lib/quoteSource';
 import { createQuoteCore } from '@/lib/services/createQuoteCore';
 import { updateDraftQuoteCore } from '@/lib/services/updateDraftQuoteCore';
+import { syncMcpEventQuoteToDeskcomm } from '@/lib/services/deskcommService';
 import { buildEmptyDaySummary, evaluateCapacityForRequest } from '@/lib/eventCapacity';
 import { getEventOccupancyByDateRange } from '@/lib/services/eventCapacityService';
 import {
@@ -187,18 +188,21 @@ function extractQuoteToken(raw: string): string {
 }
 
 const McpItemInputSchema = z.object({
-    productId: z.string().min(1).optional().describe('UUID o nombre exacto del cóctel en el catálogo'),
-    productName: z.string().min(1).optional().describe('Alias de productId (nombre del cóctel)'),
-    name: z.string().min(1).optional().describe('Alias de productId (nombre del cóctel)'),
-    size: McpSizeSchema.describe('Tamaño del barril (ej. "5L", "10L", "20L", "30L")'),
-    quantity: z.coerce.number().int().min(1).max(50).optional().describe('Cantidad de barriles (1..50)'),
-    qty: z.coerce.number().int().min(1).max(50).optional().describe('Alias de quantity'),
-    cantidad: z.coerce.number().int().min(1).max(50).optional().describe('Alias de quantity'),
+    productId: z.string().min(1).optional().describe('Nombre exacto o UUID del cóctel'),
+    productName: z.string().min(1).optional(),
+    name: z.string().min(1).optional(),
+    size: McpSizeSchema.optional().describe('"5L", "10L", "20L" o "30L"'),
+    liters: McpSizeSchema.optional(),
+    format: McpSizeSchema.optional(),
+    tamano: McpSizeSchema.optional(),
+    quantity: z.coerce.number().int().min(1).max(50).optional().describe('Cantidad (default 1)'),
+    qty: z.coerce.number().int().min(1).max(50).optional(),
+    cantidad: z.coerce.number().int().min(1).max(50).optional(),
     variant: z
         .string()
         .max(120)
         .optional()
-        .describe('Variante/mezclador opcional (ej. Coca Zero, Sprite). Si se omite usa la opción por defecto.'),
+        .describe('Bebida/mezclador (ej. Coca Original, Coca Zero, Sprite, Sprite Zero)'),
 });
 
 type RawMcpItemInput = z.infer<typeof McpItemInputSchema>;
@@ -222,16 +226,23 @@ function normalizeMcpItemsInput(
                 error: 'Falta productId (nombre exacto o UUID del cóctel) en uno de los ítems.',
             };
         }
-        const qty = item.quantity ?? item.qty ?? item.cantidad;
-        if (qty === undefined || !Number.isInteger(qty) || qty < 1 || qty > 50) {
+        const resolvedSize = (item.size ?? item.liters ?? item.format ?? item.tamano ?? '').trim();
+        if (!resolvedSize) {
             return {
                 items: null,
-                error: `Cantidad inválida o faltante para "${productKey}" (${item.size}). Indica quantity entre 1 y 50.`,
+                error: `Falta size ("5L", "10L", "20L" o "30L") para "${productKey}".`,
+            };
+        }
+        const qty = item.quantity ?? item.qty ?? item.cantidad ?? 1;
+        if (!Number.isInteger(qty) || qty < 1 || qty > 50) {
+            return {
+                items: null,
+                error: `Cantidad inválida para "${productKey}" (${resolvedSize}). Indica quantity entre 1 y 50.`,
             };
         }
         normalized.push({
             productId: productKey,
-            size: item.size,
+            size: resolvedSize,
             quantity: qty,
             ...(item.variant ? { variant: item.variant } : {}),
         });
@@ -629,14 +640,12 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
         'get_catalog_and_delivery',
         {
             description:
-                'Consulta el catálogo vivo de cócteles, precios normales y oferta en CLP por formato (5L, 10L, 20L, 30L y barriles desechables 5L), tipos de evento y costos/cobertura de despacho por comuna o región.',
+                'Catálogo vivo de cócteles, precios CLP, cobertura, mínimos regionales y tarifa de despacho por comuna.',
             inputSchema: {
-                category: z.string().optional().describe('Filtrar por categoría (ej: Cocktails, Otros)'),
-                serviceType: McpCatalogServiceTypeSchema.optional().describe(
-                    'event = arriendo con dispensador (5L-30L), direct = barriles desechables 5L, all = todos'
-                ),
-                search: z.string().optional().describe('Buscar cóctel o producto por nombre'),
-                comuna: z.string().optional().describe('Comuna para consultar cobertura y tarifa de despacho exacta'),
+                category: z.string().optional(),
+                serviceType: McpCatalogServiceTypeSchema.optional().describe('"event" | "direct" | "all"'),
+                search: z.string().optional(),
+                comuna: z.string().optional().describe('Comuna para validar cobertura y traslado'),
             },
             annotations: { readOnlyHint: true },
         },
@@ -855,17 +864,14 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
         'calculate_event_proposal',
         {
             description:
-                'Calcula litros recomendados, combinación óptima de barriles, costo estimado o exacto (productos + despacho + instalación de Muro si aplica) para un evento o compra de barriles desechables.',
+                'Calcula litros recomendados y costo estimado o exacto (productos + traslado + instalación) para un evento.',
             inputSchema: {
-                guests: z.coerce.number().int().min(1).max(5000).describe('Cantidad de invitados'),
-                drinksPerPerson: z.coerce.number().min(1).max(15).default(3).describe('Tragos estimados por persona (recomendado: 3)'),
+                guests: z.coerce.number().int().min(1).max(5000).describe('Invitados'),
+                drinksPerPerson: z.coerce.number().min(1).max(15).default(3).describe('Tragos p/p (default 3)'),
                 serviceType: McpProposalServiceTypeSchema,
-                comuna: z.string().optional().describe('Comuna de destino para calcular despacho exacto'),
-                dispenser: McpDispenserSchema.optional().describe('Tipo de dispensador para evento ("portatil" o "muro")'),
-                items: z
-                    .array(McpItemInputSchema)
-                    .optional()
-                    .describe('Ítems específicos elegidos por el cliente para cálculo exacto'),
+                comuna: z.string().optional().describe('Comuna del evento'),
+                dispenser: McpDispenserSchema.optional().describe('"portatil" o "muro"'),
+                items: z.array(McpItemInputSchema).optional().describe('Ítems elegidos para cálculo exacto'),
             },
             annotations: { readOnlyHint: true },
         },
@@ -1043,31 +1049,31 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
         'create_event_quote_or_reservation',
         {
             description:
-                'Crea una cotización formal de evento (draft) o reserva confirmada (confirmNow: true) en Cocktails on Tap y retorna el enlace web /cotizar/<token> y total en CLP. Para confirmar reserva inmediata se requieren apellido, correo, teléfono, dirección, horario de inicio y comuna válida.',
+                'Crea cotización formal de evento (confirmNow: false), envía copia al correo, actualiza automáticamente el lead en el CRM y retorna formattedQuoteText + enlace /cotizar/<token>.',
             inputSchema: {
                 confirmNow: z.boolean().optional().default(false),
                 client: z.object({
-                    firstName: z.string().min(1).optional().describe('Nombre del cliente (preferido; también se acepta alias name)'),
-                    name: z.string().min(1).optional().describe('Alias de firstName (si viene nombre completo se separa automáticamente)'),
+                    firstName: z.string().min(1).optional().describe('Nombre del cliente'),
+                    name: z.string().min(1).optional(),
                     lastName: z.string().optional().default(''),
                     email: z.string().email('Correo electrónico válido requerido'),
                     phone: z.string().optional(),
                     address: z.string().optional().default(''),
                     region: z.string().optional(),
-                    comuna: z.string().optional().describe('Comuna de entrega habilitada para eventos'),
+                    comuna: z.string().optional().describe('Comuna del evento'),
                     otherComuna: z.string().optional(),
                     comments: z.string().optional(),
                 }),
                 event: z.object({
                     type: z.string().optional(),
-                    eventType: z.string().optional().describe('Alias de type'),
+                    eventType: z.string().optional(),
                     otherType: z.string().optional(),
-                    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+                    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('YYYY-MM-DD'),
                     startTime: z.string().optional(),
                     pickupDate: z.string().optional(),
                     pickupTime: z.string().optional(),
-                    comuna: z.string().optional().describe('Alias de client.comuna si se pasa dentro de event'),
-                    address: z.string().optional().describe('Alias de client.address si se pasa dentro de event'),
+                    comuna: z.string().optional(),
+                    address: z.string().optional(),
                 }),
                 consumption: z
                     .object({
@@ -1286,12 +1292,34 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                     return errorResult(result.error ?? 'No se pudo crear la cotización de evento.');
                 }
 
+                const finalTotalClp = result.totalPrice ?? summary.totalPrice;
+                const itemsSummary = summary.items
+                    .map((i) => `${formatProductWithVariant(i.name, i.variant)} ${i.selectedSize}${i.quantity > 1 ? ` ×${i.quantity}` : ''}`)
+                    .join('; ');
+                const crmSync = await syncMcpEventQuoteToDeskcomm({
+                    deskcommContactId: ctx.contactId ?? null,
+                    phone: state.contact.phone || ctx.contactPhone || null,
+                    email: state.contact.email || null,
+                    firstName: state.contact.firstName || null,
+                    lastName: state.contact.lastName || null,
+                    token: result.token,
+                    totalPriceClp: finalTotalClp,
+                    eventDate: state.eventData.date || null,
+                    comuna: state.contact.comuna || null,
+                    guests: guests || null,
+                    eventType: summary.eventTypeDisplay || null,
+                    dispenser: parsed.data.dispenser,
+                    itemsSummary,
+                    isUpdate: false,
+                });
+
                 return okResult(
                     buildBreakdown(
                         result.quoteId ?? '',
                         result.token,
                         result.status ?? 'draft',
-                        result.totalPrice ?? summary.totalPrice
+                        finalTotalClp,
+                        { crmLeadSynced: crmSync.synced }
                     )
                 );
             } catch (err) {
@@ -1306,24 +1334,16 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
         'update_event_quote',
         {
             description:
-                'Actualiza una cotización de evento existente en estado borrador (draft) usando su token, recalculando totales en servidor y conservando el mismo enlace /cotizar/<token> sin crear duplicados ni reenviar correos. Úsala siempre que el cliente ya tenga una cotización emitida y pida cambiar cócteles, litros, fecha, invitados o comuna.',
+                'Actualiza una cotización borrador existente por token (mantiene el mismo enlace, actualiza el lead en el CRM sin duplicar).',
             inputSchema: {
-                token: z.string().min(1).describe('Token de la cotización existente (la parte final de /cotizar/<token>)'),
-                comuna: z.string().optional().describe('Nueva comuna habilitada para eventos si el cliente la cambió'),
-                eventDate: z
-                    .string()
-                    .regex(/^\d{4}-\d{2}-\d{2}$/)
-                    .optional()
-                    .describe('Nueva fecha del evento YYYY-MM-DD si cambió'),
-                eventType: z.string().optional().describe('Nuevo tipo de evento si cambió'),
-                guests: z.coerce.number().int().min(1).max(5000).optional().describe('Nueva cantidad de invitados si cambió'),
-                dispenser: McpDispenserSchema.optional().describe('Nuevo dispensador si cambió ("portatil" o "muro")'),
-                email: z.string().optional().describe('Nuevo correo del cliente si lo corrigió'),
-                items: z
-                    .array(McpItemInputSchema)
-                    .min(1)
-                    .optional()
-                    .describe('Lista completa y actualizada de productos si cambiaron los cócteles o cantidades'),
+                token: z.string().min(1).describe('Token o URL /cotizar/<token>'),
+                comuna: z.string().optional(),
+                eventDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('YYYY-MM-DD'),
+                eventType: z.string().optional(),
+                guests: z.coerce.number().int().min(1).max(5000).optional(),
+                dispenser: McpDispenserSchema.optional().describe('"portatil" o "muro"'),
+                email: z.string().optional(),
+                items: z.array(McpItemInputSchema).min(1).optional().describe('Lista completa actualizada de productos'),
             },
             annotations: { readOnlyHint: false },
         },
@@ -1333,7 +1353,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 const db = createServerClient();
                 const { data: existingQuote, error: fetchErr } = await db
                     .from('quotes')
-                    .select('id, status, service_type, dispenser, event_date, guests, event_type_id, event_type_other, comuna_name, region_name, quote_items(id, product_id, size, quantity, variant)')
+                    .select('id, status, service_type, dispenser, event_date, guests, event_type_id, event_type_other, comuna_name, region_name, client_name, client_lastname, client_email, client_phone, quote_items(id, product_id, size, quantity, variant)')
                     .eq('token', token)
                     .single();
 
@@ -1426,7 +1446,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 const inferredDispenser: 'portatil' | 'muro' =
                     args.dispenser ??
                     (args.items && args.items.length > 0
-                        ? args.items.every((i) => isEventBarrelSizeLabelCompatible(i.size, 'muro'))
+                        ? nextItems.every((i) => isEventBarrelSizeLabelCompatible(i.size, 'muro'))
                             ? 'muro'
                             : 'portatil'
                         : existingQuote.dispenser === 'muro'
@@ -1486,9 +1506,30 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                     totalOfferPrice: Number(item.offer_price_at_time) * item.quantity,
                 }));
 
+                const updatedItemsSummary = mappedUpdatedItems
+                    .map((i) => `${formatProductWithVariant(i.name, i.variant)} ${i.size}${i.quantity > 1 ? ` ×${i.quantity}` : ''}`)
+                    .join('; ');
+                const crmSync = await syncMcpEventQuoteToDeskcomm({
+                    deskcommContactId: ctx.contactId ?? null,
+                    phone: existingQuote.client_phone || ctx.contactPhone || null,
+                    email: args.email?.trim() || existingQuote.client_email || null,
+                    firstName: existingQuote.client_name || null,
+                    lastName: existingQuote.client_lastname || null,
+                    token,
+                    totalPriceClp: updateResult.quote.total_price,
+                    eventDate: resolvedDate,
+                    comuna: updateResult.quote.comuna_name,
+                    guests: resolvedGuests,
+                    eventType: resolvedEventTypeLabel,
+                    dispenser: updatedDispenser,
+                    itemsSummary: updatedItemsSummary,
+                    isUpdate: true,
+                });
+
                 return okResult({
                     success: true,
                     updated: true,
+                    crmLeadSynced: crmSync.synced,
                     quoteId: existingQuote.id,
                     token,
                     status: 'draft',
@@ -1759,16 +1800,12 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
         'check_event_availability',
         {
             description:
-                'Consulta disponibilidad real de fechas para eventos: fechas bloqueadas manualmente, días operativos, anticipación mínima/hora de corte configurada y cupo diario de Dispensadores Portátiles (máx. 2 barriles 5L/10L por dispensador) y Muros de Coctelería. Úsala siempre que el cliente indique una fecha concreta o antes de emitir la cotización.',
+                'Verifica disponibilidad real de fechas para eventos (cupo diario, bloqueos y anticipación mínima).',
             inputSchema: {
-                date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Usa formato YYYY-MM-DD').describe('Fecha del evento (YYYY-MM-DD)'),
-                endDate: z
-                    .string()
-                    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Usa formato YYYY-MM-DD')
-                    .optional()
-                    .describe('Fecha fin opcional (máx. 14 días desde date) para revisar un fin de semana o varios días'),
-                dispenser: McpDispenserSchema.optional().default('portatil').describe('Tipo de dispensador a evaluar ("portatil" o "muro")'),
-                kegCount: z.coerce.number().int().min(1).max(50).optional().describe('Cantidad total de barriles 5L/10L que necesita el cliente (solo para portatil)'),
+                date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Usa YYYY-MM-DD').describe('YYYY-MM-DD'),
+                endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Usa YYYY-MM-DD').optional().describe('Fin rango (máx. 14 días)'),
+                dispenser: McpDispenserSchema.optional().default('portatil').describe('"portatil" o "muro"'),
+                kegCount: z.coerce.number().int().min(1).max(50).optional().describe('Total barriles 5L/10L'),
             },
             annotations: { readOnlyHint: true },
         },
@@ -1874,11 +1911,11 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
         'get_active_event_quote',
         {
             description:
-                'Consulta la cotización o reserva de evento más reciente del cliente actual (usando su teléfono de WhatsApp, correo o token) para recuperar el token editable sin duplicar borradores y verificar si ya está confirmada.',
+                'Recupera la cotización o reserva de evento más reciente del cliente (por token, teléfono o correo) para editar sin duplicar.',
             inputSchema: {
-                token: z.string().optional().describe('Token o URL /cotizar/<token> si ya lo tienes'),
-                phone: z.string().optional().describe('Teléfono E.164 del cliente (se toma automáticamente del chat si se omite)'),
-                email: z.string().optional().describe('Correo electrónico del cliente'),
+                token: z.string().optional(),
+                phone: z.string().optional(),
+                email: z.string().optional(),
             },
             annotations: { readOnlyHint: true },
         },

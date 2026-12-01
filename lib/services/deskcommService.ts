@@ -24,6 +24,7 @@ import {
     type NotificationLogSource,
 } from '@/lib/services/notificationLogService';
 
+const PEDIDOS_PIPELINE_ID = '63391d83-4e32-4485-86b4-71b4201dd8fa'; // Embudo Pedidos
 const PEDIDOS_STAGE_QUOTED_ID = '4efb5192-f37f-408c-80e7-e23c0b4fa798'; // Cotización enviada
 const PEDIDOS_STAGE_WON_ID = 'cf99a7c4-5f58-4a80-890e-f13d844e20b3'; // Reserva / Pedido confirmado
 const DEFAULT_CHANNEL_SESSION_ID = '86ee3fcc-2521-4649-ba75-01d665d1d6ea'; // 56962046212
@@ -540,6 +541,224 @@ export async function syncConfirmedEventLeadToDeskcomm(
     } catch (err) {
         console.error('[DeskcommCRM] Error en syncConfirmedEventLeadToDeskcomm:', err);
         return { synced: false, handledByDeskcommMetaCapi: false };
+    }
+}
+
+async function callDeskcommMcpTool(
+    config: DeskcommConfig,
+    toolName: string,
+    args: Record<string, unknown>
+): Promise<{ ok: boolean; parsed: Record<string, unknown> | null }> {
+    const res = await fetchJsonWithTimeout(`${config.crmUrl}/api/mcp`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json, text/event-stream',
+            Authorization: `Bearer ${config.apiToken}`,
+        },
+        body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'tools/call',
+            params: { name: toolName, arguments: args },
+        }),
+    });
+
+    if (!res.ok) {
+        console.warn(`[DeskcommCRM] MCP ${toolName} HTTP ${res.status}:`, res.rawText.slice(0, 240));
+        return { ok: false, parsed: null };
+    }
+
+    let rpcPayload: Record<string, unknown> | null = res.data;
+    if (!rpcPayload && res.rawText) {
+        const dataLines = res.rawText
+            .split(/\r?\n/)
+            .filter((line) => line.startsWith('data:'))
+            .map((line) => line.slice(5).trim())
+            .filter(Boolean);
+        for (let i = dataLines.length - 1; i >= 0; i--) {
+            try {
+                rpcPayload = JSON.parse(dataLines[i]) as Record<string, unknown>;
+                break;
+            } catch {
+                // ignore non-JSON SSE lines
+            }
+        }
+    }
+
+    const resultObj = rpcPayload?.result as Record<string, unknown> | undefined;
+    if (resultObj?.isError) {
+        console.warn(`[DeskcommCRM] MCP ${toolName} isError:`, JSON.stringify(resultObj).slice(0, 240));
+        return { ok: false, parsed: null };
+    }
+    const contentArr = Array.isArray(resultObj?.content) ? resultObj.content : [];
+    const firstText = contentArr.find(
+        (c): c is { type: string; text: string } =>
+            Boolean(c && typeof c === 'object' && 'text' in c && typeof (c as { text?: unknown }).text === 'string')
+    )?.text;
+
+    if (firstText) {
+        try {
+            return { ok: true, parsed: JSON.parse(firstText) as Record<string, unknown> };
+        } catch {
+            return { ok: true, parsed: null };
+        }
+    }
+    return { ok: true, parsed: (resultObj as Record<string, unknown>) ?? null };
+}
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Sincroniza automáticamente una cotización de evento creada o actualizada vía MCP
+ * con el lead abierto del cliente en DeskcommCRM (etapa "Cotización enviada", monto CLP,
+ * campos comerciales y correo del contacto), sin sobrescribir la atribución meta_ads
+ * ni silenciar al agente IA. Best-effort: nunca interrumpe el flujo MCP.
+ */
+export async function syncMcpEventQuoteToDeskcomm(params: {
+    deskcommContactId?: string | null;
+    phone?: string | null;
+    email?: string | null;
+    firstName?: string | null;
+    lastName?: string | null;
+    token: string;
+    totalPriceClp: number;
+    eventDate?: string | null;
+    comuna?: string | null;
+    guests?: number | null;
+    eventType?: string | null;
+    dispenser?: 'portatil' | 'muro';
+    itemsSummary?: string | null;
+    isUpdate?: boolean;
+}): Promise<{ synced: boolean; leadId?: string }> {
+    const config = getDeskcommConfig();
+    if (!config) return { synced: false };
+
+    const settings = await getWhatsappNotificationSettings();
+    if (!settings.syncDeskcommLeads) return { synced: false };
+
+    try {
+        let contactId =
+            params.deskcommContactId && UUID_REGEX.test(params.deskcommContactId.trim())
+                ? params.deskcommContactId.trim()
+                : null;
+
+        const normalizedPhone = params.phone ? normalizePhoneE164(params.phone) : null;
+        const cleanEmail = params.email?.trim() || null;
+
+        if (!contactId && (normalizedPhone || cleanEmail)) {
+            const searchRes = await callDeskcommMcpTool(config, 'crm_search_contacts', {
+                query: normalizedPhone || cleanEmail,
+                limit: 5,
+            });
+            const contacts = Array.isArray(searchRes.parsed?.contacts)
+                ? (searchRes.parsed.contacts as Record<string, unknown>[])
+                : [];
+            const matched = contacts.find((c) => typeof c.id === 'string' && UUID_REGEX.test(c.id));
+            if (matched && typeof matched.id === 'string') {
+                contactId = matched.id;
+            }
+        }
+
+        if (!contactId) return { synced: false };
+
+        if (cleanEmail) {
+            await callDeskcommMcpTool(config, 'crm_update_contact', {
+                contact_id: contactId,
+                email: cleanEmail,
+            });
+        }
+
+        const pipelineId = (process.env.DESKCOMM_CRM_PIPELINE_ID || '').trim() || PEDIDOS_PIPELINE_ID;
+        const leadsRes = await fetchJsonWithTimeout(
+            `${config.crmUrl}/api/v1/leads?contact_id=${encodeURIComponent(contactId)}&status=open&limit=5`,
+            {
+                method: 'GET',
+                headers: { Authorization: `Bearer ${config.apiToken}` },
+            }
+        );
+
+        const leadsData = leadsRes.ok && leadsRes.data
+            ? (Array.isArray(leadsRes.data.data)
+                  ? leadsRes.data.data
+                  : Array.isArray(leadsRes.data.leads)
+                    ? leadsRes.data.leads
+                    : []) as Record<string, unknown>[]
+            : [];
+
+        const existingLead =
+            leadsData.find((l) => l.pipeline_id === pipelineId) ?? leadsData[0] ?? null;
+
+        const existingCustomFields =
+            existingLead?.custom_fields && typeof existingLead.custom_fields === 'object' && !Array.isArray(existingLead.custom_fields)
+                ? (existingLead.custom_fields as Record<string, unknown>)
+                : {};
+
+        const mergedCustomFields: Record<string, unknown> = {
+            ...existingCustomFields,
+            cotizacion_token: params.token,
+            ...(params.comuna ? { comuna_evento: params.comuna } : {}),
+            ...(params.eventDate ? { fecha_evento: params.eventDate } : {}),
+            ...(params.guests ? { invitados: String(params.guests) } : {}),
+            ...(params.eventType ? { celebracion: params.eventType } : {}),
+            ...(params.dispenser
+                ? { formato_barra: params.dispenser === 'muro' ? 'Muro de Coctelería' : 'Dispensador Portátil' }
+                : {}),
+            ...(params.itemsSummary ? { variedades_elegidas: params.itemsSummary } : {}),
+        };
+
+        const totalClp = Math.max(0, Math.round(params.totalPriceClp || 0));
+        const dispenserTag = params.dispenser === 'muro' ? 'muro-cocteleria' : 'dispensador-portatil';
+        let leadId = typeof existingLead?.id === 'string' ? existingLead.id : null;
+        const currentStageId = typeof existingLead?.stage_id === 'string' ? existingLead.stage_id : null;
+
+        if (!leadId) {
+            const fullName = [params.firstName, params.lastName].filter(Boolean).join(' ').trim();
+            const title =
+                fullName && fullName.toLowerCase() !== 'cliente'
+                    ? fullName
+                    : `Evento ${params.comuna || 'RM'}`;
+            const createRes = await callDeskcommMcpTool(config, 'crm_create_lead', {
+                title,
+                contact_id: contactId,
+                pipeline_id: pipelineId,
+                stage_id: PEDIDOS_STAGE_QUOTED_ID,
+                value_cents: totalClp * 100,
+                currency: 'CLP',
+                ...(params.eventDate ? { expected_close_date: params.eventDate } : {}),
+                custom_fields: mergedCustomFields,
+                tags: [dispenserTag],
+                source: 'whatsapp',
+            });
+            const createdLead = (createRes.parsed?.lead ?? createRes.parsed) as Record<string, unknown> | null;
+            if (typeof createdLead?.id === 'string') {
+                leadId = createdLead.id;
+            }
+            return { synced: Boolean(leadId), ...(leadId ? { leadId } : {}) };
+        }
+
+        await callDeskcommMcpTool(config, 'crm_update_lead', {
+            lead_id: leadId,
+            value_cents: totalClp * 100,
+            currency: 'CLP',
+            ...(params.eventDate ? { expected_close_date: params.eventDate } : {}),
+            custom_fields: mergedCustomFields,
+            tags_adicionar: [dispenserTag],
+        });
+
+        if (currentStageId !== PEDIDOS_STAGE_QUOTED_ID && currentStageId !== PEDIDOS_STAGE_WON_ID) {
+            await moveLeadStageViaMcp(
+                config,
+                leadId,
+                PEDIDOS_STAGE_QUOTED_ID,
+                params.isUpdate ? 'Cotización actualizada vía MCP' : 'Cotización emitida vía MCP'
+            );
+        }
+
+        return { synced: true, leadId };
+    } catch (err) {
+        console.warn('[DeskcommCRM] Error en syncMcpEventQuoteToDeskcomm:', err instanceof Error ? err.message : err);
+        return { synced: false };
     }
 }
 
