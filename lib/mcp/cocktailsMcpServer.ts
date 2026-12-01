@@ -350,15 +350,37 @@ function resolveMcpItemsAgainstCatalog(
     return { resolved, error: null };
 }
 
+function escapeRegExp(value: string): string {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 function findComuna(comunas: Comuna[], query?: string): Comuna | undefined {
     if (!query?.trim()) return undefined;
     const rawFirst = query.includes(',') ? query.split(',')[0] : query;
     const needles = Array.from(new Set([normalizeText(query), normalizeText(rawFirst)].filter(Boolean)));
     for (const needle of needles) {
-        const match =
-            comunas.find((c) => normalizeText(c.name) === needle) ??
-            comunas.find((c) => normalizeText(c.name).includes(needle));
-        if (match) return match;
+        const exact = comunas.find((c) => normalizeText(c.name) === needle);
+        if (exact) return exact;
+
+        const partial = comunas.find((c) => normalizeText(c.name).includes(needle));
+        if (partial) return partial;
+
+        // Ej. "San Pedro de Melipilla" -> "San Pedro", "Santiago Centro" -> "Santiago"
+        const containedMatches = comunas
+            .filter((c) => {
+                const nameNorm = normalizeText(c.name);
+                if (!nameNorm) return false;
+                return new RegExp(`(^|\\s)${escapeRegExp(nameNorm)}(\\s|$)`).test(needle);
+            })
+            .sort((a, b) => {
+                const aNorm = normalizeText(a.name);
+                const bNorm = normalizeText(b.name);
+                const aStarts = needle.startsWith(aNorm) ? 1 : 0;
+                const bStarts = needle.startsWith(bNorm) ? 1 : 0;
+                if (aStarts !== bStarts) return bStarts - aStarts;
+                return bNorm.length - aNorm.length;
+            });
+        if (containedMatches.length > 0) return containedMatches[0];
     }
     return undefined;
 }

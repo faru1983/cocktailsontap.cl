@@ -41,6 +41,11 @@
 
 ## Ultimos Cambios
 
+### 01-12-2026 (5) — Resolución tolerante de comunas compuestas en `/api/mcp`
+
+- **Servidor MCP ([`lib/mcp/cocktailsMcpServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/cocktailsMcpServer.ts)):**
+  - Ampliado `findComuna` para resolver nombres compuestos que incluyen provincia/sector (ej. `"San Pedro de Melipilla"` → `"San Pedro"`, `"Santiago Centro"` → `"Santiago"`) mediante coincidencia de palabra completa contenida, priorizando prefijo y mayor longitud, evitando errores `Comuna no encontrada` al cotizar desde `Pipe`. Verificado con `npx tsc --noEmit` sin errores (en local, pendiente de `git push`).
+
 ### 01-12-2026 (4) — Litros Vendidos de Cócteles en Dashboard (`/admin`) y Estadísticas (`/admin/estadisticas`)
 
 - **Lógica compartida y agregación ([`lib/adminStats.ts`](file:///c:/Webs/cocktailsontap.cl/lib/adminStats.ts), [`lib/adminStatsServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/adminStatsServer.ts)):**
