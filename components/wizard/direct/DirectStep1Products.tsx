@@ -1,10 +1,11 @@
 'use client';
 
-import { useRef, useMemo } from 'react';
+import { useMemo } from 'react';
 import type { useWizard } from '@/hooks/useWizard';
 import type { CocktailForWizard, Product, ICart } from '@/lib/types';
-import ProductCatalog from '@/components/catalog/ProductCatalog';
+import ScrollSpyCatalog from '@/components/catalog/ScrollSpyCatalog';
 import CategoryTabs from '../../ui/CategoryTabs';
+import { useCategoryScrollSpy } from '@/hooks/useCategoryScrollSpy';
 import { Box, Plus } from 'lucide-react';
 
 type WizardHook = ReturnType<typeof useWizard>;
@@ -16,29 +17,7 @@ interface Props {
 }
 
 export default function DirectStep1Products({ wizard, cocktails, categories }: Props) {
-    const { state, updateQuantity, toggleCategory } = wizard;
-
-    // Mantenemos la categoría activa del wizard o la primera disponible
-    const currentCategory = state.expandedCategoryId || categories[0] || '';
-    const catalogRef = useRef<HTMLDivElement>(null);
-
-    // Función para cambiar de categoría y hacer scroll manual al catálogo
-    const handleCategoryChange = (cat: string) => {
-        if (cat === currentCategory) return;
-        toggleCategory(cat);
-
-        // Hacemos el scroll manual solo cuando el usuario selecciona una categoría
-        if (catalogRef.current) {
-            const navbarHeight = 85;
-            const elementPosition = catalogRef.current.getBoundingClientRect().top + window.pageYOffset;
-            const offsetPosition = elementPosition - navbarHeight;
-
-            window.scrollTo({
-                top: offsetPosition,
-                behavior: 'smooth'
-            });
-        }
-    };
+    const { state, updateQuantity } = wizard;
 
     // 1. Mapeamos CocktailForWizard a Product con useMemo para rendimiento (Solo desechables 5L)
     const mappedProducts: Product[] = useMemo(() => cocktails.map(c => {
@@ -67,6 +46,11 @@ export default function DirectStep1Products({ wizard, cocktails, categories }: P
         };
     }), [cocktails, state.selections]);
 
+    const { visibleCategories, activeCategory, registerSection, scrollToCategory } = useCategoryScrollSpy(
+        categories,
+        mappedProducts
+    );
+
     // 2. Objeto de "carrito" adaptado al Wizard
     const wizardCart: ICart = {
         addItem: (id, name, size, price, offer, sizeValue, unitId, isDisposable, image, variant) =>
@@ -91,52 +75,57 @@ export default function DirectStep1Products({ wizard, cocktails, categories }: P
         <div className="flex flex-col">
             <h3 className="text-2xl font-extrabold text-brand-text mb-2">1. Barriles Desechables (5L)</h3>
             
-            {currentCategory === 'Otros' ? (
-                <div className="bg-blue-50 rounded-2xl p-5 border border-blue-200 mb-8 flex gap-4 items-start shadow-sm animate-fade-in">
-                    <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
-                        <Plus className="w-5 h-5 text-blue-600" />
-                    </div>
-                    <div className="text-[0.95rem] text-brand-text-muted leading-relaxed">
-                        <p className="mb-2"><strong className="text-blue-700 font-bold">¡Complementa tu pedido!</strong> Aquí encontrarás hielo y decoraciones para tus cócteles.</p>
-                        <p>Asegúrate de tener todo lo necesario para disfrutar la mejor experiencia.</p>
-                    </div>
+            <div className="bg-[#fffbf0] rounded-2xl p-5 border border-primary/20 mb-8 flex gap-4 items-start shadow-sm">
+                <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                    <Box className="w-5 h-5 text-primary" />
                 </div>
-            ) : (
-                <div className="bg-[#fffbf0] rounded-2xl p-5 border border-primary/20 mb-8 flex gap-4 items-start shadow-sm">
-                    <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
-                        <Box className="w-5 h-5 text-primary" />
-                    </div>
-                    <div className="text-[0.95rem] text-brand-text-muted leading-relaxed">
-                        <p className="mb-2">
-                            Nuestros barriles desechables de 5L rinden{' '}
-                            <strong className="text-primary font-bold">25 cócteles de 200 ml</strong>. Su envasado especial reduce el oxígeno, conservándolos hasta{' '}
-                            <strong className="text-brand-text font-bold">3 semanas refrigerados</strong>. Puedes servir, volver a refrigerar y seguir disfrutando. 🍹
-                        </p>
-                        <p>
-                            <strong className="text-brand-text font-bold">Te recomendamos pedirlo con unos días de anticipación</strong>{' '}
-                            para tenerlo listo el día de tu celebración. ¡Enviamos a todo Chile!
-                        </p>
-                    </div>
+                <div className="text-[0.95rem] text-brand-text-muted leading-relaxed">
+                    <p className="mb-2">
+                        Nuestros barriles desechables de 5L rinden{' '}
+                        <strong className="text-primary font-bold">25 cócteles de 200 ml</strong>. Su envasado especial reduce el oxígeno, conservándolos hasta{' '}
+                        <strong className="text-brand-text font-bold">3 semanas refrigerados</strong>. Puedes servir, volver a refrigerar y seguir disfrutando. 🍹
+                    </p>
+                    <p>
+                        <strong className="text-brand-text font-bold">Te recomendamos pedirlo con unos días de anticipación</strong>{' '}
+                        para tenerlo listo el día de tu celebración. ¡Enviamos a todo Chile!
+                    </p>
                 </div>
-            )}
+            </div>
 
             {/* Barra de categorías shared */}
             <CategoryTabs
-                categories={categories}
-                activeCategory={currentCategory}
-                onCategoryChange={handleCategoryChange}
+                categories={visibleCategories}
+                activeCategory={activeCategory}
+                onCategoryChange={scrollToCategory}
                 stickyTop="top-[-1px]"
                 fullWidth={true}
                 peekCategoriesOnMobile
             />
 
             {/* Catálogo de productos */}
-            <div className="w-full" ref={catalogRef}>
-                <ProductCatalog
+            <div className="w-full">
+                <ScrollSpyCatalog
                     products={mappedProducts}
-                    activeCategory={currentCategory}
+                    categories={visibleCategories}
+                    activeCategory={activeCategory}
+                    registerSection={registerSection}
                     cart={wizardCart}
                     allowDetailLink={true}
+                    sectionNotes={{
+                        Otros: (
+                            <div className="bg-blue-50 rounded-2xl p-4 sm:p-5 border border-blue-200 flex gap-3.5 items-start shadow-sm">
+                                <div className="w-9 h-9 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                                    <Plus className="w-4 h-4 text-blue-600" />
+                                </div>
+                                <div className="text-sm sm:text-[0.95rem] text-brand-text-muted leading-relaxed">
+                                    <p className="mb-1">
+                                        <strong className="text-blue-700 font-bold">¡Complementa tu pedido!</strong> Aquí encontrarás hielo y decoraciones para tus cócteles.
+                                    </p>
+                                    <p>Asegúrate de tener todo lo necesario para disfrutar la mejor experiencia.</p>
+                                </div>
+                            </div>
+                        ),
+                    }}
                 />
             </div>
         </div>

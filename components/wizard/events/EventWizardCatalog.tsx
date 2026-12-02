@@ -1,13 +1,14 @@
 'use client';
 
-import React, { useRef, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { Wine } from 'lucide-react';
 import type { useWizard } from '@/hooks/useWizard';
 import { calculateLiveQuoterSuggestion, isEventBarrelCompatibleWithDispenser, isEventBarrelSizeLabelCompatible } from '@/lib/wizardLogic';
 import type { Product, CocktailForWizard, ICart } from '@/lib/types';
 import { formatCurrency } from '@/lib/utils';
-import ProductCatalog from '@/components/catalog/ProductCatalog';
+import ScrollSpyCatalog from '@/components/catalog/ScrollSpyCatalog';
 import CategoryTabs from '@/components/ui/CategoryTabs';
+import { useCategoryScrollSpy } from '@/hooks/useCategoryScrollSpy';
 import { MURO_MIN_LITERS, PORTATIL_MIN_LITERS } from '@/lib/config';
 
 interface Props {
@@ -18,22 +19,8 @@ interface Props {
     onBack?: () => void;
 }
 
-export default function EventWizardCatalog({ wizard, cocktails, categories, onOpenCheckout, onBack }: Props) {
-    const { state, updateQuantity, toggleCategory } = wizard;
-
-    const currentCategory = state.expandedCategoryId || categories[0] || '';
-    const catalogRef = useRef<HTMLDivElement>(null);
-
-    const handleCategoryChange = (cat: string) => {
-        if (cat === currentCategory) return;
-        toggleCategory(cat);
-        if (catalogRef.current) {
-            const navbarHeight = 85;
-            const elementPosition = catalogRef.current.getBoundingClientRect().top + window.pageYOffset;
-            const offsetPosition = elementPosition - navbarHeight;
-            window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
-        }
-    };
+export default function EventWizardCatalog({ wizard, cocktails, categories, onOpenCheckout }: Props) {
+    const { state, updateQuantity } = wizard;
 
     const mappedProducts: Product[] = useMemo(() => cocktails.map(c => {
         const existingSelection = state.selections.find(s => s.id === c.id);
@@ -60,6 +47,11 @@ export default function EventWizardCatalog({ wizard, cocktails, categories, onOp
                 }))
         };
     }), [cocktails, state.selections, state.dispenser]);
+
+    const { visibleCategories, activeCategory, registerSection, scrollToCategory } = useCategoryScrollSpy(
+        categories,
+        mappedProducts
+    );
 
     const wizardCart: ICart = {
         addItem: (id, name, size, price, offer, sizeValue, unitId, isDisposable, image, variant) =>
@@ -154,19 +146,21 @@ export default function EventWizardCatalog({ wizard, cocktails, categories, onOp
 
             {/* Categorías */}
             <CategoryTabs
-                categories={categories}
-                activeCategory={currentCategory}
-                onCategoryChange={handleCategoryChange}
+                categories={visibleCategories}
+                activeCategory={activeCategory}
+                onCategoryChange={scrollToCategory}
                 stickyTop="top-[0px] z-30"
                 fullWidth={true}
                 peekCategoriesOnMobile
             />
 
             {/* Catálogo */}
-            <div className="w-full mt-6" ref={catalogRef}>
-                <ProductCatalog
+            <div className="w-full">
+                <ScrollSpyCatalog
                     products={mappedProducts}
-                    activeCategory={currentCategory}
+                    categories={visibleCategories}
+                    activeCategory={activeCategory}
+                    registerSection={registerSection}
                     cart={wizardCart}
                 />
             </div>

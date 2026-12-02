@@ -41,6 +41,12 @@
 
 ## Ultimos Cambios
 
+### 02-12-2026 (5) — Catálogo continuo con scroll-spy automático en `/eventos` y `/barriles`
+- **Hook y componente compartido ([`hooks/useCategoryScrollSpy.ts`](file:///c:/Webs/cocktailsontap.cl/hooks/useCategoryScrollSpy.ts), [`components/catalog/ScrollSpyCatalog.tsx`](file:///c:/Webs/cocktailsontap.cl/components/catalog/ScrollSpyCatalog.tsx)):**
+  - Muestra todas las categorías con productos en secciones verticales continuas para que el cliente vea Clásicos, Combinados, Mocktails (y Otros en `/barriles`) al bajar sin quedarse atrapado en una sola pestaña.
+  - Al hacer scroll hacia abajo o hacia arriba, la barra fija [`CategoryTabs.tsx`](file:///c:/Webs/cocktailsontap.cl/components/ui/CategoryTabs.tsx) cambia automáticamente la pestaña activa y la centra suavemente; al hacer clic en una pestaña, hace scroll suave hacia esa sección respetando `prefers-reduced-motion`.
+- **Integración en wizards ([`EventWizardCatalog.tsx`](file:///c:/Webs/cocktailsontap.cl/components/wizard/events/EventWizardCatalog.tsx), [`DirectStep1Products.tsx`](file:///c:/Webs/cocktailsontap.cl/components/wizard/direct/DirectStep1Products.tsx)):** reemplazado el filtrado de una sola categoría por `ScrollSpyCatalog` (manteniendo el aviso de complementos dentro de la sección `Otros` en `/barriles`).
+
 ### 02-12-2026 (4) — Corrección de descarga en `/admin/exportar`
 - **[`app/admin/exportar/ExportClient.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/exportar/ExportClient.tsx):** reemplazado `window.location.href = '/admin/exportar/download?c=...'` por descarga vía `fetch('/admin/exportar/download', { method: 'POST', ... })` + `Blob` + `<a download>`, agregando estado `isDownloading` (`Descargando...`) y manejo de errores visible en la UI (`setError`), evitando bloqueos de navegación/PWA y límites de URL. Verificado con `npx tsc --noEmit` sin errores (en local, pendiente de `git push`).
 

@@ -49,12 +49,15 @@ const CategoryTabs = React.forwardRef<HTMLDivElement, CategoryTabsProps>(({
     }
   };
 
+  const activeCategoryRef = useRef(activeCategory);
+  activeCategoryRef.current = activeCategory;
+
   /** En móvil, deja visibles las categorías siguientes cuando la primera está activa. */
   const applyMobileCategoryPeek = useCallback(() => {
     const el = scrollContainerRef.current;
     if (!el || !peekCategoriesOnMobile || window.innerWidth >= 640) return;
 
-    const activeIndex = categories.indexOf(activeCategory);
+    const activeIndex = categories.indexOf(activeCategoryRef.current);
     if (activeIndex !== 0 || el.scrollWidth <= el.clientWidth) return;
 
     const firstBtn = el.querySelector('button') as HTMLElement | null;
@@ -64,7 +67,7 @@ const CategoryTabs = React.forwardRef<HTMLDivElement, CategoryTabsProps>(({
     const target = firstBtn.offsetWidth + gap - 20;
     el.scrollLeft = Math.max(0, Math.min(target, el.scrollWidth - el.clientWidth));
     checkScroll();
-  }, [peekCategoriesOnMobile, categories, activeCategory, checkScroll]);
+  }, [peekCategoriesOnMobile, categories, checkScroll]);
 
   useEffect(() => {
     const el = scrollContainerRef.current;
@@ -157,6 +160,7 @@ const CategoryTabs = React.forwardRef<HTMLDivElement, CategoryTabsProps>(({
                     key={cat}
                     type="button"
                     data-active={isActive}
+                    aria-current={isActive ? 'true' : undefined}
                     onClick={() => onCategoryChange(cat)}
                     className={`px-5 py-2.5 rounded-full border-2 font-bold text-[0.9rem] whitespace-nowrap transition-all duration-300 cursor-pointer flex-shrink-0
                       ${isActive
