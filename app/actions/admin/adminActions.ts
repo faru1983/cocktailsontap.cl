@@ -3,7 +3,7 @@
 import { z } from 'zod';
 
 import { createServerClient } from '@/lib/supabaseServer';
-import { revalidatePath, revalidateTag } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { SITE_URL } from '@/lib/config';
 import { GoogleSyncService } from '@/lib/services/googleSyncService';
@@ -1381,7 +1381,7 @@ export async function saveEventType(data: unknown) {
     if (error) throw new Error(error.message);
     revalidatePath('/admin/settings');
     revalidatePath('/cotizar');
-    revalidateTag('product-data', 'max');
+    updateTag('product-data');
     return { success: true };
 }
 
@@ -1392,7 +1392,7 @@ export async function deleteEventType(id: string) {
     if (error) throw new Error(error.message);
     revalidatePath('/admin/settings');
     revalidatePath('/cotizar');
-    revalidateTag('product-data', 'max');
+    updateTag('product-data');
     return { success: true };
 }
 
@@ -1402,7 +1402,7 @@ function revalidateCoveragePaths() {
     revalidatePath('/cotizar');
     revalidatePath('/eventos');
     revalidatePath('/barriles');
-    revalidateTag('product-data', 'max');
+    updateTag('product-data');
 }
 
 export async function updateQuickRegionField(
@@ -1675,7 +1675,7 @@ export async function updateSiteSetting(id: string, data: { value: string; is_ac
 
     if (error) return { success: false, error: error.message };
     revalidatePath('/admin/settings');
-    revalidateTag('product-data', 'max');
+    updateTag('product-data');
     return { success: true };
 }
 

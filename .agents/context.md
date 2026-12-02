@@ -41,6 +41,9 @@
 
 ## Ultimos Cambios
 
+### 02-12-2026 — Invalidación inmediata de caché en cobertura/eventos (`/admin`)
+- **`app/actions/admin/adminActions.ts`**: reemplazado `revalidateTag('product-data', 'max')` por `updateTag('product-data')` en `revalidateCoveragePaths()`, `saveEventType()` y `deleteEventType()`, evitando respuestas *stale* en `/api/mcp` (`get_catalog_and_delivery`) al modificar cobertura regional/comunal o temáticas desde `/admin/settings`.
+
 ### 01-12-2026 (6) — Auto-sincronización de leads CRM en `/api/mcp` y robustez de ítems
 
 - **Integración CRM (`lib/services/deskcommService.ts`):**
