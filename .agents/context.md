@@ -41,6 +41,9 @@
 
 ## Ultimos Cambios
 
+### 02-12-2026 (4) — Corrección de descarga en `/admin/exportar`
+- **[`app/admin/exportar/ExportClient.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/exportar/ExportClient.tsx):** reemplazado `window.location.href = '/admin/exportar/download?c=...'` por descarga vía `fetch('/admin/exportar/download', { method: 'POST', ... })` + `Blob` + `<a download>`, agregando estado `isDownloading` (`Descargando...`) y manejo de errores visible en la UI (`setError`), evitando bloqueos de navegación/PWA y límites de URL. Verificado con `npx tsc --noEmit` sin errores (en local, pendiente de `git push`).
+
 ### 02-12-2026 (3) — Optimización de consumo en Vercel y eliminación de `/lp/eventos`
 - **Eliminación de `<SpeedInsights />` ([`app/layout.tsx`](file:///c:/Webs/cocktailsontap.cl/app/layout.tsx), [`package.json`](file:///c:/Webs/cocktailsontap.cl/package.json), [`vercel.json`](file:///c:/Webs/cocktailsontap.cl/vercel.json)):**
   - Removido `@vercel/speed-insights` (superaba el límite gratuito de 10.000 puntos/mes en Vercel Hobby) y limpiados los dominios `va.vercel-scripts.com` / `vitals.vercel-insights.com` del CSP.

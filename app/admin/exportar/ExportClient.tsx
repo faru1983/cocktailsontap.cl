@@ -10,7 +10,6 @@ import {
     saveExportPreset,
 } from '@/app/actions/admin/exportActions';
 import {
-    encodeExportConfig,
     type ExportClientFilters,
     type ExportConfig,
     type ExportDataset,
@@ -70,6 +69,7 @@ export default function ExportClient({
     const [previewKeys, setPreviewKeys] = useState<string[]>([]);
     const [totalCount, setTotalCount] = useState<number | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [isDownloading, setIsDownloading] = useState(false);
     const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
 
     const allPresets = useMemo(
@@ -179,13 +179,45 @@ export default function ExportClient({
         });
     };
 
-    const handleDownload = () => {
+    const handleDownload = async () => {
+        setError(null);
         if (config.fields.length === 0) {
             setError('Selecciona al menos un campo');
             return;
         }
-        const encoded = encodeExportConfig(config);
-        window.location.href = `/admin/exportar/download?c=${encodeURIComponent(encoded)}`;
+        setIsDownloading(true);
+        try {
+            const response = await fetch('/admin/exportar/download', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ config }),
+            });
+
+            if (!response.ok) {
+                const payload = await response.json().catch(() => null);
+                throw new Error(payload?.error || `Error al descargar (${response.status})`);
+            }
+
+            const blob = await response.blob();
+            const disposition = response.headers.get('Content-Disposition') || '';
+            const match = disposition.match(/filename="([^"]+)"/i);
+            const fallbackExt =
+                config.format.type === 'json' ? 'json' : config.format.type === 'txt' ? 'txt' : 'csv';
+            const filename = match?.[1] || `export_${config.dataset}.${fallbackExt}`;
+
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'No se pudo descargar el archivo');
+        } finally {
+            setIsDownloading(false);
+        }
     };
 
     const handleSavePreset = () => {
@@ -810,11 +842,11 @@ export default function ExportClient({
                         </button>
                         <button
                             type="button"
-                            disabled={isPending}
+                            disabled={isPending || isDownloading}
                             onClick={handleDownload}
                             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-black font-black text-sm border-none cursor-pointer disabled:opacity-50"
                         >
-                            <Download size={16} /> Descargar
+                            <Download size={16} /> {isDownloading ? 'Descargando...' : 'Descargar'}
                         </button>
                     </div>
                 }
