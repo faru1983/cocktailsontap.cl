@@ -41,6 +41,14 @@
 
 ## Ultimos Cambios
 
+### 02-12-2026 (3) — Optimización de consumo en Vercel y eliminación de `/lp/eventos`
+- **Eliminación de `<SpeedInsights />` ([`app/layout.tsx`](file:///c:/Webs/cocktailsontap.cl/app/layout.tsx), [`package.json`](file:///c:/Webs/cocktailsontap.cl/package.json), [`vercel.json`](file:///c:/Webs/cocktailsontap.cl/vercel.json)):**
+  - Removido `@vercel/speed-insights` (superaba el límite gratuito de 10.000 puntos/mes en Vercel Hobby) y limpiados los dominios `va.vercel-scripts.com` / `vitals.vercel-insights.com` del CSP.
+- **Optimización de [`proxy.ts`](file:///c:/Webs/cocktailsontap.cl/proxy.ts):**
+  - Restringido `config.matcher` exclusivamente a `/admin/:path*`, `/cotizar/:path*` y rutas con query `?fbclid=` (captura server-side de `_fbc` por 90 días para Safari ITP). Eliminada la generación de `_fbp` en el servidor (ya cubierta en navegador por [`MetaPixel.tsx`](file:///c:/Webs/cocktailsontap.cl/components/shared/MetaPixel.tsx)), evitando invocaciones de función en visitas públicas y bots.
+- **Eliminación de `/lp/eventos`:**
+  - Removidos `app/lp/eventos/page.tsx`, `components/landing/EventosAdsLanding.tsx`, `components/landing/LandingReelPlayer.tsx` y los 5 archivos multimedia `public/assets/video_lp_*` (~54,9 MB), además de la referencia en [`lib/fpixel.ts`](file:///c:/Webs/cocktailsontap.cl/lib/fpixel.ts). Verificado con `npm run build` sin errores.
+
 ### 02-12-2026 (2) — Acceso con rol `staff` (Producción) en `/admin`
 - **Autenticación y proxy ([`lib/adminAuth.ts`](file:///c:/Webs/cocktailsontap.cl/lib/adminAuth.ts), [`proxy.ts`](file:///c:/Webs/cocktailsontap.cl/proxy.ts), [`app/actions/admin/authActions.ts`](file:///c:/Webs/cocktailsontap.cl/app/actions/admin/authActions.ts)):**
   - Agregada segunda clave de acceso vía variable de entorno `STAFF_PASSWORD` (rol `staff`) en el mismo login de `/admin/login`.

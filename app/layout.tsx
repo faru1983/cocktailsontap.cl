@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { Outfit } from 'next/font/google';
 import Script from 'next/script';
-import { SpeedInsights } from "@vercel/speed-insights/next";
 import './globals.css';
 import Navbar from '@/components/shared/Navbar';
 import Footer from '@/components/shared/Footer';
@@ -84,7 +83,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
         <Navbar />
         {children}
-        <SpeedInsights />
         <Footer />
 
         <MetaPixel />

@@ -27,7 +27,7 @@ export async function proxy(request: NextRequest) {
         response.headers.set('X-Robots-Tag', 'noindex, nofollow');
     }
 
-    // Atribución Meta CAPI: Capturar fbclid para generar cookie de primer dominio _fbc resistente a Safari ITP
+    // Atribución Meta CAPI: Capturar fbclid para generar cookie de primer dominio _fbc (90 días, resistente a Safari ITP)
     const fbclid = request.nextUrl.searchParams.get('fbclid');
     if (fbclid && fbclid.trim().length > 0) {
         const fbcValue = `fb.1.${Date.now()}.${fbclid.trim()}`;
@@ -39,22 +39,16 @@ export async function proxy(request: NextRequest) {
         });
     }
 
-    // Inicializar _fbp si no existe aún en el navegador
-    if (!request.cookies.has('_fbp')) {
-        const randomDigits = Math.floor(1000000000 + Math.random() * 9000000000);
-        response.cookies.set('_fbp', `fb.1.${Date.now()}.${randomDigits}`, {
-            path: '/',
-            maxAge: 90 * 24 * 60 * 60,
-            sameSite: 'lax',
-            secure: process.env.NODE_ENV === 'production',
-        });
-    }
-
     return response;
 }
 
 export const config = {
     matcher: [
-        '/((?!api|_next/static|_next/image|assets|favicon.ico|robots.txt|sitemap.xml|admin-manifest.webmanifest|admin-sw.js).*)',
+        '/admin/:path*',
+        '/cotizar/:path*',
+        {
+            source: '/((?!api|_next/static|_next/image|assets|favicon.ico|robots.txt|sitemap.xml|admin-manifest.webmanifest|admin-sw.js).*)',
+            has: [{ type: 'query', key: 'fbclid' }],
+        },
     ],
 };
