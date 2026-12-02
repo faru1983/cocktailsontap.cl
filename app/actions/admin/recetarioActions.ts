@@ -2,7 +2,7 @@
 
 import { createServerClient } from '@/lib/supabaseServer';
 import { revalidatePath, revalidateTag } from 'next/cache';
-import { validateSession } from '@/lib/adminAuth';
+import { validateSession, validateStaffOrAdminSession } from '@/lib/adminAuth';
 import { PROJECT_TIMEZONE } from '@/lib/config';
 import {
     IngredientSaveSchema,
@@ -17,6 +17,11 @@ import { normalizeSupplierName } from '@/lib/inventory';
 
 async function checkAuth() {
     const isAuth = await validateSession();
+    if (!isAuth) throw new Error('No autorizado. Sesión inválida.');
+}
+
+async function checkStaffOrAdminAuth() {
+    const isAuth = await validateStaffOrAdminSession();
     if (!isAuth) throw new Error('No autorizado. Sesión inválida.');
 }
 
@@ -337,7 +342,7 @@ export async function getConfirmedQuotesForProduction(range: QuoteRange = 'week'
     to?: string;
     error?: string;
 }> {
-    await checkAuth();
+    await checkStaffOrAdminAuth();
     const { from, to } = rangeFor(range, PROJECT_TIMEZONE);
     const db = createServerClient();
 

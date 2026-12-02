@@ -5,8 +5,11 @@ import { redirect } from 'next/navigation';
 import {
     createSessionTokenValue,
     getSessionCookieOptions,
+    isStaffAllowedPath,
     sanitizeAdminRedirect,
     verifyAdminPassword,
+    verifyStaffPassword,
+    type AdminRole,
 } from '@/lib/adminAuth';
 import { enforceRateLimit, RATE_LIMIT_MESSAGE } from '@/lib/rateLimit';
 
@@ -21,12 +24,19 @@ export async function adminLogin(formData: FormData): Promise<{ error?: string }
         return { error: 'Configuración del servidor incompleta.' };
     }
 
-    if (!verifyAdminPassword(password)) {
+    let role: AdminRole | null = null;
+    if (verifyAdminPassword(password)) {
+        role = 'admin';
+    } else if (verifyStaffPassword(password)) {
+        role = 'staff';
+    }
+
+    if (!role) {
         return { error: 'Contraseña incorrecta.' };
     }
 
     const cookieStore = await cookies();
-    const token = createSessionTokenValue();
+    const token = createSessionTokenValue(role);
     const opts = getSessionCookieOptions(token);
     cookieStore.set(opts.name, opts.value, {
         httpOnly: opts.httpOnly,
@@ -36,7 +46,10 @@ export async function adminLogin(formData: FormData): Promise<{ error?: string }
         path: opts.path,
     });
 
-    redirect(sanitizeAdminRedirect(from));
+    const sanitized = sanitizeAdminRedirect(from);
+    const target =
+        role === 'staff' && !isStaffAllowedPath(sanitized) ? '/admin/agenda' : sanitized;
+    redirect(target);
 }
 
 export async function adminLogout() {

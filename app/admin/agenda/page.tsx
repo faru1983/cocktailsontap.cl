@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { requireAdmin } from '@/lib/adminAuth';
+import { requireStaffOrAdmin } from '@/lib/adminAuth';
 import { getAgendaDataForRange } from '@/lib/services/agendaService';
 import AgendaClient from './AgendaClient';
 
@@ -24,7 +24,7 @@ function addDaysYmd(ymd: string, delta: number): string {
 }
 
 export default async function AgendaPage() {
-    await requireAdmin();
+    const role = await requireStaffOrAdmin();
     const todayYmd = getChileTodayYmd();
 
     const [y, m] = todayYmd.split('-').map(Number);
@@ -39,7 +39,7 @@ export default async function AgendaPage() {
 
     return (
         <div className="pb-16 w-full">
-            <AgendaClient initialToday={todayYmd} initialPayload={initialPayload} />
+            <AgendaClient initialToday={todayYmd} initialPayload={initialPayload} isReadOnly={role === 'staff'} />
         </div>
     );
 }

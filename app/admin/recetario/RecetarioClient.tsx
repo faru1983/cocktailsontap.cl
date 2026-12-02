@@ -452,12 +452,14 @@ export default function RecetarioClient({
     products,
     categories = [],
     initialTab,
+    isReadOnly = false,
 }: {
     ingredients: Ingredient[];
     recipes: Recipe[];
     products: ProductRow[];
     categories?: { id: string; name: string; is_active: boolean }[];
     initialTab?: string;
+    isReadOnly?: boolean;
 }) {
     const router = useRouter();
     const [isPending, startTransition] = useTransition();
@@ -1049,7 +1051,7 @@ export default function RecetarioClient({
                             />
                         </div>
                     )}
-                    {tab === 'insumos' && (
+                    {!isReadOnly && tab === 'insumos' && (
                         <button
                             type="button"
                             onClick={() => openIngredientModal()}
@@ -1058,7 +1060,7 @@ export default function RecetarioClient({
                             <Plus size={18} /> Añadir Insumo
                         </button>
                     )}
-                    {tab === 'recetas' && (
+                    {!isReadOnly && tab === 'recetas' && (
                         <button
                             type="button"
                             onClick={() => openRecipeModal()}
@@ -1129,70 +1131,72 @@ export default function RecetarioClient({
                                                 {ing.category}
                                             </div>
                                         </div>
-                                        <div className="flex gap-2 shrink-0">
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    startTransition(async () => {
-                                                        await toggleIngredientStatus(ing.id, !ing.is_active);
-                                                        router.refresh();
-                                                    })
-                                                }
-                                                className={`p-2.5 rounded-xl border-none cursor-pointer ${
-                                                    ing.is_active
-                                                        ? 'bg-emerald-500/10 text-emerald-400'
-                                                        : 'bg-rose-500/10 text-rose-400'
-                                                }`}
-                                                title={ing.is_active ? 'Activo' : 'Inactivo'}
-                                            >
-                                                {ing.is_active ? <Check size={16} /> : <X size={16} />}
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    applyIngredientPatch(ing.id, {
-                                                        hide_in_production: !ing.hide_in_production,
-                                                    })
-                                                }
-                                                className={`p-2.5 rounded-xl border-none cursor-pointer ${
-                                                    ing.hide_in_production
-                                                        ? 'bg-[#E2A049]/15 text-[#E2A049]'
-                                                        : 'bg-white/5 text-slate-400'
-                                                }`}
-                                                title={
-                                                    ing.hide_in_production
-                                                        ? 'Oculto en producción (solo costeo)'
-                                                        : 'Ocultar en producción'
-                                                }
-                                            >
-                                                {ing.hide_in_production ? (
-                                                    <EyeOff size={16} />
-                                                ) : (
-                                                    <Eye size={16} />
-                                                )}
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => openIngredientModal(ing)}
-                                                className="p-2.5 bg-white/5 rounded-xl text-slate-400 hover:text-[#E2A049] border-none cursor-pointer"
-                                            >
-                                                <Pencil size={16} />
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    startTransition(async () => {
-                                                        if (!confirm('¿Eliminar este insumo?')) return;
-                                                        const res = await deleteIngredient(ing.id);
-                                                        if (!res.success) alert(res.error);
-                                                        else router.refresh();
-                                                    })
-                                                }
-                                                className="p-2.5 bg-red-500/5 rounded-xl text-red-400/70 hover:text-red-400 border-none cursor-pointer"
-                                            >
-                                                <Trash2 size={16} />
-                                            </button>
-                                        </div>
+                                        {!isReadOnly && (
+                                            <div className="flex gap-2 shrink-0">
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        startTransition(async () => {
+                                                            await toggleIngredientStatus(ing.id, !ing.is_active);
+                                                            router.refresh();
+                                                        })
+                                                    }
+                                                    className={`p-2.5 rounded-xl border-none cursor-pointer ${
+                                                        ing.is_active
+                                                            ? 'bg-emerald-500/10 text-emerald-400'
+                                                            : 'bg-rose-500/10 text-rose-400'
+                                                    }`}
+                                                    title={ing.is_active ? 'Activo' : 'Inactivo'}
+                                                >
+                                                    {ing.is_active ? <Check size={16} /> : <X size={16} />}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        applyIngredientPatch(ing.id, {
+                                                            hide_in_production: !ing.hide_in_production,
+                                                        })
+                                                    }
+                                                    className={`p-2.5 rounded-xl border-none cursor-pointer ${
+                                                        ing.hide_in_production
+                                                            ? 'bg-[#E2A049]/15 text-[#E2A049]'
+                                                            : 'bg-white/5 text-slate-400'
+                                                    }`}
+                                                    title={
+                                                        ing.hide_in_production
+                                                            ? 'Oculto en producción (solo costeo)'
+                                                            : 'Ocultar en producción'
+                                                    }
+                                                >
+                                                    {ing.hide_in_production ? (
+                                                        <EyeOff size={16} />
+                                                    ) : (
+                                                        <Eye size={16} />
+                                                    )}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openIngredientModal(ing)}
+                                                    className="p-2.5 bg-white/5 rounded-xl text-slate-400 hover:text-[#E2A049] border-none cursor-pointer"
+                                                >
+                                                    <Pencil size={16} />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        startTransition(async () => {
+                                                            if (!confirm('¿Eliminar este insumo?')) return;
+                                                            const res = await deleteIngredient(ing.id);
+                                                            if (!res.success) alert(res.error);
+                                                            else router.refresh();
+                                                        })
+                                                    }
+                                                    className="p-2.5 bg-red-500/5 rounded-xl text-red-400/70 hover:text-red-400 border-none cursor-pointer"
+                                                >
+                                                    <Trash2 size={16} />
+                                                </button>
+                                            </div>
+                                        )}
                                     </div>
                                     <div className="grid grid-cols-2 gap-3 text-sm">
                                         <div>
@@ -1300,8 +1304,7 @@ export default function RecetarioClient({
                                             >
                                                 <td
                                                     className={`${cellClass} font-bold text-white`}
-                                                    onDoubleClick={() =>
-                                                        setIngEdit({ id: ing.id, field: 'name' })
+                                                    onDoubleClick={() => !isReadOnly && setIngEdit({ id: ing.id, field: 'name' })
                                                     }
                                                     title="Doble clic para editar"
                                                 >
@@ -1330,8 +1333,7 @@ export default function RecetarioClient({
                                                 </td>
                                                 <td
                                                     className={`${cellClass} text-xs text-[#E2A049] font-bold uppercase tracking-wider`}
-                                                    onDoubleClick={() =>
-                                                        setIngEdit({ id: ing.id, field: 'category' })
+                                                    onDoubleClick={() => !isReadOnly && setIngEdit({ id: ing.id, field: 'category' })
                                                     }
                                                     title="Doble clic para editar"
                                                 >
@@ -1376,8 +1378,7 @@ export default function RecetarioClient({
                                                 </td>
                                                 <td
                                                     className={`${cellClass} text-slate-300`}
-                                                    onDoubleClick={() =>
-                                                        setIngEdit({ id: ing.id, field: 'supplier' })
+                                                    onDoubleClick={() => !isReadOnly && setIngEdit({ id: ing.id, field: 'supplier' })
                                                     }
                                                     title="Doble clic para editar"
                                                 >
@@ -1414,8 +1415,7 @@ export default function RecetarioClient({
                                                 </td>
                                                 <td
                                                     className={`${cellClass} text-slate-300`}
-                                                    onDoubleClick={() =>
-                                                        setIngEdit({ id: ing.id, field: 'format' })
+                                                    onDoubleClick={() => !isReadOnly && setIngEdit({ id: ing.id, field: 'format' })
                                                     }
                                                     title="Doble clic para editar"
                                                 >
@@ -1497,8 +1497,7 @@ export default function RecetarioClient({
                                                 </td>
                                                 <td
                                                     className={cellClass}
-                                                    onDoubleClick={() =>
-                                                        setIngEdit({ id: ing.id, field: 'format_price' })
+                                                    onDoubleClick={() => !isReadOnly && setIngEdit({ id: ing.id, field: 'format_price' })
                                                     }
                                                     title="Doble clic para editar"
                                                 >
@@ -1541,6 +1540,7 @@ export default function RecetarioClient({
                                                 <td className="py-3 px-4">
                                                     <button
                                                         type="button"
+                                                        disabled={isReadOnly}
                                                         onClick={() =>
                                                             startTransition(async () => {
                                                                 await toggleIngredientStatus(
@@ -1550,7 +1550,7 @@ export default function RecetarioClient({
                                                                 router.refresh();
                                                             })
                                                         }
-                                                        className={`p-2 rounded-lg border-none cursor-pointer ${
+                                                        className={`p-2 rounded-lg border-none ${isReadOnly ? 'cursor-default' : 'cursor-pointer'} ${
                                                             ing.is_active
                                                                 ? 'bg-emerald-500/10 text-emerald-400'
                                                                 : 'bg-rose-500/10 text-rose-400'
@@ -1563,12 +1563,13 @@ export default function RecetarioClient({
                                                 <td className="py-3 px-4">
                                                     <button
                                                         type="button"
+                                                        disabled={isReadOnly}
                                                         onClick={() =>
                                                             applyIngredientPatch(ing.id, {
                                                                 hide_in_production: !ing.hide_in_production,
                                                             })
                                                         }
-                                                        className={`p-2 rounded-lg border-none cursor-pointer ${
+                                                        className={`p-2 rounded-lg border-none ${isReadOnly ? 'cursor-default' : 'cursor-pointer'} ${
                                                             ing.hide_in_production
                                                                 ? 'bg-[#E2A049]/15 text-[#E2A049]'
                                                                 : 'bg-white/5 text-slate-400'
@@ -1587,30 +1588,32 @@ export default function RecetarioClient({
                                                     </button>
                                                 </td>
                                                 <td className="py-3 px-4">
-                                                    <div className="flex gap-1">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => openIngredientModal(ing)}
-                                                            className="p-2 bg-white/5 text-slate-400 rounded-lg hover:text-[#E2A049] border-none cursor-pointer"
-                                                        >
-                                                            <Pencil size={16} />
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                startTransition(async () => {
-                                                                    if (!confirm('¿Eliminar este insumo?'))
-                                                                        return;
-                                                                    const res = await deleteIngredient(ing.id);
-                                                                    if (!res.success) alert(res.error);
-                                                                    else router.refresh();
-                                                                })
-                                                            }
-                                                            className="p-2 bg-white/5 text-slate-400 rounded-lg hover:text-rose-400 border-none cursor-pointer"
-                                                        >
-                                                            <Trash2 size={16} />
-                                                        </button>
-                                                    </div>
+                                                    {!isReadOnly && (
+                                                        <div className="flex gap-1">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => openIngredientModal(ing)}
+                                                                className="p-2 bg-white/5 text-slate-400 rounded-lg hover:text-[#E2A049] border-none cursor-pointer"
+                                                            >
+                                                                <Pencil size={16} />
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    startTransition(async () => {
+                                                                        if (!confirm('¿Eliminar este insumo?'))
+                                                                            return;
+                                                                        const res = await deleteIngredient(ing.id);
+                                                                        if (!res.success) alert(res.error);
+                                                                        else router.refresh();
+                                                                    })
+                                                                }
+                                                                className="p-2 bg-white/5 text-slate-400 rounded-lg hover:text-rose-400 border-none cursor-pointer"
+                                                            >
+                                                                <Trash2 size={16} />
+                                                            </button>
+                                                        </div>
+                                                    )}
                                                 </td>
                                             </tr>
                                         );
@@ -1720,52 +1723,54 @@ export default function RecetarioClient({
                                             Base {Number(selectedRecipe.base_liters)} L
                                         </p>
                                     </div>
-                                    <div className="flex flex-wrap gap-2 w-full lg:w-auto shrink-0">
-                                        <button
-                                            type="button"
-                                            onClick={() => openRecipeModal(selectedRecipe)}
-                                            className="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-white/5 text-slate-300 text-sm font-bold flex items-center justify-center gap-2 border-none cursor-pointer hover:text-[#E2A049]"
-                                        >
-                                            <Pencil size={14} /> Editar
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                startTransition(async () => {
-                                                    await toggleRecipeStatus(
-                                                        selectedRecipe.id,
-                                                        !selectedRecipe.is_active
-                                                    );
-                                                    router.refresh();
-                                                })
-                                            }
-                                            className={`flex-1 sm:flex-none px-3 py-2 rounded-xl text-sm font-bold border-none cursor-pointer ${
-                                                selectedRecipe.is_active
-                                                    ? 'bg-emerald-500/10 text-emerald-400'
-                                                    : 'bg-rose-500/10 text-rose-400'
-                                            }`}
-                                        >
-                                            {selectedRecipe.is_active ? 'Activa' : 'Inactiva'}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                startTransition(async () => {
-                                                    if (!confirm('¿Eliminar esta receta?')) return;
-                                                    const res = await deleteRecipe(selectedRecipe.id);
-                                                    if (!res.success) alert(res.error);
-                                                    else {
-                                                        setSelectedRecipeId(null);
-                                                        setMobileShowRecipeDetail(false);
+                                    {!isReadOnly && (
+                                        <div className="flex flex-wrap gap-2 w-full lg:w-auto shrink-0">
+                                            <button
+                                                type="button"
+                                                onClick={() => openRecipeModal(selectedRecipe)}
+                                                className="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-white/5 text-slate-300 text-sm font-bold flex items-center justify-center gap-2 border-none cursor-pointer hover:text-[#E2A049]"
+                                            >
+                                                <Pencil size={14} /> Editar
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    startTransition(async () => {
+                                                        await toggleRecipeStatus(
+                                                            selectedRecipe.id,
+                                                            !selectedRecipe.is_active
+                                                        );
                                                         router.refresh();
-                                                    }
-                                                })
-                                            }
-                                            className="px-3 py-2 rounded-xl bg-white/5 text-rose-400 text-sm font-bold border-none cursor-pointer"
-                                        >
-                                            <Trash2 size={14} />
-                                        </button>
-                                    </div>
+                                                    })
+                                                }
+                                                className={`flex-1 sm:flex-none px-3 py-2 rounded-xl text-sm font-bold border-none cursor-pointer ${
+                                                    selectedRecipe.is_active
+                                                        ? 'bg-emerald-500/10 text-emerald-400'
+                                                        : 'bg-rose-500/10 text-rose-400'
+                                                }`}
+                                            >
+                                                {selectedRecipe.is_active ? 'Activa' : 'Inactiva'}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    startTransition(async () => {
+                                                        if (!confirm('¿Eliminar esta receta?')) return;
+                                                        const res = await deleteRecipe(selectedRecipe.id);
+                                                        if (!res.success) alert(res.error);
+                                                        else {
+                                                            setSelectedRecipeId(null);
+                                                            setMobileShowRecipeDetail(false);
+                                                            router.refresh();
+                                                        }
+                                                    })
+                                                }
+                                                className="px-3 py-2 rounded-xl bg-white/5 text-rose-400 text-sm font-bold border-none cursor-pointer"
+                                            >
+                                                <Trash2 size={14} />
+                                            </button>
+                                        </div>
+                                    )}
                                 </div>
 
                                 {/* Mobile: líneas como cards */}

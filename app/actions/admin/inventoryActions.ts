@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath, revalidateTag } from 'next/cache';
-import { validateSession } from '@/lib/adminAuth';
+import { validateSession, validateStaffOrAdminSession } from '@/lib/adminAuth';
 import { createServerClient } from '@/lib/supabaseServer';
 import { normalizeSupplierName } from '@/lib/inventory';
 import {
@@ -19,6 +19,11 @@ import {
 
 async function checkAuth() {
     const isAuth = await validateSession();
+    if (!isAuth) throw new Error('No autorizado. Sesión inválida.');
+}
+
+async function checkStaffOrAdminAuth() {
+    const isAuth = await validateStaffOrAdminSession();
     if (!isAuth) throw new Error('No autorizado. Sesión inválida.');
 }
 
@@ -187,7 +192,7 @@ export async function deleteInventoryItem(id: string) {
 }
 
 export async function saveInventoryCount(raw: InventoryCountSaveInput) {
-    await checkAuth();
+    await checkStaffOrAdminAuth();
     const parsed = InventoryCountSaveSchema.safeParse(raw);
     if (!parsed.success) {
         return { success: false, error: parsed.error.issues[0]?.message || 'Datos inválidos' };
@@ -213,6 +218,6 @@ export async function deleteInventoryCount(countId: string) {
 }
 
 export async function getInventoryCountDetail(countId: string) {
-    await checkAuth();
+    await checkStaffOrAdminAuth();
     return fetchInventoryCountDetail(countId);
 }

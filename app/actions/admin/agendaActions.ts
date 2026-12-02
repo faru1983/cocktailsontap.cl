@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireAdmin } from '@/lib/adminAuth';
+import { requireAdmin, requireStaffOrAdmin } from '@/lib/adminAuth';
 import {
     getAgendaDataForRange,
     saveAgendaChecklistConfig,
@@ -14,7 +14,7 @@ export async function fetchAgendaRangeAction(
     startDate: string,
     endDate: string,
 ): Promise<AgendaRangePayload> {
-    await requireAdmin();
+    await requireStaffOrAdmin();
     return getAgendaDataForRange(startDate, endDate);
 }
 
@@ -22,7 +22,7 @@ export async function saveAgendaChecklistStateAction(
     checklistDate: string,
     checkedKeys: string[],
 ): Promise<{ ok: boolean; error?: string }> {
-    await requireAdmin();
+    await requireStaffOrAdmin();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(checklistDate)) {
         return { ok: false, error: 'Fecha inválida' };
     }

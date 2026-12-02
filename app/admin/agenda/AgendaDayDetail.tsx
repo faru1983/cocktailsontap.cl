@@ -44,6 +44,7 @@ interface AgendaDayDetailProps {
     onToggleChecklistKey: (key: string) => void;
     onToggleManyChecklistKeys: (keys: string[], checkAll: boolean) => void;
     onResetChecklist: () => void;
+    isReadOnly?: boolean;
 }
 
 function buildMapsUrl(address: string): string {
@@ -64,6 +65,7 @@ export default function AgendaDayDetail({
     onToggleChecklistKey,
     onToggleManyChecklistKeys,
     onResetChecklist,
+    isReadOnly = false,
 }: AgendaDayDetailProps) {
     const [tab, setTab] = useState<AgendaDetailTab>('resumen');
 
@@ -429,13 +431,15 @@ export default function AgendaDayDetail({
                                         </h3>
                                     </div>
 
-                                    <Link
-                                        href={`/admin/quotes/${quote.id}`}
-                                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] font-bold text-slate-200"
-                                    >
-                                        Ver ficha
-                                        <ExternalLink size={12} />
-                                    </Link>
+                                    {!isReadOnly && (
+                                        <Link
+                                            href={`/admin/quotes/${quote.id}`}
+                                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] font-bold text-slate-200"
+                                        >
+                                            Ver ficha
+                                            <ExternalLink size={12} />
+                                        </Link>
+                                    )}
                                 </div>
 
                                 {/* Alerta saldo pendiente */}

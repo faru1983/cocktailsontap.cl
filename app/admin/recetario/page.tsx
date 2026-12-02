@@ -1,5 +1,5 @@
 import { createServerClient } from '@/lib/supabaseServer';
-import { requireAdmin } from '@/lib/adminAuth';
+import { requireStaffOrAdmin } from '@/lib/adminAuth';
 import type { Metadata } from 'next';
 import RecetarioClient from './RecetarioClient';
 
@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
 type SearchParams = Promise<{ tab?: string }>;
 
 export default async function RecetarioPage({ searchParams }: { searchParams: SearchParams }) {
-    await requireAdmin();
+    const role = await requireStaffOrAdmin();
     const { tab } = await searchParams;
     const db = createServerClient();
 
@@ -53,6 +53,7 @@ export default async function RecetarioPage({ searchParams }: { searchParams: Se
                 products={productsRes.data || []}
                 categories={categoriesRes.data || []}
                 initialTab={tab}
+                isReadOnly={role === 'staff'}
             />
         </div>
     );

@@ -103,9 +103,10 @@ function getNextWeekendYmd(todayYmd: string): string {
 interface AgendaClientProps {
     initialToday: string;
     initialPayload: AgendaRangePayload;
+    isReadOnly?: boolean;
 }
 
-export default function AgendaClient({ initialToday, initialPayload }: AgendaClientProps) {
+export default function AgendaClient({ initialToday, initialPayload, isReadOnly = false }: AgendaClientProps) {
     const [payload, setPayload] = useState<AgendaRangePayload>(initialPayload);
     const [view, setView] = useState<CalendarView>('week');
     const [selectedDate, setSelectedDate] = useState<string>(initialToday);
@@ -296,14 +297,16 @@ export default function AgendaClient({ initialToday, initialPayload }: AgendaCli
                     </div>
                 </div>
 
-                <button
-                    type="button"
-                    onClick={() => setShowConfig(true)}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-admin-surface border border-admin-border hover:border-slate-500 text-sm font-bold text-slate-200 shadow-lg shadow-black/20"
-                >
-                    <Settings2 size={16} className="text-primary" />
-                    Configurar reglas
-                </button>
+                {!isReadOnly && (
+                    <button
+                        type="button"
+                        onClick={() => setShowConfig(true)}
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-admin-surface border border-admin-border hover:border-slate-500 text-sm font-bold text-slate-200 shadow-lg shadow-black/20"
+                    >
+                        <Settings2 size={16} className="text-primary" />
+                        Configurar reglas
+                    </button>
+                )}
             </header>
 
             {/* Controles: Vistas + Atajos + Filtros */}
@@ -584,9 +587,10 @@ export default function AgendaClient({ initialToday, initialPayload }: AgendaCli
                 onToggleChecklistKey={handleToggleChecklistKey}
                 onToggleManyChecklistKeys={handleToggleManyChecklistKeys}
                 onResetChecklist={handleResetChecklist}
+                isReadOnly={isReadOnly}
             />
 
-            {showConfig && (
+            {!isReadOnly && showConfig && (
                 <AgendaConfigModal
                     initialConfig={payload.config}
                     catalog={payload.catalog}

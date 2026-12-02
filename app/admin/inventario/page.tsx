@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { requireAdmin } from '@/lib/adminAuth';
+import { requireStaffOrAdmin } from '@/lib/adminAuth';
 import { PROJECT_TIMEZONE } from '@/lib/config';
 import { dateKeyInTz } from '@/lib/services/productionService';
 import { fetchInventoryDashboardData } from '@/lib/services/inventoryService';
@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic';
 type SearchParams = Promise<{ tab?: string }>;
 
 export default async function InventarioPage({ searchParams }: { searchParams: SearchParams }) {
-    await requireAdmin();
+    const role = await requireStaffOrAdmin();
     const { tab } = await searchParams;
     const payload = await fetchInventoryDashboardData();
     const initialToday = dateKeyInTz(new Date(), PROJECT_TIMEZONE);
@@ -25,6 +25,7 @@ export default async function InventarioPage({ searchParams }: { searchParams: S
                 initialPayload={payload}
                 initialToday={initialToday}
                 initialTab={tab}
+                isReadOnly={role === 'staff'}
             />
         </div>
     );

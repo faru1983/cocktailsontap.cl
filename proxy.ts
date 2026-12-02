@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { SESSION_COOKIE, verifySessionTokenValue } from '@/lib/adminAuth';
+import { isStaffAllowedPath, SESSION_COOKIE, verifySessionToken } from '@/lib/adminAuth';
 
 export async function proxy(request: NextRequest) {
     const { pathname } = request.nextUrl;
@@ -7,11 +7,16 @@ export async function proxy(request: NextRequest) {
     // Only protect /admin routes (but not /admin/login itself)
     if (pathname.startsWith('/admin') && !pathname.startsWith('/admin/login')) {
         const session = request.cookies.get(SESSION_COOKIE);
+        const parsed = session?.value ? verifySessionToken(session.value) : null;
 
-        if (!session?.value || !verifySessionTokenValue(session.value)) {
+        if (!parsed) {
             const loginUrl = new URL('/admin/login', request.url);
             loginUrl.searchParams.set('from', pathname);
             return NextResponse.redirect(loginUrl);
+        }
+
+        if (parsed.role === 'staff' && !isStaffAllowedPath(pathname)) {
+            return NextResponse.redirect(new URL('/admin/agenda', request.url));
         }
     }
 

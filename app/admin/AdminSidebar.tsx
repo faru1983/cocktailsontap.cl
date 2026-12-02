@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { adminLogout } from '@/app/actions/admin/authActions';
+import { isStaffAllowedPath, type AdminRole } from '@/lib/adminRoles';
 import {
     LayoutDashboard,
     CalendarDays,
@@ -44,8 +45,10 @@ const navItems = [
     { href: '/admin/settings', label: 'Configuración', icon: Settings },
 ];
 
-export default function AdminSidebar() {
+export default function AdminSidebar({ role = 'admin' }: { role?: AdminRole }) {
     const pathname = usePathname();
+    const visibleNavItems =
+        role === 'staff' ? navItems.filter((item) => isStaffAllowedPath(item.href)) : navItems;
     const [open, setOpen] = useState(false);
     const [isMounted, setIsMounted] = useState(false);
     const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -127,7 +130,7 @@ export default function AdminSidebar() {
             </div>
 
             <nav className="flex-1 px-3 py-6 space-y-1 overflow-y-auto hide-scrollbar">
-                {navItems.map((item) => {
+                {visibleNavItems.map((item) => {
                     const Icon = item.icon;
                     const isActive =
                         item.href === '/admin' ? pathname === '/admin' : pathname.startsWith(item.href);

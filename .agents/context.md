@@ -41,6 +41,16 @@
 
 ## Ultimos Cambios
 
+### 02-12-2026 (2) — Acceso con rol `staff` (Producción) en `/admin`
+- **Autenticación y proxy ([`lib/adminAuth.ts`](file:///c:/Webs/cocktailsontap.cl/lib/adminAuth.ts), [`proxy.ts`](file:///c:/Webs/cocktailsontap.cl/proxy.ts), [`app/actions/admin/authActions.ts`](file:///c:/Webs/cocktailsontap.cl/app/actions/admin/authActions.ts)):**
+  - Agregada segunda clave de acceso vía variable de entorno `STAFF_PASSWORD` (rol `staff`) en el mismo login de `/admin/login`.
+  - Token firmado `role.exp.nonce.hmac` (retrocompatible con tokens legados de 3 partes). Si inicia sesión `staff`, redirige por defecto a `/admin/agenda` y `proxy.ts` restringe la navegación exclusivamente a `/admin/agenda`, `/admin/recetario` y `/admin/inventario`.
+- **Layout y permisos por módulo ([`app/admin/layout.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/layout.tsx), [`AdminSidebar.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/AdminSidebar.tsx), `agenda/`, `recetario/`, `inventario/`):**
+  - `AdminSidebar` filtra las rutas visibles para `staff` y `layout.tsx` oculta `QuickExpenseMobile`.
+  - **Agenda**: solo lectura de pedidos/resumen + permiso para marcar el checklist diario (`saveAgendaChecklistStateAction`); bloqueada la edición de reglas (`saveAgendaConfigAction`) y links a fichas de cotización.
+  - **Recetario**: 100% solo lectura (ocultos botones de crear/editar/eliminar y edición inline; mutaciones bloqueadas en servidor).
+  - **Inventario**: lectura de stock/compras + permiso para registrar tomas de inventario (`saveInventoryCount`), bloqueando creación/edición/eliminación de ítems maestros, precios, proveedores o historial de tomas.
+
 ### 02-12-2026 — Invalidación inmediata de caché en cobertura/eventos (`/admin`)
 - **`app/actions/admin/adminActions.ts`**: reemplazado `revalidateTag('product-data', 'max')` por `updateTag('product-data')` en `revalidateCoveragePaths()`, `saveEventType()` y `deleteEventType()`, evitando respuestas *stale* en `/api/mcp` (`get_catalog_and_delivery`) al modificar cobertura regional/comunal o temáticas desde `/admin/settings`.
 

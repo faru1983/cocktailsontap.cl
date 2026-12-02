@@ -94,10 +94,12 @@ export default function InventarioClient({
     initialPayload,
     initialToday,
     initialTab,
+    isReadOnly = false,
 }: {
     initialPayload: InventoryDashboardPayload;
     initialToday: string;
     initialTab?: string;
+    isReadOnly?: boolean;
 }) {
     const router = useRouter();
     const [isPending, startTransition] = useTransition();
@@ -500,13 +502,15 @@ export default function InventarioClient({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">
-                    <button
-                        type="button"
-                        onClick={() => openItemModal()}
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-sm font-bold cursor-pointer transition-colors"
-                    >
-                        <Plus size={16} /> Producto
-                    </button>
+                    {!isReadOnly && (
+                        <button
+                            type="button"
+                            onClick={() => openItemModal()}
+                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-sm font-bold cursor-pointer transition-colors"
+                        >
+                            <Plus size={16} /> Producto
+                        </button>
+                    )}
                     <button
                         type="button"
                         onClick={shareContextualWhatsApp}
@@ -786,26 +790,30 @@ export default function InventarioClient({
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-1 shrink-0">
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    applyPatch(item.id, {
-                                                        id: item.id,
-                                                        is_active: !item.is_active,
-                                                    })
-                                                }
-                                                className="p-2 rounded-xl bg-white/5 text-slate-400 border-none cursor-pointer"
-                                                title={item.is_active ? 'Desactivar' : 'Activar'}
-                                            >
-                                                {item.is_active ? <Eye size={15} /> : <EyeOff size={15} />}
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => openItemModal(item)}
-                                                className="p-2 rounded-xl bg-white/5 text-slate-400 hover:text-[#E2A049] border-none cursor-pointer"
-                                            >
-                                                <Pencil size={15} />
-                                            </button>
+                                            {!isReadOnly && (
+                                                <>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            applyPatch(item.id, {
+                                                                id: item.id,
+                                                                is_active: !item.is_active,
+                                                            })
+                                                        }
+                                                        className="p-2 rounded-xl bg-white/5 text-slate-400 border-none cursor-pointer"
+                                                        title={item.is_active ? 'Desactivar' : 'Activar'}
+                                                    >
+                                                        {item.is_active ? <Eye size={15} /> : <EyeOff size={15} />}
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => openItemModal(item)}
+                                                        className="p-2 rounded-xl bg-white/5 text-slate-400 hover:text-[#E2A049] border-none cursor-pointer"
+                                                    >
+                                                        <Pencil size={15} />
+                                                    </button>
+                                                </>
+                                            )}
                                         </div>
                                     </div>
 
@@ -849,14 +857,16 @@ export default function InventarioClient({
                                                 type="number"
                                                 min={0}
                                                 step="any"
+                                                disabled={isReadOnly}
                                                 key={`m-opt-${item.id}-${item.optimal_stock}`}
                                                 defaultValue={item.optimal_stock}
                                                 onBlur={(e) => {
+                                                    if (isReadOnly) return;
                                                     const valNum = parseDecimalInput(e.target.value);
                                                     if (valNum === item.optimal_stock) return;
                                                     applyPatch(item.id, { id: item.id, optimal_stock: valNum });
                                                 }}
-                                                className="w-full bg-[#0d1117] border border-white/10 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-[#E2A049]/50"
+                                                className="w-full bg-[#0d1117] border border-white/10 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-[#E2A049]/50 disabled:opacity-70"
                                             />
                                         </div>
                                         <div>
@@ -867,14 +877,16 @@ export default function InventarioClient({
                                                 type="number"
                                                 min={0}
                                                 step={1}
+                                                disabled={isReadOnly}
                                                 key={`m-prc-${item.id}-${item.unit_price}`}
                                                 defaultValue={item.unit_price}
                                                 onBlur={(e) => {
+                                                    if (isReadOnly) return;
                                                     const valNum = Math.max(0, Math.round(Number(e.target.value) || 0));
                                                     if (valNum === item.unit_price) return;
                                                     applyPatch(item.id, { id: item.id, unit_price: valNum });
                                                 }}
-                                                className="w-full bg-[#0d1117] border border-white/10 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-[#E2A049]/50"
+                                                className="w-full bg-[#0d1117] border border-white/10 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-[#E2A049]/50 disabled:opacity-70"
                                             />
                                         </div>
                                     </div>
@@ -941,9 +953,11 @@ export default function InventarioClient({
                                                         type="number"
                                                         min={0}
                                                         step={1}
+                                                        disabled={isReadOnly}
                                                         key={`d-prc-${item.id}-${item.unit_price}`}
                                                         defaultValue={item.unit_price}
                                                         onBlur={(e) => {
+                                                            if (isReadOnly) return;
                                                             const valNum = Math.max(
                                                                 0,
                                                                 Math.round(Number(e.target.value) || 0)
@@ -954,7 +968,7 @@ export default function InventarioClient({
                                                                 unit_price: valNum,
                                                             });
                                                         }}
-                                                        className="w-24 text-right bg-[#0d1117] border border-white/10 rounded-lg px-2 py-1 text-xs font-bold text-slate-200 outline-none focus:border-[#E2A049]/50 tabular-nums"
+                                                        className="w-24 text-right bg-[#0d1117] border border-white/10 rounded-lg px-2 py-1 text-xs font-bold text-slate-200 outline-none focus:border-[#E2A049]/50 tabular-nums disabled:opacity-70"
                                                     />
                                                 </td>
                                                 <td className="py-3 px-3 text-right text-sm font-black text-white tabular-nums">
@@ -968,9 +982,11 @@ export default function InventarioClient({
                                                         type="number"
                                                         min={0}
                                                         step="any"
+                                                        disabled={isReadOnly}
                                                         key={`d-opt-${item.id}-${item.optimal_stock}`}
                                                         defaultValue={item.optimal_stock}
                                                         onBlur={(e) => {
+                                                            if (isReadOnly) return;
                                                             const valNum = parseDecimalInput(e.target.value);
                                                             if (valNum === item.optimal_stock) return;
                                                             applyPatch(item.id, {
@@ -978,7 +994,7 @@ export default function InventarioClient({
                                                                 optimal_stock: valNum,
                                                             });
                                                         }}
-                                                        className="w-20 text-right bg-[#0d1117] border border-white/10 rounded-lg px-2 py-1 text-xs font-bold text-[#E2A049] outline-none focus:border-[#E2A049]/50 tabular-nums"
+                                                        className="w-20 text-right bg-[#0d1117] border border-white/10 rounded-lg px-2 py-1 text-xs font-bold text-[#E2A049] outline-none focus:border-[#E2A049]/50 tabular-nums disabled:opacity-70"
                                                     />
                                                 </td>
                                                 <td className="py-3 px-3 text-right text-xs font-black tabular-nums">
@@ -993,52 +1009,54 @@ export default function InventarioClient({
                                                     )}
                                                 </td>
                                                 <td className="py-3 px-4 text-right">
-                                                    <div className="inline-flex items-center gap-1">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                applyPatch(item.id, {
-                                                                    id: item.id,
-                                                                    is_active: !item.is_active,
-                                                                })
-                                                            }
-                                                            className="p-1.5 rounded-lg bg-white/5 text-slate-400 hover:text-white border-none cursor-pointer"
-                                                            title={item.is_active ? 'Desactivar' : 'Activar'}
-                                                        >
-                                                            {item.is_active ? (
-                                                                <Eye size={14} />
-                                                            ) : (
-                                                                <EyeOff size={14} />
-                                                            )}
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => openItemModal(item)}
-                                                            className="p-1.5 rounded-lg bg-white/5 text-slate-400 hover:text-[#E2A049] border-none cursor-pointer"
-                                                            title="Editar"
-                                                        >
-                                                            <Pencil size={14} />
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                startTransition(async () => {
-                                                                    if (!confirm(`¿Eliminar "${item.name}"?`)) return;
-                                                                    const res = await deleteInventoryItem(item.id);
-                                                                    if (!res.success) {
-                                                                        showBanner('err', res.error || 'Error');
-                                                                    } else {
-                                                                        showBanner('ok', 'Producto eliminado.');
-                                                                        router.refresh();
-                                                                    }
-                                                                })
-                                                            }
-                                                            className="p-1.5 rounded-lg bg-red-500/10 text-red-400/70 hover:text-red-400 border-none cursor-pointer"
-                                                            title="Eliminar"
-                                                        >
-                                                            <Trash2 size={14} />
-                                                        </button>
-                                                    </div>
+                                                    {!isReadOnly && (
+                                                        <div className="inline-flex items-center gap-1">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    applyPatch(item.id, {
+                                                                        id: item.id,
+                                                                        is_active: !item.is_active,
+                                                                    })
+                                                                }
+                                                                className="p-1.5 rounded-lg bg-white/5 text-slate-400 hover:text-white border-none cursor-pointer"
+                                                                title={item.is_active ? 'Desactivar' : 'Activar'}
+                                                            >
+                                                                {item.is_active ? (
+                                                                    <Eye size={14} />
+                                                                ) : (
+                                                                    <EyeOff size={14} />
+                                                                )}
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => openItemModal(item)}
+                                                                className="p-1.5 rounded-lg bg-white/5 text-slate-400 hover:text-[#E2A049] border-none cursor-pointer"
+                                                                title="Editar"
+                                                            >
+                                                                <Pencil size={14} />
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    startTransition(async () => {
+                                                                        if (!confirm(`¿Eliminar "${item.name}"?`)) return;
+                                                                        const res = await deleteInventoryItem(item.id);
+                                                                        if (!res.success) {
+                                                                            showBanner('err', res.error || 'Error');
+                                                                        } else {
+                                                                            showBanner('ok', 'Producto eliminado.');
+                                                                            router.refresh();
+                                                                        }
+                                                                    })
+                                                                }
+                                                                className="p-1.5 rounded-lg bg-red-500/10 text-red-400/70 hover:text-red-400 border-none cursor-pointer"
+                                                                title="Eliminar"
+                                                            >
+                                                                <Trash2 size={14} />
+                                                            </button>
+                                                        </div>
+                                                    )}
                                                 </td>
                                             </tr>
                                         );
@@ -1129,26 +1147,28 @@ export default function InventarioClient({
                                                     Ver detalle
                                                 </button>
                                             )}
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    startTransition(async () => {
-                                                        if (!confirm('¿Eliminar esta toma del historial?')) return;
-                                                        const res = await deleteInventoryCount(c.id);
-                                                        if (!res.success) {
-                                                            showBanner('err', res.error || 'Error');
-                                                        } else {
-                                                            if (editingCountId === c.id) setEditingCountId(null);
-                                                            showBanner('ok', 'Toma eliminada.');
-                                                            router.refresh();
-                                                        }
-                                                    })
-                                                }
-                                                className="p-1.5 rounded-lg bg-red-500/10 text-red-400/70 hover:text-red-400 border-none cursor-pointer"
-                                                title="Eliminar toma"
-                                            >
-                                                <Trash2 size={14} />
-                                            </button>
+                                            {!isReadOnly && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        startTransition(async () => {
+                                                            if (!confirm('¿Eliminar esta toma del historial?')) return;
+                                                            const res = await deleteInventoryCount(c.id);
+                                                            if (!res.success) {
+                                                                showBanner('err', res.error || 'Error');
+                                                            } else {
+                                                                if (editingCountId === c.id) setEditingCountId(null);
+                                                                showBanner('ok', 'Toma eliminada.');
+                                                                router.refresh();
+                                                            }
+                                                        })
+                                                    }
+                                                    className="p-1.5 rounded-lg bg-red-500/10 text-red-400/70 hover:text-red-400 border-none cursor-pointer"
+                                                    title="Eliminar toma"
+                                                >
+                                                    <Trash2 size={14} />
+                                                </button>
+                                            )}
                                         </div>
                                     </div>
                                 ))}
