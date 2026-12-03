@@ -1,4 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { after } from 'next/server';
 import { z } from 'zod';
 import { SITE_URL, MURO_INSTALLATION_COST, MURO_MIN_LITERS, PORTATIL_MIN_LITERS, COCKTAILS_PER_LITER } from '@/lib/config';
 import { fetchAllProductData } from '@/lib/serverData';
@@ -18,6 +19,24 @@ import { normalizeQuoteSource } from '@/lib/quoteSource';
 import { createQuoteCore } from '@/lib/services/createQuoteCore';
 import { updateDraftQuoteCore } from '@/lib/services/updateDraftQuoteCore';
 import { syncMcpEventQuoteToDeskcomm } from '@/lib/services/deskcommService';
+
+/** Ejecuta la sincronización hacia DeskcommCRM en segundo plano para evitar timeouts en el cliente MCP. */
+function scheduleMcpDeskcommSync(payload: Parameters<typeof syncMcpEventQuoteToDeskcomm>[0]): boolean {
+    const runSync = async () => {
+        try {
+            await syncMcpEventQuoteToDeskcomm(payload);
+        } catch (err) {
+            console.error('[cocktailsMcpServer] Error en syncMcpEventQuoteToDeskcomm en segundo plano:', err);
+        }
+    };
+    try {
+        after(runSync);
+        return true;
+    } catch {
+        void runSync();
+        return false;
+    }
+}
 import { buildEmptyDaySummary, evaluateCapacityForRequest } from '@/lib/eventCapacity';
 import { getEventOccupancyByDateRange } from '@/lib/services/eventCapacityService';
 import {
@@ -1296,7 +1315,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 const itemsSummary = summary.items
                     .map((i) => `${formatProductWithVariant(i.name, i.variant)} ${i.selectedSize}${i.quantity > 1 ? ` ×${i.quantity}` : ''}`)
                     .join('; ');
-                const crmSync = await syncMcpEventQuoteToDeskcomm({
+                const crmSyncScheduled = scheduleMcpDeskcommSync({
                     deskcommContactId: ctx.contactId ?? null,
                     phone: state.contact.phone || ctx.contactPhone || null,
                     email: state.contact.email || null,
@@ -1319,7 +1338,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                         result.token,
                         result.status ?? 'draft',
                         finalTotalClp,
-                        { crmLeadSynced: crmSync.synced }
+                        { crmLeadSynced: crmSyncScheduled }
                     )
                 );
             } catch (err) {
@@ -1509,7 +1528,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 const updatedItemsSummary = mappedUpdatedItems
                     .map((i) => `${formatProductWithVariant(i.name, i.variant)} ${i.size}${i.quantity > 1 ? ` ×${i.quantity}` : ''}`)
                     .join('; ');
-                const crmSync = await syncMcpEventQuoteToDeskcomm({
+                const crmSyncScheduled = scheduleMcpDeskcommSync({
                     deskcommContactId: ctx.contactId ?? null,
                     phone: existingQuote.client_phone || ctx.contactPhone || null,
                     email: args.email?.trim() || existingQuote.client_email || null,
@@ -1529,7 +1548,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 return okResult({
                     success: true,
                     updated: true,
-                    crmLeadSynced: crmSync.synced,
+                    crmLeadSynced: crmSyncScheduled,
                     quoteId: existingQuote.id,
                     token,
                     status: 'draft',

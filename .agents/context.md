@@ -41,6 +41,9 @@
 
 ## Ultimos Cambios
 
+### 03-12-2026 — Sincronización CRM en segundo plano (`after()`) en `/api/mcp`
+- **[`lib/mcp/cocktailsMcpServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/cocktailsMcpServer.ts):** extraído el helper `scheduleMcpDeskcommSync` usando `after()` de `next/server` para ejecutar `syncMcpEventQuoteToDeskcomm` en segundo plano al crear (`create_event_quote_or_reservation`) o actualizar (`update_event_quote`) cotizaciones de eventos vía MCP, evitando que la respuesta supere el timeout de `~8s` del cliente MCP en DeskcommCRM.
+
 ### 02-12-2026 (5) — Catálogo continuo con scroll-spy automático en `/eventos` y `/barriles`
 - **Hook y componente compartido ([`hooks/useCategoryScrollSpy.ts`](file:///c:/Webs/cocktailsontap.cl/hooks/useCategoryScrollSpy.ts), [`components/catalog/ScrollSpyCatalog.tsx`](file:///c:/Webs/cocktailsontap.cl/components/catalog/ScrollSpyCatalog.tsx)):**
   - Muestra todas las categorías con productos en secciones verticales continuas para que el cliente vea Clásicos, Combinados, Mocktails (y Otros en `/barriles`) al bajar sin quedarse atrapado en una sola pestaña.
