@@ -39,6 +39,7 @@ function serializeImmediatePart(p: UpdateDraftQuoteInput): string {
             product_id: i.product_id ?? null,
             size: i.size,
             quantity: i.quantity,
+            variant: i.variant ?? null,
         })),
     });
 }

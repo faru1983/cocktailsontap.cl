@@ -41,6 +41,9 @@
 
 ## Ultimos Cambios
 
+### 03-12-2026 (2) — Autoguardado de variantes (ej. bebida en Piscola) en `/cotizar/[token]`
+- **[`hooks/useDraftQuoteAutoSave.ts`](file:///c:/Webs/cocktailsontap.cl/hooks/useDraftQuoteAutoSave.ts):** incluido `variant: i.variant ?? null` en `serializeImmediatePart()` para que cambiar la variante/bebida de un producto en cotizaciones borrador dispare el autoguardado (`updateDraftQuoteCore`) y persista al recargar la página.
+
 ### 03-12-2026 — Sincronización CRM en segundo plano (`after()`) en `/api/mcp`
 - **[`lib/mcp/cocktailsMcpServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/cocktailsMcpServer.ts):** extraído el helper `scheduleMcpDeskcommSync` usando `after()` de `next/server` para ejecutar `syncMcpEventQuoteToDeskcomm` en segundo plano al crear (`create_event_quote_or_reservation`) o actualizar (`update_event_quote`) cotizaciones de eventos vía MCP, evitando que la respuesta supere el timeout de `~8s` del cliente MCP en DeskcommCRM.
 
