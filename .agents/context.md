@@ -41,6 +41,11 @@
 
 ## Ultimos Cambios
 
+### 04-12-2026 — Optimización de consumo de CPU en Vercel (`/barriles/[slug]`, `/cotizar/[token]` y `robots.ts`)
+- **[`app/barriles/[slug]/page.tsx`](file:///c:/Webs/cocktailsontap.cl/app/barriles/[slug]/page.tsx):** agregados `generateStaticParams()` y `revalidate = 86400` para pre-generar en build/CDN todas las fichas individuales de barriles (evitando ejecuciones serverless por cada visita o bot).
+- **[`lib/services/publicQuoteLoader.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/publicQuoteLoader.ts), [`app/cotizar/[token]/page.tsx`](file:///c:/Webs/cocktailsontap.cl/app/cotizar/[token]/page.tsx), [`app/cotizar/[token]/reservar/page.tsx`](file:///c:/Webs/cocktailsontap.cl/app/cotizar/[token]/reservar/page.tsx):** unificada la carga de cotizaciones públicas mediante `getPublicQuoteByToken` envuelto en `React.cache`, eliminando la doble consulta a Supabase entre `generateMetadata` y la página.
+- **[`app/robots.ts`](file:///c:/Webs/cocktailsontap.cl/app/robots.ts):** bloqueados rastreadores de IA/scraping (`GPTBot`, `ChatGPT-User`, `CCBot`, `Bytespider`, `ClaudeBot`, `anthropic-ai`, `Google-Extended`, `PerplexityBot`, `Amazonbot`) y agregado `/admin/` a `disallow`. Verificado con `npx tsc --noEmit` sin errores (en local, pendiente de `git push`).
+
 ### 03-12-2026 (2) — Autoguardado de variantes (ej. bebida en Piscola) en `/cotizar/[token]`
 - **[`hooks/useDraftQuoteAutoSave.ts`](file:///c:/Webs/cocktailsontap.cl/hooks/useDraftQuoteAutoSave.ts):** incluido `variant: i.variant ?? null` en `serializeImmediatePart()` para que cambiar la variante/bebida de un producto en cotizaciones borrador dispare el autoguardado (`updateDraftQuoteCore`) y persista al recargar la página.
 

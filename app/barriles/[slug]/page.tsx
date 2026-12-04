@@ -10,6 +10,22 @@ interface Props {
     params: Promise<{ slug: string }>;
 }
 
+export const revalidate = 86400;
+
+export async function generateStaticParams() {
+    const { products } = await fetchAllProductData();
+    const seen = new Set<string>();
+    const params: { slug: string }[] = [];
+    for (const product of products) {
+        const slug = slugifyProductName(product.name);
+        if (slug && !seen.has(slug)) {
+            seen.add(slug);
+            params.push({ slug });
+        }
+    }
+    return params;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const { slug } = await params;
     const { products } = await fetchAllProductData();
