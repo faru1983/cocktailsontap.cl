@@ -41,6 +41,9 @@
 
 ## Ultimos Cambios
 
+### 04-12-2026 (2) — Tolerancia de alias `eventDate` y `eventTime` en `/api/mcp`
+- **[`lib/mcp/cocktailsMcpServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/cocktailsMcpServer.ts):** agregados `event.eventDate` (alias opcional de `event.date`) y `event.eventTime` (alias opcional de `event.startTime`) en `create_event_quote_or_reservation`, evitando errores `-32602` cuando el LLM envía esos nombres alternativos al emitir cotizaciones desde WhatsApp. Verificado con `npx tsc --noEmit` sin errores.
+
 ### 04-12-2026 — Optimización de consumo de CPU en Vercel (`/barriles/[slug]`, `/cotizar/[token]` y `robots.ts`)
 - **[`app/barriles/[slug]/page.tsx`](file:///c:/Webs/cocktailsontap.cl/app/barriles/[slug]/page.tsx):** agregados `generateStaticParams()` y `revalidate = 86400` para pre-generar en build/CDN todas las fichas individuales de barriles (evitando ejecuciones serverless por cada visita o bot).
 - **[`lib/services/publicQuoteLoader.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/publicQuoteLoader.ts), [`app/cotizar/[token]/page.tsx`](file:///c:/Webs/cocktailsontap.cl/app/cotizar/[token]/page.tsx), [`app/cotizar/[token]/reservar/page.tsx`](file:///c:/Webs/cocktailsontap.cl/app/cotizar/[token]/reservar/page.tsx):** unificada la carga de cotizaciones públicas mediante `getPublicQuoteByToken` envuelto en `React.cache`, eliminando la doble consulta a Supabase entre `generateMetadata` y la página.

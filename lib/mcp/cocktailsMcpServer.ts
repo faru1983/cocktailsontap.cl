@@ -1087,8 +1087,10 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                     type: z.string().optional(),
                     eventType: z.string().optional(),
                     otherType: z.string().optional(),
-                    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('YYYY-MM-DD'),
+                    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('YYYY-MM-DD'),
+                    eventDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
                     startTime: z.string().optional(),
+                    eventTime: z.string().optional(),
                     pickupDate: z.string().optional(),
                     pickupTime: z.string().optional(),
                     comuna: z.string().optional(),
@@ -1124,6 +1126,11 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 const resolvedComuna = (args.client.comuna || args.event.comuna || '').trim();
                 const resolvedAddress = (args.client.address || args.event.address || '').trim();
                 const resolvedEventType = (args.event.type || args.event.eventType || '').trim() || undefined;
+                const resolvedEventDate = (args.event.date || args.event.eventDate || '').trim();
+                if (!resolvedEventDate) {
+                    return errorResult('Falta la fecha del evento (event.date en formato YYYY-MM-DD).');
+                }
+                const resolvedStartTime = (args.event.startTime || args.event.eventTime || '').trim() || undefined;
                 const phoneFallback = normalizeContactPhone(args.client.phone) ?? normalizeContactPhone(ctx.contactPhone);
                 const parsed = IntegrationEventQuoteSchema.safeParse({
                     source: 'whatsapp',
@@ -1142,8 +1149,8 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                     event: {
                         type: resolvedEventType,
                         otherType: args.event.otherType,
-                        date: args.event.date,
-                        startTime: args.event.startTime,
+                        date: resolvedEventDate,
+                        startTime: resolvedStartTime,
                         pickupDate: args.event.pickupDate,
                         pickupTime: args.event.pickupTime,
                     },
