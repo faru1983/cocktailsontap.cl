@@ -35,6 +35,7 @@ import {
     listMarketingTemplates,
     listWhatsappCampaigns,
     renderWhatsappCampaignMessage,
+    resolveWhatsappRecipientsWithExclusions,
     saveMarketingTemplate,
     saveMarketingWaSafetyConfig,
     updateWhatsappCampaignStatus,
@@ -393,11 +394,20 @@ const WaSafetySchema = z.object({
     handoffToHumanOnSend: z.boolean(),
 });
 
+const WaExclusionsSchema = z.object({
+    emailCampaignId: z.number().int().positive().nullable().optional(),
+    excludeEmailClicks: z.boolean().optional(),
+    excludeEmailOpens: z.boolean().optional(),
+    excludeQuotedOrBoughtSince: z.string().trim().nullable().optional(),
+    manualExcludeText: z.string().trim().max(10000).nullable().optional(),
+});
+
 const EnqueueWaCampaignSchema = z.object({
     name: z.string().trim().min(2, 'Ingresa un nombre para la campaña').max(120),
     segmentKeys: z.array(SegmentKeySchema).min(1, 'Selecciona al menos una audiencia'),
     messageTemplate: z.string().trim().min(10, 'El mensaje es muy corto').max(2000),
     mediaUrl: z.string().trim().max(500).nullable().optional(),
+    exclusions: WaExclusionsSchema.optional(),
 });
 
 export async function uploadMarketingImageAction(formData: FormData) {
@@ -526,16 +536,41 @@ export async function sendWhatsappMarketingTestAction(rawInput: {
     }
 }
 
+export async function previewWhatsappExclusionsAction(rawInput: {
+    segmentKeys: MarketingSegmentKey[];
+    exclusions?: z.infer<typeof WaExclusionsSchema>;
+}) {
+    await requireAdmin();
+    try {
+        const segmentKeys = z.array(SegmentKeySchema).min(1).parse(rawInput.segmentKeys);
+        const exclusions = rawInput.exclusions
+            ? WaExclusionsSchema.parse(rawInput.exclusions)
+            : undefined;
+        const result = await resolveWhatsappRecipientsWithExclusions(segmentKeys, exclusions);
+        return {
+            ok: true as const,
+            includedCount: result.included.length,
+            totalBeforeExclusions: result.totalBeforeExclusions,
+            excludedCount: result.excludedCount,
+        };
+    } catch (err) {
+        return {
+            ok: false as const,
+            error: err instanceof Error ? err.message : 'Error calculando exclusiones',
+        };
+    }
+}
+
 export async function enqueueWhatsappCampaignAction(
     rawInput: z.infer<typeof EnqueueWaCampaignSchema>
 ) {
     await requireAdmin();
     try {
         const input = EnqueueWaCampaignSchema.parse(rawInput);
-        const campaign = await enqueueWhatsappCampaign(input);
+        const { campaign, excludedCount } = await enqueueWhatsappCampaign(input);
         const campaigns = await listWhatsappCampaigns();
         revalidatePath('/admin/marketing');
-        return { ok: true as const, campaign, campaigns };
+        return { ok: true as const, campaign, excludedCount, campaigns };
     } catch (err) {
         return {
             ok: false as const,

@@ -671,6 +671,7 @@ export default function MarketingClient({
                             suppressedPhonesCount={suppressedPhonesCount}
                             safetyConfig={waSafetyConfig}
                             campaigns={waCampaigns}
+                            sentEmailCampaigns={sentCampaigns}
                             templates={templates}
                             selectedTemplate={selectedWaTemplate}
                             onClearSelectedTemplate={() => setSelectedWaTemplate(null)}

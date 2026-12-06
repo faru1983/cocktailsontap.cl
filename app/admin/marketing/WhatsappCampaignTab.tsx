@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from 'react';
 import {
     AlertTriangle,
     CheckCircle2,
+    Filter,
     Loader2,
     Lock,
     Pause,
@@ -21,6 +22,7 @@ import {
     MARKETING_SEGMENTS,
     type MarketingSegmentKey,
 } from '@/lib/services/marketingAudienceService';
+import type { MailrelaySentCampaign } from '@/lib/services/mailrelayService';
 import type {
     MarketingTemplate,
     MarketingWaCampaign,
@@ -28,6 +30,7 @@ import type {
 } from '@/lib/services/marketingWhatsappService';
 import {
     enqueueWhatsappCampaignAction,
+    previewWhatsappExclusionsAction,
     refreshWhatsappMarketingAction,
     saveMarketingTemplateAction,
     sendWhatsappMarketingTestAction,
@@ -41,6 +44,7 @@ interface Props {
     suppressedPhonesCount: number;
     safetyConfig: MarketingWaSafetyConfig;
     campaigns: MarketingWaCampaign[];
+    sentEmailCampaigns?: MailrelaySentCampaign[];
     templates: MarketingTemplate[];
     selectedTemplate: MarketingTemplate | null;
     onClearSelectedTemplate: () => void;
@@ -63,6 +67,7 @@ export default function WhatsappCampaignTab({
     suppressedPhonesCount,
     safetyConfig,
     campaigns,
+    sentEmailCampaigns = [],
     templates,
     selectedTemplate,
     onClearSelectedTemplate,
@@ -87,6 +92,19 @@ export default function WhatsappCampaignTab({
     const [confirmOpen, setConfirmOpen] = useState(false);
     const [saveTplModalOpen, setSaveTplModalOpen] = useState(false);
     const [newTplName, setNewTplName] = useState('');
+
+    // Exclusiones inteligentes (Email anterior + respuesta manual)
+    const [exclusionsOpen, setExclusionsOpen] = useState(false);
+    const [emailCampaignId, setEmailCampaignId] = useState<number | null>(null);
+    const [excludeEmailClicks, setExcludeEmailClicks] = useState(true);
+    const [excludeEmailOpens, setExcludeEmailOpens] = useState(false);
+    const [excludeRecentQuotes, setExcludeRecentQuotes] = useState(true);
+    const [manualExcludeText, setManualExcludeText] = useState('');
+    const [exclusionPreview, setExclusionPreview] = useState<{
+        includedCount: number;
+        totalBeforeExclusions: number;
+        excludedCount: number;
+    } | null>(null);
 
     const [feedback, setFeedback] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
     const [isPending, startTransition] = useTransition();
@@ -162,6 +180,69 @@ export default function WhatsappCampaignTab({
         });
     };
 
+    const buildExclusionsPayload = () => {
+        const selectedSent = sentEmailCampaigns.find((c) => c.id === emailCampaignId);
+        const hasAny =
+            Boolean(emailCampaignId) || Boolean(manualExcludeText.trim());
+        if (!hasAny) return undefined;
+        return {
+            emailCampaignId: emailCampaignId ?? null,
+            excludeEmailClicks: Boolean(emailCampaignId && excludeEmailClicks),
+            excludeEmailOpens: Boolean(emailCampaignId && excludeEmailOpens),
+            excludeQuotedOrBoughtSince:
+                emailCampaignId && excludeRecentQuotes && selectedSent?.created_at
+                    ? selectedSent.created_at
+                    : null,
+            manualExcludeText: manualExcludeText.trim() || null,
+        };
+    };
+
+    const handlePreviewAndOpenConfirm = () => {
+        setFeedback(null);
+        const exclusions = buildExclusionsPayload();
+        if (!exclusions) {
+            setExclusionPreview(null);
+            setConfirmOpen(true);
+            return;
+        }
+        startTransition(async () => {
+            const res = await previewWhatsappExclusionsAction({
+                segmentKeys: selectedKeys,
+                exclusions,
+            });
+            if (!res.ok) {
+                setFeedback({ type: 'error', text: res.error });
+                return;
+            }
+            setExclusionPreview({
+                includedCount: res.includedCount,
+                totalBeforeExclusions: res.totalBeforeExclusions,
+                excludedCount: res.excludedCount,
+            });
+            setConfirmOpen(true);
+        });
+    };
+
+    const handlePreviewExclusionsOnly = () => {
+        setFeedback(null);
+        const exclusions = buildExclusionsPayload();
+        startTransition(async () => {
+            const res = await previewWhatsappExclusionsAction({
+                segmentKeys: selectedKeys,
+                exclusions,
+            });
+            if (!res.ok) {
+                setFeedback({ type: 'error', text: res.error });
+                return;
+            }
+            setExclusionPreview({
+                includedCount: res.includedCount,
+                totalBeforeExclusions: res.totalBeforeExclusions,
+                excludedCount: res.excludedCount,
+            });
+        });
+    };
+
     const handleStartCampaign = () => {
         setFeedback(null);
         startTransition(async () => {
@@ -170,6 +251,7 @@ export default function WhatsappCampaignTab({
                 segmentKeys: selectedKeys,
                 messageTemplate,
                 mediaUrl: mediaUrl || null,
+                exclusions: buildExclusionsPayload(),
             });
             setConfirmOpen(false);
             if (!res.ok) {
@@ -178,9 +260,12 @@ export default function WhatsappCampaignTab({
             }
             onCampaignsChange(res.campaigns);
             setCampaignName('');
+            setExclusionPreview(null);
             setFeedback({
                 type: 'ok',
-                text: `Campaña "${res.campaign.name}" encolada (${res.campaign.total_count} destinatarios). Se enviará por goteo seguro.`,
+                text: `Campaña "${res.campaign.name}" encolada (${res.campaign.total_count} destinatarios${
+                    res.excludedCount > 0 ? `, ${res.excludedCount} excluidos` : ''
+                }). Se enviará por goteo seguro.`,
             });
             onCampaignStarted();
         });
@@ -587,6 +672,121 @@ export default function WhatsappCampaignTab({
                         </div>
                     </div>
 
+                    {/* Exclusiones inteligentes */}
+                    <div className="bg-admin-surface border border-admin-border rounded-2xl p-5 space-y-3">
+                        <button
+                            type="button"
+                            onClick={() => setExclusionsOpen((p) => !p)}
+                            className="w-full flex items-center justify-between text-left bg-transparent border-none p-0 cursor-pointer"
+                        >
+                            <span className="text-sm font-bold text-slate-100 flex items-center gap-2">
+                                <Filter size={15} className="text-emerald-400" />
+                                Exclusiones inteligentes (opcional)
+                            </span>
+                            <span className="text-xs text-slate-400">
+                                {exclusionsOpen ? 'Ocultar' : 'Descartar quienes respondieron Email'}
+                            </span>
+                        </button>
+
+                        {exclusionsOpen && (
+                            <div className="space-y-3 pt-2 border-t border-white/10">
+                                <div>
+                                    <label className="block text-xs font-semibold text-slate-400 mb-1">
+                                        Cruzar con campaña Email anterior (Mailrelay)
+                                    </label>
+                                    <select
+                                        value={emailCampaignId ?? ''}
+                                        onChange={(e) => {
+                                            const val = e.target.value ? Number(e.target.value) : null;
+                                            setEmailCampaignId(val);
+                                            setExclusionPreview(null);
+                                        }}
+                                        className="w-full px-3 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-xs outline-none"
+                                    >
+                                        <option value="">Ninguna (no filtrar por Email)</option>
+                                        {sentEmailCampaigns.map((c) => (
+                                            <option key={c.id} value={c.id}>
+                                                #{c.id} · {c.subject} ({c.sent_emails_count} env.)
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                {emailCampaignId && (
+                                    <div className="space-y-2 bg-slate-900/50 border border-white/5 rounded-xl p-3">
+                                        <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                checked={excludeEmailClicks}
+                                                onChange={(e) => {
+                                                    setExcludeEmailClicks(e.target.checked);
+                                                    setExclusionPreview(null);
+                                                }}
+                                            />
+                                            Excluir a quienes hicieron clic en el correo
+                                        </label>
+                                        <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                checked={excludeEmailOpens}
+                                                onChange={(e) => {
+                                                    setExcludeEmailOpens(e.target.checked);
+                                                    setExclusionPreview(null);
+                                                }}
+                                            />
+                                            Excluir a quienes abrieron el correo
+                                        </label>
+                                        <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                checked={excludeRecentQuotes}
+                                                onChange={(e) => {
+                                                    setExcludeRecentQuotes(e.target.checked);
+                                                    setExclusionPreview(null);
+                                                }}
+                                            />
+                                            Excluir a quienes cotizaron o compraron después de ese envío
+                                        </label>
+                                    </div>
+                                )}
+
+                                <div>
+                                    <label className="block text-xs font-semibold text-slate-400 mb-1">
+                                        Excluir correos o teléfonos manualmente (quienes te respondieron)
+                                    </label>
+                                    <textarea
+                                        rows={2}
+                                        value={manualExcludeText}
+                                        onChange={(e) => {
+                                            setManualExcludeText(e.target.value);
+                                            setExclusionPreview(null);
+                                        }}
+                                        placeholder="Ej: cliente@correo.cl, +56912345678 (separados por coma o salto de línea)"
+                                        className="w-full px-3 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-xs outline-none"
+                                    />
+                                </div>
+
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <button
+                                        type="button"
+                                        disabled={isPending || selectedKeys.length === 0}
+                                        onClick={handlePreviewExclusionsOnly}
+                                        className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-bold text-slate-200 border border-white/10 cursor-pointer"
+                                    >
+                                        Calcular exclusiones ahora
+                                    </button>
+                                    {exclusionPreview && (
+                                        <span className="text-xs text-emerald-300 font-semibold">
+                                            Quedan {exclusionPreview.includedCount} de{' '}
+                                            {exclusionPreview.totalBeforeExclusions} ({exclusionPreview.excludedCount}{' '}
+                                            excluidos)
+                                        </span>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
                     {/* Prueba y Lanzamiento */}
                     <div className="bg-admin-surface border border-admin-border rounded-2xl p-5 space-y-4">
                         <h3 className="text-sm font-bold text-slate-100">
@@ -631,7 +831,7 @@ export default function WhatsappCampaignTab({
                                     selectedKeys.length === 0 ||
                                     messageTemplate.trim().length < 10
                                 }
-                                onClick={() => setConfirmOpen(true)}
+                                onClick={handlePreviewAndOpenConfirm}
                                 className="px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs border-none cursor-pointer hover:opacity-90 flex items-center gap-2 disabled:opacity-40"
                             >
                                 <Send size={14} /> Iniciar envío por goteo
@@ -690,8 +890,17 @@ export default function WhatsappCampaignTab({
                                 <strong className="text-white">{campaignName}</strong>
                             </div>
                             <div>
-                                <span className="text-slate-500">Destinatarios aprox.:</span>{' '}
-                                <strong className="text-emerald-300">{estimatedRecipients}</strong>
+                                <span className="text-slate-500">Destinatarios a encolar:</span>{' '}
+                                <strong className="text-emerald-300">
+                                    {exclusionPreview
+                                        ? exclusionPreview.includedCount
+                                        : estimatedRecipients}
+                                </strong>
+                                {exclusionPreview && exclusionPreview.excludedCount > 0 && (
+                                    <span className="text-slate-400 ml-1">
+                                        ({exclusionPreview.excludedCount} excluidos)
+                                    </span>
+                                )}
                             </div>
                             <div>
                                 <span className="text-slate-500">Ritmo seguro:</span>{' '}

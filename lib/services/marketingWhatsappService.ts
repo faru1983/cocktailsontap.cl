@@ -7,6 +7,11 @@ import { PROJECT_TIMEZONE } from '@/lib/config';
 import { normalizePhoneE164 } from '@/lib/phone';
 import { createServerClient } from '@/lib/supabaseServer';
 import { sendWhatsappMessageViaDeskcomm } from '@/lib/services/deskcommService';
+import {
+    isMailrelayConfigured,
+    listSentCampaignUniqueClickEmails,
+    listSentCampaignUniqueImpressionEmails,
+} from '@/lib/services/mailrelayService';
 import type { MarketingSegmentKey } from '@/lib/services/marketingAudienceService';
 
 export interface MarketingWaSafetyConfig {
@@ -78,8 +83,17 @@ export interface MarketingWaCampaign {
 export interface WaRecipient {
     clientId: string;
     phone: string;
+    email: string | null;
     firstName: string;
     fullName: string;
+}
+
+export interface WaCampaignExclusionsInput {
+    emailCampaignId?: number | null;
+    excludeEmailClicks?: boolean;
+    excludeEmailOpens?: boolean;
+    excludeQuotedOrBoughtSince?: string | null;
+    manualExcludeText?: string | null;
 }
 
 function clampInt(val: unknown, min: number, max: number, fallback: number): number {
@@ -260,7 +274,7 @@ export async function computeWhatsappSegments(): Promise<{
     const [clientsRes, quotesRes, suppressionsRes] = await Promise.all([
         db
             .from('clients')
-            .select('id, first_name, last_name, phone, lifecycle_stage')
+            .select('id, first_name, last_name, email, phone, lifecycle_stage')
             .is('merged_into_id', null)
             .not('phone', 'is', null),
         db
@@ -319,6 +333,7 @@ export async function computeWhatsappSegments(): Promise<{
         const rec: WaRecipient = {
             clientId: c.id,
             phone,
+            email: c.email ? c.email.trim().toLowerCase() : null,
             firstName,
             fullName,
         };
@@ -376,22 +391,17 @@ export async function listWhatsappCampaigns(): Promise<MarketingWaCampaign[]> {
     return (data || []) as MarketingWaCampaign[];
 }
 
-export async function enqueueWhatsappCampaign(params: {
-    name: string;
-    segmentKeys: MarketingSegmentKey[];
-    messageTemplate: string;
-    mediaUrl?: string | null;
-}): Promise<MarketingWaCampaign> {
-    const safety = await getMarketingWaSafetyConfig();
-    if (params.segmentKeys.includes('lost') && !safety.allowLostAudience) {
-        throw new Error(
-            'El envío por WhatsApp al segmento Perdidos está bloqueado en Seguridad WA. Actívalo explícitamente en Seguridad WA si deseas asumir el riesgo.'
-        );
-    }
-
+export async function resolveWhatsappRecipientsWithExclusions(
+    segmentKeys: MarketingSegmentKey[],
+    exclusions?: WaCampaignExclusionsInput
+): Promise<{
+    included: WaRecipient[];
+    totalBeforeExclusions: number;
+    excludedCount: number;
+}> {
     const { segments } = await computeWhatsappSegments();
     const uniqueRecipients = new Map<string, WaRecipient>();
-    for (const key of params.segmentKeys) {
+    for (const key of segmentKeys) {
         for (const r of segments[key] || []) {
             if (!uniqueRecipients.has(r.phone)) {
                 uniqueRecipients.set(r.phone, r);
@@ -399,9 +409,101 @@ export async function enqueueWhatsappCampaign(params: {
         }
     }
 
-    const list = Array.from(uniqueRecipients.values());
+    const allRecipients = Array.from(uniqueRecipients.values());
+    if (!exclusions) {
+        return {
+            included: allRecipients,
+            totalBeforeExclusions: allRecipients.length,
+            excludedCount: 0,
+        };
+    }
+
+    const excludedEmails = new Set<string>();
+    const excludedPhones = new Set<string>();
+    const excludedClientIds = new Set<string>();
+
+    // 1. Exclusiones desde campaña Email anterior en Mailrelay
+    if (exclusions.emailCampaignId && isMailrelayConfigured().configured) {
+        const tasks: Promise<string[]>[] = [];
+        if (exclusions.excludeEmailClicks) {
+            tasks.push(listSentCampaignUniqueClickEmails(exclusions.emailCampaignId));
+        }
+        if (exclusions.excludeEmailOpens) {
+            tasks.push(listSentCampaignUniqueImpressionEmails(exclusions.emailCampaignId));
+        }
+        if (tasks.length > 0) {
+            const results = await Promise.all(tasks);
+            for (const list of results) {
+                for (const em of list) excludedEmails.add(em);
+            }
+        }
+    }
+
+    // 2. Exclusión de quienes cotizaron o compraron desde cierta fecha
+    if (exclusions.excludeQuotedOrBoughtSince) {
+        const db = createServerClient();
+        const { data: recentQuotes } = await db
+            .from('quotes')
+            .select('client_id')
+            .gte('created_at', exclusions.excludeQuotedOrBoughtSince)
+            .not('client_id', 'is', null);
+        for (const q of recentQuotes || []) {
+            if (q.client_id) excludedClientIds.add(q.client_id);
+        }
+    }
+
+    // 3. Exclusiones manuales (correos o teléfonos pegados por el usuario)
+    if (exclusions.manualExcludeText?.trim()) {
+        const tokens = exclusions.manualExcludeText
+            .split(/[\s,;]+/)
+            .map((t) => t.trim())
+            .filter(Boolean);
+        for (const token of tokens) {
+            if (token.includes('@')) {
+                excludedEmails.add(token.toLowerCase());
+            } else {
+                const ph = normalizePhoneE164(token);
+                if (ph) excludedPhones.add(ph);
+            }
+        }
+    }
+
+    const included = allRecipients.filter((r) => {
+        if (excludedClientIds.has(r.clientId)) return false;
+        if (excludedPhones.has(r.phone)) return false;
+        if (r.email && excludedEmails.has(r.email)) return false;
+        return true;
+    });
+
+    return {
+        included,
+        totalBeforeExclusions: allRecipients.length,
+        excludedCount: allRecipients.length - included.length,
+    };
+}
+
+export async function enqueueWhatsappCampaign(params: {
+    name: string;
+    segmentKeys: MarketingSegmentKey[];
+    messageTemplate: string;
+    mediaUrl?: string | null;
+    exclusions?: WaCampaignExclusionsInput;
+}): Promise<{ campaign: MarketingWaCampaign; excludedCount: number }> {
+    const safety = await getMarketingWaSafetyConfig();
+    if (params.segmentKeys.includes('lost') && !safety.allowLostAudience) {
+        throw new Error(
+            'El envío por WhatsApp al segmento Perdidos está bloqueado en Seguridad WA. Actívalo explícitamente en Seguridad WA si deseas asumir el riesgo.'
+        );
+    }
+
+    const { included: list, excludedCount } = await resolveWhatsappRecipientsWithExclusions(
+        params.segmentKeys,
+        params.exclusions
+    );
     if (list.length === 0) {
-        throw new Error('No hay destinatarios con teléfono válido (ni fuera de Omitidos) en los segmentos seleccionados.');
+        throw new Error(
+            'No quedaron destinatarios tras aplicar los filtros y exclusiones seleccionadas.'
+        );
     }
 
     const cleanMediaUrl = params.mediaUrl?.trim() || null;
@@ -443,7 +545,7 @@ export async function enqueueWhatsappCampaign(params: {
         }
     }
 
-    return campaign as MarketingWaCampaign;
+    return { campaign: campaign as MarketingWaCampaign, excludedCount };
 }
 
 export async function updateWhatsappCampaignStatus(

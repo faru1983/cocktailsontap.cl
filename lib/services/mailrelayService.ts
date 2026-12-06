@@ -367,3 +367,29 @@ export async function listMailrelaySentCampaigns(perPage = 30): Promise<Mailrela
 export async function getMailrelaySentCampaign(id: number): Promise<MailrelaySentCampaign> {
     return mailrelayFetch<MailrelaySentCampaign>(`/sent_campaigns/${id}`);
 }
+
+export async function listSentCampaignUniqueClickEmails(sentCampaignId: number): Promise<string[]> {
+    const res = await mailrelayFetch<
+        PaginatedResponse<{ email?: string | null }> | { email?: string | null }[]
+    >(`/sent_campaigns/${sentCampaignId}/clicks?unique=true&per_page=10000`);
+    const rows = Array.isArray(res) ? res : res.data || [];
+    const emails = new Set<string>();
+    for (const r of rows) {
+        if (r.email) emails.add(r.email.trim().toLowerCase());
+    }
+    return Array.from(emails);
+}
+
+export async function listSentCampaignUniqueImpressionEmails(
+    sentCampaignId: number
+): Promise<string[]> {
+    const res = await mailrelayFetch<
+        PaginatedResponse<{ email?: string | null }> | { email?: string | null }[]
+    >(`/sent_campaigns/${sentCampaignId}/impressions?unique=true&per_page=10000`);
+    const rows = Array.isArray(res) ? res : res.data || [];
+    const emails = new Set<string>();
+    for (const r of rows) {
+        if (r.email) emails.add(r.email.trim().toLowerCase());
+    }
+    return Array.from(emails);
+}
