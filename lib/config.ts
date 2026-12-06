@@ -70,6 +70,14 @@ export const INTEGRATION_API_KEY_ENV = 'INTEGRATION_API_KEY';
  */
 export const CRON_SECRET_ENV = 'CRON_SECRET';
 
+/**
+ * Mailrelay API v1 — solo server-side.
+ * Leer process.env.MAILRELAY_API_KEY y process.env.MAILRELAY_API_URL en lib/services/mailrelayService.ts.
+ * Nunca exportar el valor del token al cliente.
+ */
+export const MAILRELAY_API_KEY_ENV = 'MAILRELAY_API_KEY';
+export const MAILRELAY_API_URL_ENV = 'MAILRELAY_API_URL';
+
 /** Meta Pixel ID (público; también en lib/fpixel.ts). */
 export const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID ?? '1739547250109039';
 

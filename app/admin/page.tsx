@@ -1,5 +1,8 @@
 import { createServerClient } from '@/lib/supabaseServer';
+import { Suspense } from 'react';
 import { requireAdmin } from '@/lib/adminAuth';
+import { getQuickExpenseMeta } from '@/lib/services/quickExpenseService';
+import QuickExpenseMobile from './QuickExpenseMobile';
 import { getMonthBounds, shiftMonthKey, santiagoDateParts } from '@/lib/adminStats';
 import { buildDashboardPayload } from '@/lib/adminStatsServer';
 import { getEventOccupancyByDateRange } from '@/lib/services/eventCapacityService';
@@ -51,22 +54,30 @@ async function getDashboardData() {
 
 export default async function AdminDashboardPage() {
     await requireAdmin();
-    const data = await getDashboardData();
+    const [data, quickExpenseMeta] = await Promise.all([
+        getDashboardData(),
+        getQuickExpenseMeta(),
+    ]);
 
     return (
-        <DashboardClient
-            monthLabel={data.monthLabel}
-            nextMonthLabel={data.nextMonthLabel}
-            lastYear={data.lastYear}
-            kpis={data.kpis}
-            trendSeries={data.trendSeries}
-            upcomingEvents={data.upcomingEvents}
-            upcomingDirectSales={data.upcomingDirectSales}
-            nextMonthEvents={data.nextMonthEvents}
-            nextMonthDirectSales={data.nextMonthDirectSales}
-            recentQuotes={data.recentQuotes}
-            capacityConfig={data.capacityConfig}
-            upcomingCapacityDays={data.upcomingCapacityDays}
-        />
+        <>
+            <DashboardClient
+                monthLabel={data.monthLabel}
+                nextMonthLabel={data.nextMonthLabel}
+                lastYear={data.lastYear}
+                kpis={data.kpis}
+                trendSeries={data.trendSeries}
+                upcomingEvents={data.upcomingEvents}
+                upcomingDirectSales={data.upcomingDirectSales}
+                nextMonthEvents={data.nextMonthEvents}
+                nextMonthDirectSales={data.nextMonthDirectSales}
+                recentQuotes={data.recentQuotes}
+                capacityConfig={data.capacityConfig}
+                upcomingCapacityDays={data.upcomingCapacityDays}
+            />
+            <Suspense fallback={null}>
+                <QuickExpenseMobile meta={quickExpenseMeta} />
+            </Suspense>
+        </>
     );
 }

@@ -851,6 +851,7 @@ export async function sendWhatsappMessageViaDeskcomm(params: {
     name?: string | null;
     body: string;
     idempotencySeed: string;
+    handoffToHuman?: boolean;
     logMeta?: {
         quoteId?: string | null;
         clientId?: string | null;
@@ -977,7 +978,7 @@ export async function sendWhatsappMessageViaDeskcomm(params: {
             return { ok: false, error: msg };
         }
 
-        if (params.logMeta?.eventType !== 'test') {
+        if (params.logMeta?.eventType !== 'test' && params.handoffToHuman !== false) {
             await assignConversationToOwnerViaMcp(config, conversationId);
         }
 

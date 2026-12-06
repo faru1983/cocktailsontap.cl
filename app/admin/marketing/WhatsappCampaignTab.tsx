@@ -1,0 +1,681 @@
+'use client';
+
+import { useMemo, useState, useTransition } from 'react';
+import {
+    AlertTriangle,
+    CheckCircle2,
+    Loader2,
+    Lock,
+    Pause,
+    Play,
+    RefreshCw,
+    Save,
+    Send,
+    ShieldCheck,
+    X,
+    XCircle,
+} from 'lucide-react';
+import { WhatsappIcon } from '@/components/shared/icons';
+import {
+    MARKETING_SEGMENTS,
+    type MarketingSegmentKey,
+} from '@/lib/services/marketingAudienceService';
+import type {
+    MarketingTemplate,
+    MarketingWaCampaign,
+    MarketingWaSafetyConfig,
+} from '@/lib/services/marketingWhatsappService';
+import {
+    enqueueWhatsappCampaignAction,
+    refreshWhatsappMarketingAction,
+    saveMarketingTemplateAction,
+    sendWhatsappMarketingTestAction,
+    updateWhatsappCampaignStatusAction,
+} from '@/app/actions/admin/marketingActions';
+
+interface Props {
+    mode: 'composer' | 'queue';
+    waCounts: Record<MarketingSegmentKey, number>;
+    suppressedPhonesCount: number;
+    safetyConfig: MarketingWaSafetyConfig;
+    campaigns: MarketingWaCampaign[];
+    templates: MarketingTemplate[];
+    selectedTemplate: MarketingTemplate | null;
+    onClearSelectedTemplate: () => void;
+    onCampaignsChange: (next: MarketingWaCampaign[]) => void;
+    onTemplatesChange: (next: MarketingTemplate[]) => void;
+    onGoToSafety: () => void;
+    onCampaignStarted: () => void;
+}
+
+const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
+    running: { label: 'En curso (goteo)', cls: 'bg-emerald-500/15 text-emerald-300' },
+    paused: { label: 'Pausada', cls: 'bg-amber-500/15 text-amber-300' },
+    completed: { label: 'Completada', cls: 'bg-sky-500/15 text-sky-300' },
+    cancelled: { label: 'Cancelada', cls: 'bg-red-500/15 text-red-300' },
+};
+
+export default function WhatsappCampaignTab({
+    mode,
+    waCounts,
+    suppressedPhonesCount,
+    safetyConfig,
+    campaigns,
+    templates,
+    selectedTemplate,
+    onClearSelectedTemplate,
+    onCampaignsChange,
+    onTemplatesChange,
+    onGoToSafety,
+    onCampaignStarted,
+}: Props) {
+    const waTemplates = useMemo(
+        () => templates.filter((t) => t.channel === 'whatsapp' || t.channel === 'both'),
+        [templates]
+    );
+
+    const [campaignName, setCampaignName] = useState('');
+    const [selectedKeys, setSelectedKeys] = useState<MarketingSegmentKey[]>(['event_customers']);
+    const [messageTemplate, setMessageTemplate] = useState(
+        'Hola {{nombre}}, ¡qué gusto saludarte! Te escribimos de Cocktails on Tap para contarte nuestras novedades para celebraciones y barriles de 5L.'
+    );
+    const [testPhone, setTestPhone] = useState('+56966755025');
+    const [confirmOpen, setConfirmOpen] = useState(false);
+    const [saveTplModalOpen, setSaveTplModalOpen] = useState(false);
+    const [newTplName, setNewTplName] = useState('');
+
+    const [feedback, setFeedback] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
+    const [isPending, startTransition] = useTransition();
+
+    // Aplicar plantilla seleccionada desde la pestaña Plantillas
+    if (selectedTemplate && selectedTemplate.wa_body) {
+        if (messageTemplate !== selectedTemplate.wa_body) {
+            setMessageTemplate(selectedTemplate.wa_body);
+        }
+        if (!campaignName) {
+            setCampaignName(selectedTemplate.name);
+        }
+        onClearSelectedTemplate();
+    }
+
+    const toggleSegment = (key: MarketingSegmentKey) => {
+        if (key === 'lost' && !safetyConfig.allowLostAudience) return;
+        setSelectedKeys((prev) =>
+            prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+        );
+    };
+
+    const estimatedRecipients = selectedKeys.reduce((acc, k) => acc + (waCounts[k] || 0), 0);
+    const estimatedDays = Math.max(
+        1,
+        Math.ceil(estimatedRecipients / Math.max(1, safetyConfig.dailyCampaignLimit))
+    );
+
+    const previewBubble = messageTemplate
+        .replace(/\{\{\s*nombre\s*\}\}/gi, 'Camila')
+        .replace(/\{\{\s*primer_nombre\s*\}\}/gi, 'Camila')
+        .replace(/\{\{\s*nombre_completo\s*\}\}/gi, 'Camila Pérez');
+
+    const handleSendTest = () => {
+        setFeedback(null);
+        startTransition(async () => {
+            const res = await sendWhatsappMarketingTestAction({
+                phone: testPhone,
+                messageTemplate,
+                sampleName: 'Felipe',
+            });
+            if (!res.ok) {
+                setFeedback({ type: 'error', text: res.error });
+                return;
+            }
+            setFeedback({
+                type: 'ok',
+                text: `WhatsApp de prueba enviado a ${testPhone}. Revisa cómo llegó antes de iniciar la cola.`,
+            });
+        });
+    };
+
+    const handleStartCampaign = () => {
+        setFeedback(null);
+        startTransition(async () => {
+            const res = await enqueueWhatsappCampaignAction({
+                name: campaignName,
+                segmentKeys: selectedKeys,
+                messageTemplate,
+            });
+            setConfirmOpen(false);
+            if (!res.ok) {
+                setFeedback({ type: 'error', text: res.error });
+                return;
+            }
+            onCampaignsChange(res.campaigns);
+            setCampaignName('');
+            setFeedback({
+                type: 'ok',
+                text: `Campaña "${res.campaign.name}" encolada (${res.campaign.total_count} destinatarios). Se enviará por goteo seguro.`,
+            });
+            onCampaignStarted();
+        });
+    };
+
+    const handleSaveAsTemplate = () => {
+        setFeedback(null);
+        startTransition(async () => {
+            const res = await saveMarketingTemplateAction({
+                name: newTplName,
+                channel: 'whatsapp',
+                wa_body: messageTemplate,
+            });
+            setSaveTplModalOpen(false);
+            if (!res.ok) {
+                setFeedback({ type: 'error', text: res.error });
+                return;
+            }
+            onTemplatesChange(res.templates);
+            setNewTplName('');
+            setFeedback({ type: 'ok', text: `Plantilla "${res.template.name}" guardada.` });
+        });
+    };
+
+    const handleStatusChange = (
+        campaignId: string,
+        status: 'running' | 'paused' | 'cancelled'
+    ) => {
+        setFeedback(null);
+        startTransition(async () => {
+            const res = await updateWhatsappCampaignStatusAction({ campaignId, status });
+            if (!res.ok) {
+                setFeedback({ type: 'error', text: res.error });
+                return;
+            }
+            onCampaignsChange(res.campaigns);
+        });
+    };
+
+    const handleRefreshQueue = () => {
+        setFeedback(null);
+        startTransition(async () => {
+            const res = await refreshWhatsappMarketingAction();
+            if (!res.ok) {
+                setFeedback({ type: 'error', text: res.error });
+                return;
+            }
+            onCampaignsChange(res.campaigns);
+        });
+    };
+
+    if (mode === 'queue') {
+        return (
+            <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 className="text-base font-bold text-slate-100">
+                            Cola y Métricas WhatsApp ({campaigns.length})
+                        </h2>
+                        <p className="text-xs text-slate-400">
+                            Avance en vivo del goteo seguro (lotes cada 5 minutos dentro de horario
+                            Chile).
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={handleRefreshQueue}
+                        className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs font-bold cursor-pointer flex items-center gap-2"
+                    >
+                        <RefreshCw size={14} className={isPending ? 'animate-spin' : ''} />
+                        Actualizar cola
+                    </button>
+                </div>
+
+                {campaigns.length === 0 ? (
+                    <div className="bg-admin-surface border border-admin-border rounded-2xl p-8 text-center text-sm text-slate-500">
+                        Aún no has lanzado campañas por WhatsApp.
+                    </div>
+                ) : (
+                    <div className="space-y-3">
+                        {campaigns.map((c) => {
+                            const badge = STATUS_BADGE[c.status] || STATUS_BADGE.running;
+                            const processed = c.sent_count + c.failed_count + c.skipped_count;
+                            const pending = Math.max(0, c.total_count - processed);
+                            const pct =
+                                c.total_count > 0
+                                    ? Math.min(100, Math.round((processed / c.total_count) * 100))
+                                    : 0;
+
+                            return (
+                                <div
+                                    key={c.id}
+                                    className="bg-admin-surface border border-admin-border rounded-2xl p-5 space-y-3"
+                                >
+                                    <div className="flex flex-wrap items-start justify-between gap-3">
+                                        <div>
+                                            <div className="flex items-center gap-2">
+                                                <h3 className="text-sm font-bold text-white">
+                                                    {c.name}
+                                                </h3>
+                                                <span
+                                                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${badge.cls}`}
+                                                >
+                                                    {badge.label}
+                                                </span>
+                                            </div>
+                                            <p className="text-xs text-slate-400 mt-1 line-clamp-2">
+                                                {c.message_template}
+                                            </p>
+                                        </div>
+
+                                        <div className="flex items-center gap-2">
+                                            {c.status === 'running' && (
+                                                <button
+                                                    type="button"
+                                                    disabled={isPending}
+                                                    onClick={() => handleStatusChange(c.id, 'paused')}
+                                                    className="px-3 py-1.5 rounded-lg bg-amber-500/15 text-amber-300 text-xs font-bold border border-amber-500/30 cursor-pointer flex items-center gap-1"
+                                                >
+                                                    <Pause size={12} /> Pausar
+                                                </button>
+                                            )}
+                                            {c.status === 'paused' && (
+                                                <button
+                                                    type="button"
+                                                    disabled={isPending}
+                                                    onClick={() => handleStatusChange(c.id, 'running')}
+                                                    className="px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs font-bold border border-emerald-500/30 cursor-pointer flex items-center gap-1"
+                                                >
+                                                    <Play size={12} /> Reanudar
+                                                </button>
+                                            )}
+                                            {(c.status === 'running' || c.status === 'paused') && (
+                                                <button
+                                                    type="button"
+                                                    disabled={isPending}
+                                                    onClick={() =>
+                                                        handleStatusChange(c.id, 'cancelled')
+                                                    }
+                                                    className="px-3 py-1.5 rounded-lg bg-red-500/10 text-red-300 text-xs font-bold border border-red-500/20 cursor-pointer flex items-center gap-1"
+                                                >
+                                                    <XCircle size={12} /> Cancelar
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                                        <div
+                                            className="h-full bg-emerald-400 transition-all"
+                                            style={{ width: `${pct}%` }}
+                                        />
+                                    </div>
+
+                                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
+                                        <div className="bg-slate-900/50 rounded-lg px-3 py-2">
+                                            <span className="text-slate-500 block text-[10px]">
+                                                Total
+                                            </span>
+                                            <strong className="text-white">{c.total_count}</strong>
+                                        </div>
+                                        <div className="bg-slate-900/50 rounded-lg px-3 py-2">
+                                            <span className="text-slate-500 block text-[10px]">
+                                                Enviados
+                                            </span>
+                                            <strong className="text-emerald-400">
+                                                {c.sent_count}
+                                            </strong>
+                                        </div>
+                                        <div className="bg-slate-900/50 rounded-lg px-3 py-2">
+                                            <span className="text-slate-500 block text-[10px]">
+                                                Pendientes
+                                            </span>
+                                            <strong className="text-sky-300">{pending}</strong>
+                                        </div>
+                                        <div className="bg-slate-900/50 rounded-lg px-3 py-2">
+                                            <span className="text-slate-500 block text-[10px]">
+                                                Omitidos
+                                            </span>
+                                            <strong className="text-slate-300">
+                                                {c.skipped_count}
+                                            </strong>
+                                        </div>
+                                        <div className="bg-slate-900/50 rounded-lg px-3 py-2">
+                                            <span className="text-slate-500 block text-[10px]">
+                                                Fallidos
+                                            </span>
+                                            <strong className="text-red-400">{c.failed_count}</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
+            </div>
+        );
+    }
+
+    return (
+        <div className="space-y-4">
+            {/* Barra visible de Seguridad WA */}
+            <div className="bg-admin-surface border border-admin-border rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 text-xs text-slate-300">
+                    <ShieldCheck size={17} className="text-emerald-400 shrink-0" />
+                    <span>
+                        <strong>Seguridad activa:</strong> máx.{' '}
+                        <strong className="text-white">{safetyConfig.dailyCampaignLimit}/día</strong>{' '}
+                        · Horario{' '}
+                        <strong className="text-white">
+                            {safetyConfig.windowStartHour}:00–{safetyConfig.windowEndHour}:00
+                        </strong>{' '}
+                        · Lotes de{' '}
+                        <strong className="text-white">{safetyConfig.messagesPerBatch}</strong> c/5
+                        min ·{' '}
+                        {safetyConfig.allowLostAudience
+                            ? 'Perdidos habilitados'
+                            : 'Perdidos bloqueados'}
+                    </span>
+                </div>
+                <button
+                    type="button"
+                    onClick={onGoToSafety}
+                    className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-bold text-white border border-white/10 cursor-pointer"
+                >
+                    Configurar seguridad
+                </button>
+            </div>
+
+            {feedback && (
+                <div
+                    className={`rounded-xl border px-4 py-3 text-sm flex items-start gap-2.5 ${
+                        feedback.type === 'ok'
+                            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                            : 'bg-red-500/10 border-red-500/30 text-red-300'
+                    }`}
+                >
+                    {feedback.type === 'ok' ? (
+                        <CheckCircle2 size={18} className="shrink-0 mt-0.5" />
+                    ) : (
+                        <AlertTriangle size={18} className="shrink-0 mt-0.5" />
+                    )}
+                    <span>{feedback.text}</span>
+                </div>
+            )}
+
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+                {/* Izquierda: Configuración de campaña WA */}
+                <div className="xl:col-span-7 space-y-4">
+                    <div className="bg-admin-surface border border-admin-border rounded-2xl p-5 space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
+                                <WhatsappIcon className="w-4 h-4 text-emerald-400" />
+                                1. Nombre, Plantilla y Audiencia
+                            </h3>
+                            {waTemplates.length > 0 && (
+                                <select
+                                    defaultValue=""
+                                    onChange={(e) => {
+                                        const found = waTemplates.find(
+                                            (t) => t.id === e.target.value
+                                        );
+                                        if (found?.wa_body) {
+                                            setMessageTemplate(found.wa_body);
+                                            if (!campaignName) setCampaignName(found.name);
+                                        }
+                                    }}
+                                    className="px-3 py-1.5 rounded-lg bg-slate-900/70 border border-white/10 text-xs text-slate-200 outline-none"
+                                >
+                                    <option value="">Cargar plantilla WhatsApp...</option>
+                                    {waTemplates.map((t) => (
+                                        <option key={t.id} value={t.id}>
+                                            {t.name} ({t.channel === 'both' ? 'Email+WA' : 'WA'})
+                                        </option>
+                                    ))}
+                                </select>
+                            )}
+                        </div>
+
+                        <div>
+                            <label className="block text-xs font-semibold text-slate-400 mb-1">
+                                Nombre interno de la campaña *
+                            </label>
+                            <input
+                                type="text"
+                                value={campaignName}
+                                onChange={(e) => setCampaignName(e.target.value)}
+                                placeholder="Ej: Aviso Barriles 5L Navidad (Clientes)"
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-sm outline-none"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block text-xs font-semibold text-slate-400 mb-2">
+                                Audiencias desde Supabase ({suppressedPhonesCount} teléfonos en
+                                Omitidos excluidos)
+                            </label>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                {MARKETING_SEGMENTS.map((seg) => {
+                                    const isLostLocked =
+                                        seg.key === 'lost' && !safetyConfig.allowLostAudience;
+                                    const checked = selectedKeys.includes(seg.key) && !isLostLocked;
+                                    const count = waCounts[seg.key] || 0;
+                                    return (
+                                        <button
+                                            key={seg.key}
+                                            type="button"
+                                            disabled={isLostLocked}
+                                            onClick={() => toggleSegment(seg.key)}
+                                            className={`text-left px-3 py-2.5 rounded-xl border transition-all flex items-center justify-between gap-2 ${
+                                                isLostLocked
+                                                    ? 'bg-slate-900/30 border-white/5 text-slate-500 opacity-60 cursor-not-allowed'
+                                                    : checked
+                                                    ? 'bg-emerald-500/15 border-emerald-400 text-white cursor-pointer'
+                                                    : 'bg-slate-900/50 border-white/10 text-slate-400 hover:border-white/20 cursor-pointer'
+                                            }`}
+                                        >
+                                            <div className="min-w-0">
+                                                <div className="text-xs font-bold truncate flex items-center gap-1.5">
+                                                    {isLostLocked && <Lock size={11} />}
+                                                    {seg.groupName.replace('COT - ', '')}
+                                                </div>
+                                                <div className="text-[11px] text-slate-400">
+                                                    {count} con WhatsApp válido
+                                                </div>
+                                            </div>
+                                            {checked && (
+                                                <CheckCircle2
+                                                    size={15}
+                                                    className="text-emerald-400 shrink-0"
+                                                />
+                                            )}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        <div>
+                            <div className="flex items-center justify-between mb-1">
+                                <label className="text-xs font-semibold text-slate-400">
+                                    Mensaje (usa <code>{'{{nombre}}'}</code> para personalizar) *
+                                </label>
+                                <button
+                                    type="button"
+                                    onClick={() => setSaveTplModalOpen(true)}
+                                    className="text-[11px] font-bold text-primary hover:underline bg-transparent border-none cursor-pointer flex items-center gap-1"
+                                >
+                                    <Save size={12} /> Guardar como plantilla
+                                </button>
+                            </div>
+                            <textarea
+                                rows={6}
+                                value={messageTemplate}
+                                onChange={(e) => setMessageTemplate(e.target.value)}
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-sm outline-none"
+                            />
+                        </div>
+                    </div>
+
+                    {/* Prueba y Lanzamiento */}
+                    <div className="bg-admin-surface border border-admin-border rounded-2xl p-5 space-y-4">
+                        <h3 className="text-sm font-bold text-slate-100">
+                            2. Prueba y Lanzamiento en Cola
+                        </h3>
+
+                        <div className="flex flex-col sm:flex-row gap-2">
+                            <input
+                                type="text"
+                                value={testPhone}
+                                onChange={(e) => setTestPhone(e.target.value)}
+                                placeholder="+569..."
+                                className="flex-1 px-3.5 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-sm outline-none"
+                            />
+                            <button
+                                type="button"
+                                disabled={isPending}
+                                onClick={handleSendTest}
+                                className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-slate-100 text-xs font-bold border border-white/15 cursor-pointer flex items-center justify-center gap-2 shrink-0"
+                            >
+                                {isPending ? (
+                                    <Loader2 size={14} className="animate-spin" />
+                                ) : (
+                                    <WhatsappIcon className="w-3.5 h-3.5" />
+                                )}
+                                Enviar WhatsApp de prueba
+                            </button>
+                        </div>
+
+                        <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+                            <div className="text-xs text-slate-400">
+                                Destinatarios aprox.:{' '}
+                                <strong className="text-white">{estimatedRecipients}</strong> ·
+                                Duración estimada:{' '}
+                                <strong className="text-emerald-300">~{estimatedDays} días</strong>
+                            </div>
+                            <button
+                                type="button"
+                                disabled={
+                                    isPending ||
+                                    !campaignName.trim() ||
+                                    selectedKeys.length === 0 ||
+                                    messageTemplate.trim().length < 10
+                                }
+                                onClick={() => setConfirmOpen(true)}
+                                className="px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs border-none cursor-pointer hover:opacity-90 flex items-center gap-2 disabled:opacity-40"
+                            >
+                                <Send size={14} /> Iniciar envío por goteo
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Derecha: Vista previa burbuja WhatsApp */}
+                <div className="xl:col-span-5">
+                    <div className="bg-admin-surface border border-admin-border rounded-2xl overflow-hidden sticky top-6">
+                        <div className="px-4 py-3 border-b border-admin-border text-xs font-bold text-slate-200 flex items-center gap-2">
+                            <WhatsappIcon className="w-4 h-4 text-emerald-400" />
+                            Vista previa en WhatsApp (ejemplo: Camila)
+                        </div>
+                        <div className="p-5 bg-slate-950/70 min-h-[340px] flex flex-col justify-end">
+                            <div className="bg-[#005c4b] text-slate-100 rounded-2xl rounded-tr-sm px-4 py-3 text-sm whitespace-pre-wrap leading-relaxed shadow-lg max-w-sm ml-auto">
+                                {previewBubble}
+                                <div className="text-[10px] text-emerald-200/70 text-right mt-1.5">
+                                    12:30 ✓✓
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Modal Confirmar Lanzamiento WA */}
+            {confirmOpen && (
+                <div className="fixed inset-0 z-70 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+                    <div className="bg-admin-surface border border-admin-border rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+                        <div className="flex items-start justify-between gap-2">
+                            <h4 className="text-base font-black text-white">
+                                Confirmar campaña WhatsApp
+                            </h4>
+                            <button
+                                type="button"
+                                onClick={() => setConfirmOpen(false)}
+                                className="text-slate-500 hover:text-white bg-transparent border-none cursor-pointer"
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
+                        <div className="space-y-2 text-xs text-slate-300 bg-slate-900/60 border border-white/10 rounded-xl p-4">
+                            <div>
+                                <span className="text-slate-500">Campaña:</span>{' '}
+                                <strong className="text-white">{campaignName}</strong>
+                            </div>
+                            <div>
+                                <span className="text-slate-500">Destinatarios aprox.:</span>{' '}
+                                <strong className="text-emerald-300">{estimatedRecipients}</strong>
+                            </div>
+                            <div>
+                                <span className="text-slate-500">Ritmo seguro:</span>{' '}
+                                <strong className="text-white">
+                                    Máx. {safetyConfig.dailyCampaignLimit}/día (
+                                    {safetyConfig.windowStartHour}:00–{safetyConfig.windowEndHour}
+                                    :00 Chile)
+                                </strong>
+                            </div>
+                        </div>
+                        <div className="flex justify-end gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setConfirmOpen(false)}
+                                className="px-4 py-2 rounded-xl bg-white/5 text-slate-300 text-xs font-bold border border-white/10 cursor-pointer"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="button"
+                                disabled={isPending}
+                                onClick={handleStartCampaign}
+                                className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black border-none cursor-pointer flex items-center gap-2"
+                            >
+                                {isPending && <Loader2 size={14} className="animate-spin" />}
+                                Confirmar y encolar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Modal Guardar como Plantilla */}
+            {saveTplModalOpen && (
+                <div className="fixed inset-0 z-70 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+                    <div className="bg-admin-surface border border-admin-border rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+                        <h4 className="text-sm font-black text-white">
+                            Guardar mensaje como plantilla WhatsApp
+                        </h4>
+                        <input
+                            type="text"
+                            value={newTplName}
+                            onChange={(e) => setNewTplName(e.target.value)}
+                            placeholder="Nombre de la plantilla..."
+                            className="w-full px-3.5 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-white text-sm outline-none"
+                        />
+                        <div className="flex justify-end gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setSaveTplModalOpen(false)}
+                                className="px-3 py-1.5 rounded-lg bg-white/5 text-slate-300 text-xs font-bold border border-white/10 cursor-pointer"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="button"
+                                disabled={isPending || !newTplName.trim()}
+                                onClick={handleSaveAsTemplate}
+                                className="px-3 py-1.5 rounded-lg bg-primary text-slate-950 text-xs font-black border-none cursor-pointer"
+                            >
+                                Guardar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}

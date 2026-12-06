@@ -41,6 +41,18 @@
 
 ## Ultimos Cambios
 
+### 06-12-2026 (2) — Nuevo Módulo `/admin/marketing` (Email Mailrelay + WhatsApp por Goteo Seguro + Plantillas)
+- **Configuración y DB (`lib/config.ts`, `.env.local`, Vercel, `supabase/migrations/20261206180000_marketing_whatsapp_and_templates.sql`):**
+  - Registradas `MAILRELAY_API_KEY` y `MAILRELAY_API_URL` (`https://cocktailsontap.ipzmarketing.com/api/v1`) exclusivamente en servidor.
+  - Creadas tablas `marketing_templates`, `marketing_wa_campaigns` y `marketing_wa_queue` con RLS exclusivo `service_role`.
+- **Canal Email / Mailrelay (`lib/services/mailrelayService.ts`, `lib/services/marketingAudienceService.ts`, `lib/mailrelayTemplates.ts`):**
+  - Sincronización manual (`POST /imports`) desde `clients` (`merged_into_id IS NULL`) + `quotes` hacia 5 grupos dedicados (`COT - Clientes (Todos)`, `COT - Clientes Eventos`, `COT - Clientes Barriles 5L`, `COT - Interesados`, `COT - Perdidos`), excluyendo `reminder_suppressions` y bloqueando las listas externas antiguas.
+- **Canal WhatsApp / DeskcommCRM (`lib/services/marketingWhatsappService.ts`, `app/api/cron/marketing-whatsapp/route.ts`, `vercel.json`, `lib/services/deskcommService.ts`):**
+  - Cola por goteo lento procesada cada 5 min por `/api/cron/marketing-whatsapp` (salida `<50 ms` si no hay campañas activas) respetando ventana horaria Chile, tope diario de campaña, reserva para `Pipe`, bloqueo opcional de `Perdidos` y handoff humano configurable (`site_settings` `marketing_wa_safety_config`).
+- **UI y Server Actions (`app/admin/marketing/*`, `app/actions/admin/marketingActions.ts`, `AdminSidebar.tsx`):**
+  - Selector superior independiente `Email (Mailrelay)` | `WhatsApp (DeskcommCRM)` con gestor de plantillas (`Email`, `WhatsApp`, `Ambos`), vista previa Escritorio/Móvil y burbuja WhatsApp, pruebas, cola Pausar/Reanudar/Cancelar y pestaña `Seguridad WA`.
+  - **UI Admin (`app/admin/layout.tsx`, `app/admin/page.tsx`):** movido `QuickExpenseMobile` para que el botón rápido de gasto móvil solo aparezca en el Dashboard (`/admin`) y no en las demás secciones. Verificado con `npx tsc --noEmit` sin errores.
+
 ### 06-12-2026 — Simplificación CRM Web (`Interesado → Cliente → Perdido`) y Sincronización de Cancelaciones
 - **Ciclo de vida y Meta CAPI ([`lib/services/clientLifecycleService.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/clientLifecycleService.ts), [`lib/services/createQuoteCore.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/createQuoteCore.ts)):**
   - Unificadas las etapas activas a `engaged` (**Interesado**, al cotizar), `customer` (**Cliente**, al confirmar reserva o compra directa) y `lost` (**Perdido**). Eliminadas `curious` y `quoted` de la UI y flujo activo.

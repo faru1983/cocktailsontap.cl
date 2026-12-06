@@ -16,6 +16,7 @@ import {
     Boxes,
     BarChart3,
     Bell,
+    Megaphone,
     Download,
     Settings,
     LogOut,
@@ -41,6 +42,7 @@ const navItems = [
     { href: '/admin/inventario', label: 'Inventario', icon: Boxes },
     { href: '/admin/estadisticas', label: 'Estadísticas', icon: BarChart3 },
     { href: '/admin/reminders', label: 'Recordatorios', icon: Bell },
+    { href: '/admin/marketing', label: 'Marketing', icon: Megaphone },
     { href: '/admin/exportar', label: 'Exportar', icon: Download },
     { href: '/admin/settings', label: 'Configuración', icon: Settings },
 ];
