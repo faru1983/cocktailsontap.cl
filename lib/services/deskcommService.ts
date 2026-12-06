@@ -27,6 +27,7 @@ import {
 const PEDIDOS_PIPELINE_ID = '63391d83-4e32-4485-86b4-71b4201dd8fa'; // Embudo Pedidos
 const PEDIDOS_STAGE_QUOTED_ID = '4efb5192-f37f-408c-80e7-e23c0b4fa798'; // Cotización enviada
 const PEDIDOS_STAGE_WON_ID = 'cf99a7c4-5f58-4a80-890e-f13d844e20b3'; // Reserva / Pedido confirmado
+const PEDIDOS_STAGE_LOST_ID = '25677de2-3679-4bba-8fdc-7090f5d0877e'; // Perdido
 const DEFAULT_CHANNEL_SESSION_ID = '86ee3fcc-2521-4649-ba75-01d665d1d6ea'; // 56962046212
 const DEFAULT_OWNER_USER_ID = 'c123c1fb-f4b8-45cf-8445-bf16d23aa177'; // Admin / dueño (atención manual post-cotización)
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -541,6 +542,89 @@ export async function syncConfirmedEventLeadToDeskcomm(
     } catch (err) {
         console.error('[DeskcommCRM] Error en syncConfirmedEventLeadToDeskcomm:', err);
         return { synced: false, handledByDeskcommMetaCapi: false };
+    }
+}
+
+/**
+ * Sincroniza cotizaciones canceladas en cocktailsontap.cl hacia DeskcommCRM:
+ * busca el lead abierto correspondiente en el embudo Pedidos y lo mueve a Perdido,
+ * evitando seguimientos automáticos sobre cotizaciones ya cerradas. Best-effort.
+ */
+export async function syncCancelledQuotesToDeskcomm(
+    quoteIds: string[],
+    reason = 'Cotización cancelada en cocktailsontap.cl'
+): Promise<void> {
+    if (!quoteIds.length) return;
+    const config = getDeskcommConfig();
+    if (!config) return;
+
+    const settings = await getWhatsappNotificationSettings();
+    if (!settings.syncDeskcommLeads) return;
+
+    try {
+        const db = createServerClient();
+        const { data: quotes } = await db
+            .from('quotes')
+            .select('id, token, client_phone, client_email')
+            .in('id', quoteIds);
+
+        if (!quotes?.length) return;
+
+        const pipelineId = (process.env.DESKCOMM_CRM_PIPELINE_ID || '').trim() || PEDIDOS_PIPELINE_ID;
+
+        for (const quote of quotes) {
+            const normalizedPhone = quote.client_phone ? normalizePhoneE164(quote.client_phone) : null;
+            const cleanEmail = quote.client_email?.trim() || null;
+            const query = normalizedPhone || cleanEmail;
+            if (!query) continue;
+
+            const searchRes = await callDeskcommMcpTool(config, 'crm_search_contacts', {
+                query,
+                limit: 5,
+            });
+            const contacts = Array.isArray(searchRes.parsed?.contacts)
+                ? (searchRes.parsed.contacts as Record<string, unknown>[])
+                : [];
+            const matched = contacts.find((c) => typeof c.id === 'string' && UUID_REGEX.test(c.id));
+            const contactId = typeof matched?.id === 'string' ? matched.id : null;
+            if (!contactId) continue;
+
+            const leadsRes = await fetchJsonWithTimeout(
+                `${config.crmUrl}/api/v1/leads?contact_id=${encodeURIComponent(contactId)}&status=open&limit=10`,
+                {
+                    method: 'GET',
+                    headers: { Authorization: `Bearer ${config.apiToken}` },
+                }
+            );
+            const leadsData =
+                leadsRes.ok && leadsRes.data
+                    ? ((Array.isArray(leadsRes.data.data)
+                          ? leadsRes.data.data
+                          : Array.isArray(leadsRes.data.leads)
+                            ? leadsRes.data.leads
+                            : []) as Record<string, unknown>[])
+                    : [];
+
+            const pipelineLeads = leadsData.filter((l) => l.pipeline_id === pipelineId);
+            if (!pipelineLeads.length) continue;
+
+            // Priorizar el lead que coincide con el token de la cotización, o el único abierto
+            const byToken = pipelineLeads.find((l) => {
+                const cf = l.custom_fields as Record<string, unknown> | undefined;
+                return cf && cf.cotizacion_token === quote.token;
+            });
+            const targetLead = byToken ?? (pipelineLeads.length === 1 ? pipelineLeads[0] : null);
+            const leadId = typeof targetLead?.id === 'string' ? targetLead.id : null;
+            const stageId = typeof targetLead?.stage_id === 'string' ? targetLead.stage_id : null;
+
+            if (!leadId || stageId === PEDIDOS_STAGE_LOST_ID || stageId === PEDIDOS_STAGE_WON_ID) {
+                continue;
+            }
+
+            await moveLeadStageViaMcp(config, leadId, PEDIDOS_STAGE_LOST_ID, reason);
+        }
+    } catch (err) {
+        console.warn('[DeskcommCRM] Error en syncCancelledQuotesToDeskcomm:', err instanceof Error ? err.message : err);
     }
 }
 

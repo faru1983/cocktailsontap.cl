@@ -269,7 +269,7 @@ export async function createQuoteCore(input: CreateQuoteInput): Promise<CreateQu
                         }
 
                         const { advanceClientStage } = await import('@/lib/services/clientLifecycleService');
-                        await advanceClientStage(clientId, isDirect ? 'customer' : 'quoted', {
+                        await advanceClientStage(clientId, isDirect ? 'customer' : 'engaged', {
                             reason: isDirect
                                 ? `Direct sale created (${source})`
                                 : `Event quote draft created (${source})`,

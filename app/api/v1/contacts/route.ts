@@ -2,33 +2,18 @@ import { IntegrationContactSchema } from '@/lib/integrationSchemas';
 import { verifyIntegrationAuth } from '@/lib/integrationAuth';
 import { jsonError } from '@/lib/integrationApi';
 import {
-    resolveOrCreateClient,
     recordTouchpoint,
     appendClientCrmNote,
-    type ClientTouchSource,
 } from '@/lib/services/clientService';
-import {
-    advanceClientStage,
-    type ClientLifecycleStage,
-    type ClientIntent,
-} from '@/lib/services/clientLifecycleService';
-
-const ENGAGE_TOUCHPOINT_TYPES = new Set([
-    'human_reply',
-    'engaged',
-    'intent_selected',
-    'menu_choice',
-]);
-
-function isClientIntent(value: string | undefined): value is ClientIntent {
-    return value === 'event' || value === 'direct' || value === 'unknown';
-}
+import { createServerClient } from '@/lib/supabaseServer';
+import { normalizePhoneE164 } from '@/lib/phone';
 
 /**
  * POST /api/v1/contacts
- * Primer contacto / engagement WhatsApp (phone-only OK).
- * - bot_started → curious (CRM/touchpoint; sin CAPI Lead)
- * - human_reply / intent_selected → engaged + Contact CAPI (+ intent, snapshot en payload/notes)
+ * Endpoint legado de pre-contacto WhatsApp.
+ * La Web solo crea clientes al emitir una cotización o compra; los leads
+ * previos viven en DeskcommCRM. Si el cliente ya existe en Web, registra
+ * touchpoint y nota CRM sin crear registros sin cotización ni disparar CAPI.
  */
 export async function POST(request: Request) {
     const auth = await verifyIntegrationAuth(request);
@@ -52,53 +37,53 @@ export async function POST(request: Request) {
     const dto = validation.data;
 
     try {
-        const resolved = await resolveOrCreateClient({
-            phone: dto.phone,
-            email: dto.email || null,
-            firstName: dto.firstName || undefined,
-            lastName: dto.lastName || null,
-            source: dto.source as ClientTouchSource,
-            channel: dto.source === 'whatsapp' ? 'whatsapp' : dto.source === 'admin' ? 'admin' : 'web',
-        });
+        const db = createServerClient();
+        const phone = dto.phone ? normalizePhoneE164(dto.phone) : null;
+        const email = dto.email?.trim().toLowerCase() || null;
+
+        let existingClientId: string | null = null;
+        if (phone) {
+            const { data } = await db
+                .from('client_identifiers')
+                .select('client_id')
+                .eq('type', 'phone')
+                .eq('value', phone)
+                .maybeSingle();
+            existingClientId = data?.client_id ?? null;
+        }
+        if (!existingClientId && email) {
+            const { data } = await db
+                .from('client_identifiers')
+                .select('client_id')
+                .eq('type', 'email')
+                .eq('value', email)
+                .maybeSingle();
+            existingClientId = data?.client_id ?? null;
+        }
+
+        if (!existingClientId) {
+            return Response.json({
+                success: true,
+                clientId: null,
+                created: false,
+                deferredUntilQuote: true,
+                metaEventSent: null,
+            });
+        }
 
         const touchpointId = await recordTouchpoint({
-            clientId: resolved.clientId,
+            clientId: existingClientId,
             channel: dto.source,
             type: dto.touchpointType,
             meta_ctwa_clid: dto.ctwaClid,
             meta_fbc: dto.fbc,
             meta_fbp: dto.fbp,
-            payload: {
-                ...dto.payload,
-                created: resolved.created,
-                merged: resolved.merged,
-            },
+            payload: dto.payload,
         });
 
-        const isEngage = ENGAGE_TOUCHPOINT_TYPES.has(dto.touchpointType);
-        const targetStage: ClientLifecycleStage = isEngage ? 'engaged' : 'curious';
-        // Lifecycle CAPI solo en engaged; curious no infla Lead de baja calidad en Meta
-        const fireCapi = isEngage && dto.sendCapiLead !== false;
-        const intent = isClientIntent(dto.intent) ? dto.intent : undefined;
-
-        const stage = await advanceClientStage(resolved.clientId, targetStage, {
-            reason: isEngage
-                ? `WhatsApp engagement (${dto.touchpointType})`
-                : `WhatsApp first contact (${dto.touchpointType})`,
-            source: dto.source,
-            touchpointId,
-            fireCapi,
-            intent,
-            ctwaClid: dto.ctwaClid,
-            fbc: dto.fbc,
-            fbp: dto.fbp,
-            engagedGuests: dto.engagedGuests,
-            engagedComuna: dto.engagedComuna,
-        });
-
-        if (isEngage && dto.crmNote?.trim()) {
+        if (dto.crmNote?.trim()) {
             try {
-                await appendClientCrmNote(resolved.clientId, dto.crmNote.trim());
+                await appendClientCrmNote(existingClientId, dto.crmNote.trim());
             } catch (noteErr) {
                 console.error('POST /api/v1/contacts append note:', noteErr);
             }
@@ -106,14 +91,10 @@ export async function POST(request: Request) {
 
         return Response.json({
             success: true,
-            clientId: resolved.clientId,
-            created: resolved.created,
-            merged: resolved.merged,
-            possibleDuplicate: resolved.possibleDuplicate,
+            clientId: existingClientId,
+            created: false,
             touchpointId,
-            lifecycleStage: stage.toStage,
-            stageChanged: stage.changed,
-            metaEventSent: stage.metaEventSent,
+            metaEventSent: null,
         });
     } catch (err: unknown) {
         console.error('POST /api/v1/contacts:', err);

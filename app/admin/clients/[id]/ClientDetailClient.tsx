@@ -129,7 +129,10 @@ export default function ClientDetailClient({
         phone: normalizePhoneE164(initialClient.phone || '') || '',
     });
     const [crmForm, setCrmForm] = useState({
-        lifecycle_stage: initialClient.lifecycle_stage || 'curious',
+        lifecycle_stage:
+            initialClient.lifecycle_stage === 'customer' || initialClient.lifecycle_stage === 'lost'
+                ? initialClient.lifecycle_stage
+                : 'engaged',
         intent: initialClient.intent || '',
         notes: initialClient.notes || '',
         tags: (initialClient.tags || []).join(', '),
@@ -494,9 +497,7 @@ export default function ClientDetailClient({
                                         setCrmForm((f) => ({ ...f, lifecycle_stage: e.target.value }))
                                     }
                                 >
-                                    <option value="curious">Curioso</option>
                                     <option value="engaged">Interesado</option>
-                                    <option value="quoted">Cotizó</option>
                                     <option value="customer">Cliente</option>
                                     <option value="lost">Perdido</option>
                                 </select>

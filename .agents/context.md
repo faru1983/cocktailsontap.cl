@@ -34,12 +34,24 @@
 ## Identidad + ciclo de vida CRM
 
 - Tabla `clients` (UUID = persona / CAPI `external_id`). Matching vía `client_identifiers`.
-- `lifecycle_stage`: `curious` → `engaged` → `quoted` → `customer` (monotónico). `lost` solo manual en admin.
+- `lifecycle_stage`: `engaged` (Interesado) → `customer` (Cliente) (monotónico) y `lost` (Perdido) manual o automático al cancelar todas las cotizaciones sin compras/pagos previos.
 - `intent`: `event` | `direct` | `unknown`. Historial en `client_stage_events`.
 - Bot legado (`whatsapp-cot`, reemplazado por **DeskcommCRM** en `https://crm.cocktailsontap.cl`): integración bidireccional vía MCP (`/api/mcp`, `lib/mcp/cocktailsMcpServer.ts`, respuestas `< 4.000` chars) y notificaciones automáticas/sync de leads desde `lib/services/deskcommService.ts` (`/admin/whatsapp`).
-- **CAPI solo desde `advanceClientStage`** (web / whatsapp / admin): Contact (engaged), Lead (quoted), Purchase (customer).
+- **CAPI solo desde `advanceClientStage`** (web / whatsapp / admin): Lead (al cotizar → `engaged`, `lead_{token}`), Purchase (al confirmar/comprar → `customer`, `purchase_{token}`). Sin evento `Contact` ni creación de clientes antes de cotizar.
 
 ## Ultimos Cambios
+
+### 06-12-2026 — Simplificación CRM Web (`Interesado → Cliente → Perdido`) y Sincronización de Cancelaciones
+- **Ciclo de vida y Meta CAPI ([`lib/services/clientLifecycleService.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/clientLifecycleService.ts), [`lib/services/createQuoteCore.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/createQuoteCore.ts)):**
+  - Unificadas las etapas activas a `engaged` (**Interesado**, al cotizar), `customer` (**Cliente**, al confirmar reserva o compra directa) y `lost` (**Perdido**). Eliminadas `curious` y `quoted` de la UI y flujo activo.
+  - Eliminado el disparo CAPI `Contact`; `Lead` (`lead_{token}`) se emite de forma unificada para toda cotización (web, admin o WhatsApp) y `Purchase` (`purchase_{token}`) al confirmar/comprar.
+  - Agregada `markClientsLostIfNoActiveOrWonQuotes` para pasar automáticamente a `Perdido` cuando se cancelan todas las cotizaciones de un cliente sin compras/pagos previos.
+- **Sincronización de cancelaciones Web → DeskcommCRM ([`lib/services/deskcommService.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/deskcommService.ts), [`app/actions/admin/adminActions.ts`](file:///c:/Webs/cocktailsontap.cl/app/actions/admin/adminActions.ts), [`lib/services/reminderService.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/reminderService.ts)):**
+  - Agregada `syncCancelledQuotesToDeskcomm` al cancelar manualmente en `/admin/quotes` o por auto-cancelación de borradores vencidos.
+- **Pre-contactos sin cotización ([`app/api/v1/contacts/route.ts`](file:///c:/Webs/cocktailsontap.cl/app/api/v1/contacts/route.ts), [`lib/mcp/cocktailsMcpServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/cocktailsMcpServer.ts)):**
+  - Evitada la creación de fichas en `clients` antes de emitir una cotización o compra.
+- **UI Admin ([`app/admin/clients/page.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/clients/page.tsx), [`app/admin/clients/[id]/ClientDetailClient.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/clients/[id]/ClientDetailClient.tsx), [`app/admin/exportar/ExportClient.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/exportar/ExportClient.tsx)):**
+  - Pestañas, badges y filtros actualizados a `Interesados | Clientes | Perdidos`.
 
 ### 04-12-2026 (2) — Tolerancia de alias `eventDate` y `eventTime` en `/api/mcp`
 - **[`lib/mcp/cocktailsMcpServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/cocktailsMcpServer.ts):** agregados `event.eventDate` (alias opcional de `event.date`) y `event.eventTime` (alias opcional de `event.startTime`) en `create_event_quote_or_reservation`, evitando errores `-32602` cuando el LLM envía esos nombres alternativos al emitir cotizaciones desde WhatsApp. Verificado con `npx tsc --noEmit` sin errores.

@@ -1045,12 +1045,29 @@ async function autoCancelExpiredDrafts(todayYmd: string, afterDays: number): Pro
         .eq('status', 'draft')
         .not('event_date', 'is', null)
         .lte('event_date', cutoffDate)
-        .select('id');
+        .select('id, client_id');
 
     if (error) {
         console.error('[reminderService] autoCancelExpiredDrafts:', error.message);
         return 0;
     }
+
+    if (data && data.length > 0) {
+        const cancelledIds = data.map((q) => q.id);
+        const clientIds = data.map((q) => q.client_id);
+        const [{ markClientsLostIfNoActiveOrWonQuotes }, { syncCancelledQuotesToDeskcomm }] = await Promise.all([
+            import('@/lib/services/clientLifecycleService'),
+            import('@/lib/services/deskcommService'),
+        ]);
+        await Promise.allSettled([
+            markClientsLostIfNoActiveOrWonQuotes(clientIds, {
+                reason: 'Expired draft quote auto-cancelled',
+                source: 'cron',
+            }),
+            syncCancelledQuotesToDeskcomm(cancelledIds, 'Cotización vencida auto-cancelada en cocktailsontap.cl'),
+        ]);
+    }
+
     return data?.length || 0;
 }
 

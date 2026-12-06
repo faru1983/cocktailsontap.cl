@@ -46,12 +46,30 @@ export async function updateQuoteStatus(
     const db = createServerClient();
 
     // Al cancelar: borrar eventos de Google Calendar antes/después del update (no bloquea)
+    let cancelledClientId: string | null = null;
     if (status === 'cancelled') {
+        const { data: qRow } = await db.from('quotes').select('client_id').eq('id', quoteId).maybeSingle();
+        cancelledClientId = qRow?.client_id ?? null;
         await removeGoogleCalendarForCancelledQuotes([quoteId], db);
     }
 
     const { error } = await db.from('quotes').update({ status, updated_at: new Date().toISOString() }).eq('id', quoteId);
     if (error) return { success: false, error: error.message };
+
+    if (status === 'cancelled') {
+        const [{ markClientsLostIfNoActiveOrWonQuotes }, { syncCancelledQuotesToDeskcomm }] = await Promise.all([
+            import('@/lib/services/clientLifecycleService'),
+            import('@/lib/services/deskcommService'),
+        ]);
+        await Promise.allSettled([
+            markClientsLostIfNoActiveOrWonQuotes([cancelledClientId], {
+                reason: 'Quote cancelled in admin',
+                source: 'admin',
+            }),
+            syncCancelledQuotesToDeskcomm([quoteId], 'Cotización cancelada manualmente en /admin'),
+        ]);
+        revalidatePath('/admin/clients');
+    }
 
     // If marking as completed, check review settings for auto mode
     let reviewSent = false;
@@ -1582,7 +1600,10 @@ export async function bulkUpdateQuoteStatus(ids: string[], status: string) {
     const db = createServerClient();
 
     // Cancelar masivo: borrar reserva/retiro o venta directa de Google Calendar
+    let cancelledClientIds: Array<string | null> = [];
     if (status === 'cancelled') {
+        const { data: qRows } = await db.from('quotes').select('client_id').in('id', ids);
+        cancelledClientIds = (qRows || []).map((r) => r.client_id);
         await removeGoogleCalendarForCancelledQuotes(ids, db);
     }
 
@@ -1591,6 +1612,21 @@ export async function bulkUpdateQuoteStatus(ids: string[], status: string) {
         .in('id', ids);
         
     if (error) throw new Error(error.message);
+
+    if (status === 'cancelled') {
+        const [{ markClientsLostIfNoActiveOrWonQuotes }, { syncCancelledQuotesToDeskcomm }] = await Promise.all([
+            import('@/lib/services/clientLifecycleService'),
+            import('@/lib/services/deskcommService'),
+        ]);
+        await Promise.allSettled([
+            markClientsLostIfNoActiveOrWonQuotes(cancelledClientIds, {
+                reason: 'Quotes bulk cancelled in admin',
+                source: 'admin',
+            }),
+            syncCancelledQuotesToDeskcomm(ids, 'Cotización cancelada masivamente en /admin'),
+        ]);
+        revalidatePath('/admin/clients');
+    }
 
     // Same auto-review path as single updateQuoteStatus
     if (status === 'completed') {

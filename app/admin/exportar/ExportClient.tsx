@@ -27,9 +27,7 @@ const fieldClass =
 const labelClass = 'block text-[11px] font-bold uppercase tracking-widest text-slate-500 mb-1.5';
 
 const STAGE_OPTIONS = [
-    { value: 'curious', label: 'Curioso' },
     { value: 'engaged', label: 'Interesado' },
-    { value: 'quoted', label: 'Cotizado' },
     { value: 'customer', label: 'Cliente' },
     { value: 'lost', label: 'Perdido' },
 ];

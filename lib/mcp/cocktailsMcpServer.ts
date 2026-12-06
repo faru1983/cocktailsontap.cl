@@ -1714,7 +1714,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
         'sync_cot_contact_stage',
         {
             description:
-                'Sincroniza el contacto y su avance de etapa (curious o engaged) en el CRM interno de Cocktails on Tap y guarda notas comerciales relevantes del evento o compra.',
+                'Registra notas o touchpoints en un cliente ya existente de Cocktails on Tap (sin crear fichas nuevas antes de cotizar).',
             inputSchema: {
                 phone: z.string().optional().describe('Teléfono E.164 del cliente (usa el del chat actual si se omite)'),
                 firstName: z.string().optional(),
@@ -1727,7 +1727,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 crmNote: z.string().optional(),
                 engagedGuests: z.number().int().min(1).max(5000).optional(),
                 engagedComuna: z.string().optional(),
-                sendCapiLead: z.boolean().optional().default(true),
+                sendCapiLead: z.boolean().optional().default(false),
                 ctwaClid: z.string().optional(),
                 fbc: z.string().optional(),
                 fbp: z.string().optional(),
@@ -1748,7 +1748,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                     crmNote: args.crmNote,
                     engagedGuests: args.engagedGuests,
                     engagedComuna: args.engagedComuna,
-                    sendCapiLead: args.sendCapiLead,
+                    sendCapiLead: false,
                     ctwaClid: args.ctwaClid,
                     fbc: args.fbc,
                     fbp: args.fbp,
@@ -1759,17 +1759,25 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                     return errorResult(`Datos inválidos para sincronizar contacto: ${msg}`);
                 }
 
-                const resolved = await resolveOrCreateClient({
-                    firstName: parsed.data.firstName ?? null,
-                    lastName: parsed.data.lastName || null,
-                    email: parsed.data.email ?? null,
-                    phone: parsed.data.phone,
-                    source: parsed.data.source === 'meta' ? 'meta' : 'whatsapp',
-                    channel: 'whatsapp',
-                });
+                const db = createServerClient();
+                const { data: idRow } = await db
+                    .from('client_identifiers')
+                    .select('client_id')
+                    .eq('type', 'phone')
+                    .eq('value', parsed.data.phone)
+                    .maybeSingle();
+
+                if (!idRow?.client_id) {
+                    return okResult({
+                        success: true,
+                        clientId: null,
+                        created: false,
+                        deferredUntilQuote: true,
+                    });
+                }
 
                 const touchpointId = await recordTouchpoint({
-                    clientId: resolved.clientId,
+                    clientId: idRow.client_id,
                     channel: parsed.data.source,
                     type: parsed.data.touchpointType,
                     meta_ctwa_clid: parsed.data.ctwaClid ?? null,
@@ -1783,38 +1791,14 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 });
 
                 if (parsed.data.crmNote) {
-                    await appendClientCrmNote(resolved.clientId, parsed.data.crmNote);
-                }
-
-                const stageToSet =
-                    parsed.data.touchpointType === 'bot_started'
-                        ? 'curious'
-                        : ['human_reply', 'intent_selected', 'menu_choice', 'engaged'].includes(parsed.data.touchpointType)
-                          ? 'engaged'
-                          : null;
-
-                let stageResult = null;
-                if (stageToSet) {
-                    stageResult = await advanceClientStage(resolved.clientId, stageToSet, {
-                        reason: `mcp:${parsed.data.touchpointType}`,
-                        source: parsed.data.source,
-                        touchpointId,
-                        intent: parsed.data.intent ?? null,
-                        fireCapi: stageToSet === 'engaged' ? parsed.data.sendCapiLead : false,
-                        ctwaClid: parsed.data.ctwaClid ?? null,
-                        fbc: parsed.data.fbc ?? null,
-                        fbp: parsed.data.fbp ?? null,
-                        engagedGuests: parsed.data.engagedGuests ?? null,
-                        engagedComuna: parsed.data.engagedComuna ?? null,
-                    });
+                    await appendClientCrmNote(idRow.client_id, parsed.data.crmNote);
                 }
 
                 return okResult({
                     success: true,
-                    clientId: resolved.clientId,
-                    created: resolved.created,
+                    clientId: idRow.client_id,
+                    created: false,
                     touchpointId,
-                    stage: stageResult?.toStage ?? null,
                 });
             } catch (err) {
                 return errorResult(err instanceof Error ? err.message : 'Error sincronizando contacto');

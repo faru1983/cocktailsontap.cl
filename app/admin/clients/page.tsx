@@ -9,16 +9,14 @@ import { STAGE_LABELS, type ClientLifecycleStage } from '@/lib/services/clientLi
 const ITEMS_PER_PAGE = 30;
 
 const STAGE_COLORS: Record<string, { color: string; bg: string }> = {
-    curious: { color: '#94a3b8', bg: 'rgba(148,163,184,0.12)' },
     engaged: { color: '#38bdf8', bg: 'rgba(56,189,248,0.12)' },
-    quoted: { color: '#E2A049', bg: 'rgba(226,160,73,0.15)' },
     customer: { color: '#34d399', bg: 'rgba(52,211,153,0.12)' },
     lost: { color: '#f87171', bg: 'rgba(248,113,113,0.12)' },
 };
 
 async function getStageCounts() {
     const db = createServerClient();
-    const stages = ['curious', 'engaged', 'quoted', 'customer', 'lost'] as const;
+    const stages = ['engaged', 'customer', 'lost'] as const;
     const results = await Promise.all(
         stages.map((stage) =>
             db
@@ -100,8 +98,8 @@ type SearchParams = Promise<{
 }>;
 
 function StageBadge({ stage }: { stage: string }) {
-    const style = STAGE_COLORS[stage] || STAGE_COLORS.curious;
-    const label = STAGE_LABELS[stage as ClientLifecycleStage] || stage;
+    const style = STAGE_COLORS[stage] || STAGE_COLORS.engaged;
+    const label = STAGE_LABELS[stage as ClientLifecycleStage] || STAGE_LABELS.engaged;
     return (
         <span
             style={{
@@ -150,9 +148,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Sear
 
     const stageTabs: { key: string; label: string }[] = [
         { key: 'all', label: 'Todos' },
-        { key: 'curious', label: 'Curiosos' },
         { key: 'engaged', label: 'Interesados' },
-        { key: 'quoted', label: 'Cotizaron' },
         { key: 'customer', label: 'Clientes' },
         { key: 'lost', label: 'Perdidos' },
     ];

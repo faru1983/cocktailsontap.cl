@@ -12,33 +12,35 @@ import {
     META_SERVICE_EVENTOS,
 } from '@/lib/fpixel';
 
-export type ClientLifecycleStage = 'curious' | 'engaged' | 'quoted' | 'customer' | 'lost';
+export type ClientLifecycleStage = 'engaged' | 'customer' | 'lost';
 export type ClientIntent = 'event' | 'direct' | 'unknown';
 
-/** Monotonic order for automatic advances. `lost` is manual-only. */
+/** Monotonic order for automatic advances. `lost` is manual or auto-on-cancel. */
 const STAGE_RANK: Record<ClientLifecycleStage, number> = {
-    curious: 0,
     engaged: 1,
-    quoted: 2,
-    customer: 3,
+    customer: 2,
     lost: -1,
 };
 
 export const LIFECYCLE_STAGES: ClientLifecycleStage[] = [
-    'curious',
     'engaged',
-    'quoted',
     'customer',
     'lost',
 ];
 
 export const STAGE_LABELS: Record<ClientLifecycleStage, string> = {
-    curious: 'Curioso',
     engaged: 'Interesado',
-    quoted: 'Cotizó',
     customer: 'Cliente',
     lost: 'Perdido',
 };
+
+export function normalizeLifecycleStage(
+    value: string | null | undefined
+): ClientLifecycleStage {
+    if (value === 'customer') return 'customer';
+    if (value === 'lost') return 'lost';
+    return 'engaged';
+}
 
 export interface AdvanceStageOpts {
     reason: string;
@@ -97,14 +99,14 @@ function resolveActionSource(
 
 /**
  * Advance (or force-set) client lifecycle stage. Automatic path is monotonic:
- * curious < engaged < quoted < customer. `lost` only via force. From `lost`,
- * a new quote/sale can reopen to quoted/customer.
+ * engaged (Interesado) < customer (Cliente). `lost` via force or when all
+ * quotes are cancelled without prior confirmed/paid purchases. From `lost`,
+ * a new quote/sale reopens to `engaged` or `customer`.
  *
- * **Única puerta de salida CAPI** del CRM:
- * - curious → solo etapa CRM (sin CAPI)
- * - engaged + fireCapi → Contact `contact_client_{id}` (una vez)
- * - quoted + quoteToken → Lead `lead_{token}` (+ value + ítems)
+ * **Única puerta de salida CAPI** del CRM Web:
+ * - engaged + quoteToken → Lead `lead_{token}` (+ value + ítems)
  * - customer + quoteToken → Purchase `purchase_{token}` (+ value + ítems)
+ * - lost → solo etapa CRM (sin CAPI)
  * Incluye web, whatsapp y admin (admin = canal manual real / teléfono).
  */
 export async function advanceClientStage(
@@ -137,19 +139,19 @@ export async function advanceClientStage(
         row = survivor;
     }
 
-    const fromStage = isLifecycleStage(row.lifecycle_stage) ? row.lifecycle_stage : 'curious';
+    const fromStage = normalizeLifecycleStage(row.lifecycle_stage);
     const force = opts.force === true;
 
     let shouldChange = false;
     if (force) {
-        shouldChange = fromStage !== toStage;
+        shouldChange = fromStage !== toStage || row.lifecycle_stage !== toStage;
     } else if (fromStage === 'lost') {
-        // Reopen only toward quoted/customer (or engaged if somehow needed)
-        shouldChange = STAGE_RANK[toStage] >= STAGE_RANK.engaged && toStage !== 'lost';
+        // Reopen toward engaged/customer on new quote or purchase
+        shouldChange = toStage !== 'lost';
     } else if (toStage === 'lost') {
-        shouldChange = false; // lost is manual-only
+        shouldChange = false; // lost requires force
     } else {
-        shouldChange = STAGE_RANK[toStage] > STAGE_RANK[fromStage];
+        shouldChange = STAGE_RANK[toStage] > STAGE_RANK[fromStage] || row.lifecycle_stage !== toStage && STAGE_RANK[toStage] === STAGE_RANK[fromStage];
     }
 
     const patch: Record<string, unknown> = {
@@ -173,75 +175,19 @@ export async function advanceClientStage(
 
     const actionSource = resolveActionSource(opts.source);
 
-    // ─── CAPI A: ciclo CRM (engaged) — una vez por persona ───────────────────
-    // curious: solo CRM + touchpoint (ctwa_clid guardado); sin CAPI en Meta.
-    if (opts.fireCapi === true && toStage === 'engaged') {
-        const eventName: MetaCapiEventName = 'Contact';
-        const stableId = `contact_client_${row.id}`;
-        const legacyLabel = eventName; // datos antiguos guardaban solo "Contact"
-
-        const { count: priorCapi } = await db
-            .from('client_stage_events')
-            .select('id', { count: 'exact', head: true })
-            .eq('client_id', row.id)
-            .or(`meta_event_sent.eq.${stableId},meta_event_sent.eq.${legacyLabel}`);
-
-        if (!priorCapi) {
-            try {
-                const intent = opts.intent;
-                const lineParams = metaLineParams(intent);
-                const contentName =
-                    intent === 'direct'
-                        ? 'CRM Barriles Contact'
-                        : intent === 'event'
-                          ? 'CRM Eventos Contact'
-                          : 'CRM Interesado Contact';
-
-                const customData: Record<string, unknown> = {
-                    content_name: contentName,
-                    lifecycle_stage: toStage,
-                    content_category: 'CRM Lifecycle',
-                };
-                // lineParams aporta service + content_category (Eventos/Barriles) si hay intent
-                Object.assign(customData, lineParams);
-                if (opts.engagedGuests != null && opts.engagedGuests > 0) {
-                    customData.num_guests = opts.engagedGuests;
-                }
-
-                const capi = await sendMetaCapiEvent({
-                    eventName,
-                    eventId: stableId,
-                    clientId: row.id,
-                    actionSource,
-                    touchpointId: opts.touchpointId || undefined,
-                    ctwaClid: opts.ctwaClid,
-                    fbc: opts.fbc,
-                    fbp: opts.fbp,
-                    clientIpAddress: opts.clientIpAddress,
-                    clientUserAgent: opts.clientUserAgent,
-                    city: opts.city ?? opts.engagedComuna,
-                    customData,
-                });
-                if (capi.success) metaEventSent = stableId;
-            } catch (err) {
-                console.error('advanceClientStage CAPI lifecycle error:', err);
-            }
-        }
-    }
-
-    // ─── CAPI B: cotización / venta (quoted / customer + token) — por token ───
-    // Incluye admin (teléfono / wizard manual). Se dispara aunque la etapa no cambie
-    // (cliente recurrente → nueva Purchase).
+    // ─── CAPI: cotización (engaged -> Lead) / venta (customer -> Purchase) ────
+    // Incluye web, whatsapp y admin (teléfono / wizard manual). Se dispara aunque la
+    // etapa no cambie (cliente recurrente → nuevo Lead / nueva Purchase por token).
     const fireQuoteCapi =
         !!opts.quoteToken &&
-        (toStage === 'quoted' || toStage === 'customer') &&
+        (toStage === 'engaged' || toStage === 'customer') &&
         opts.fireCapi !== false;
 
     if (fireQuoteCapi && opts.quoteToken) {
         const eventName: MetaCapiEventName =
-            toStage === 'quoted' ? 'Lead' : 'Purchase';
+            toStage === 'engaged' ? 'Lead' : 'Purchase';
         const eventId =
-            toStage === 'quoted'
+            toStage === 'engaged'
                 ? `lead_${opts.quoteToken}`
                 : `purchase_${opts.quoteToken}`;
 
@@ -347,4 +293,60 @@ export async function touchClientActivity(clientId: string): Promise<void> {
             updated_at: new Date().toISOString(),
         })
         .eq('id', clientId);
+}
+
+/**
+ * Reevalúa la etapa de clientes tras cancelar cotizaciones:
+ * - Si tiene alguna compra/evento confirmado/completado/en reparto, pago o despacho previo -> mantiene `customer`.
+ * - Si tiene al menos un `draft` activo -> `engaged` (Interesado).
+ * - Si todas sus cotizaciones están canceladas y nunca compró/pagó -> `lost` (Perdido, sin CAPI).
+ */
+export async function markClientsLostIfNoActiveOrWonQuotes(
+    clientIds: Array<string | null | undefined>,
+    opts: { reason: string; source?: string }
+): Promise<void> {
+    const uniqueIds = Array.from(new Set(clientIds.filter((id): id is string => Boolean(id))));
+    if (!uniqueIds.length) return;
+
+    const db = createServerClient();
+    const { data: quotes, error } = await db
+        .from('quotes')
+        .select('client_id, status, payments, dispatched_at')
+        .in('client_id', uniqueIds);
+
+    if (error) {
+        console.error('[markClientsLostIfNoActiveOrWonQuotes] fetch quotes:', error.message);
+        return;
+    }
+
+    const byClient = new Map<string, Array<{ status: string; payments: unknown; dispatched_at: string | null }>>();
+    for (const q of quotes || []) {
+        if (!q.client_id) continue;
+        const list = byClient.get(q.client_id) || [];
+        list.push(q);
+        byClient.set(q.client_id, list);
+    }
+
+    for (const clientId of uniqueIds) {
+        const list = byClient.get(clientId) || [];
+        const hasWonOrPaid = list.some(
+            (q) =>
+                q.status === 'confirmed' ||
+                q.status === 'completed' ||
+                q.status === 'in_delivery' ||
+                (Array.isArray(q.payments) && q.payments.length > 0) ||
+                Boolean(q.dispatched_at)
+        );
+        if (hasWonOrPaid) continue;
+
+        const hasActiveDraft = list.some((q) => q.status === 'draft');
+        if (hasActiveDraft) continue;
+
+        await advanceClientStage(clientId, 'lost', {
+            reason: opts.reason,
+            source: opts.source || 'admin',
+            force: true,
+            fireCapi: false,
+        });
+    }
 }
