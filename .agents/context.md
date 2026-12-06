@@ -41,6 +41,13 @@
 
 ## Ultimos Cambios
 
+### 06-12-2026 (4) — Búsqueda Móvil (`Enter`/Botón) y Búsqueda Tolerante a Tildes y Multi-Palabra en `/admin`
+- **Componente compartido ([`components/admin/AdminSearchForm.tsx`](file:///c:/Webs/cocktailsontap.cl/components/admin/AdminSearchForm.tsx)):**
+  - Creado `<search><form method="GET">` con `type="search"`, `enterKeyHint="search"`, manejo seguro de `Enter` (`isComposing` / `keyCode !== 229` + `requestSubmit()`), botón explícito de lupa (`type="submit"`) y botón `X` para limpiar búsqueda, resolviendo el bloqueo de envío al presionar `Enter` en teclados móviles en `/admin/quotes` y `/admin/clients`.
+- **Base de datos y helpers ([`supabase/migrations/20261206210000_admin_search_unaccent.sql`](file:///c:/Webs/cocktailsontap.cl/supabase/migrations/20261206210000_admin_search_unaccent.sql), [`lib/utils.ts`](file:///c:/Webs/cocktailsontap.cl/lib/utils.ts)):**
+  - Habilitadas extensiones `unaccent` y `pg_trgm` con función `immutable_unaccent` y columnas generadas `search_text` + índices GIN trigrama en `quotes` (nombre, apellido, email, teléfono, comuna, token) y `clients` (nombre, apellido, email, teléfono).
+  - Agregados `normalizeSearchText`, `getPostgrestSearchTokens` y `matchesSearchTerms` para búsquedas sin tildes, sin distinción de mayúsculas y multi-palabra (`"Jose Perez"`, `"Nunoa"`, etc.) en [`app/admin/quotes/page.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/quotes/page.tsx), [`app/admin/clients/page.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/clients/page.tsx) y filtros client-side (`RemindersPendientesTab`, `RemindersLogsTab`, `InventarioClient`, `GastosClient`, `CoverageSettings`).
+
 ### 06-12-2026 (3) — Auditoría Técnica: Seguridad RLS, Dependencias, Vitest, Modularización y Hero LCP
 - **Seguridad y Dependencias (`supabase/migrations/20261206200000_db_indexes_and_rls_cleanup.sql`, `app/api/events/availability/route.ts`, `package.json`):**
   - Activado RLS (`deny_api_access`) en `public.agenda_checklist_states` y cerrada política en `public.whatsapp_notification_logs`; eliminados índices duplicados en `reminder_logs` y agregado índice FK en `marketing_wa_queue(client_id)`.

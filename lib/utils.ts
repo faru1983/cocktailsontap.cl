@@ -151,6 +151,46 @@ export function sanitizePostgrestSearch(term: string | null | undefined): string
 /**
  * Escapa caracteres especiales de HTML para prevenir XSS / HTML Injection en emails y vistas.
  */
+/**
+ * Normaliza texto para búsqueda: remueve tildes/diacríticos, pasa a minúsculas
+ * y colapsa espacios múltiples. Ej: "José  Peña" -> "jose pena".
+ */
+export function normalizeSearchText(value: string | null | undefined): string {
+    if (!value || typeof value !== 'string') return '';
+    return value
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+/**
+ * Extrae tokens de búsqueda seguros para consultas PostgREST sobre `search_text`
+ * (sin tildes, minúsculas, sin caracteres especiales y máximo `maxTokens` palabras).
+ */
+export function getPostgrestSearchTokens(term: string | null | undefined, maxTokens = 5): string[] {
+    const normalized = normalizeSearchText(term);
+    if (!normalized) return [];
+    const safe = sanitizePostgrestSearch(normalized);
+    if (!safe) return [];
+    return safe.split(' ').filter(Boolean).slice(0, maxTokens);
+}
+
+/**
+ * Verifica si todos los términos de `query` aparecen en los campos entregados,
+ * ignorando mayúsculas, tildes/diacríticos y orden entre palabras.
+ */
+export function matchesSearchTerms(
+    query: string | null | undefined,
+    ...fields: Array<string | null | undefined>
+): boolean {
+    const tokens = normalizeSearchText(query).split(' ').filter(Boolean);
+    if (tokens.length === 0) return true;
+    const haystack = normalizeSearchText(fields.filter(Boolean).join(' '));
+    return tokens.every((token) => haystack.includes(token));
+}
+
 export function escapeHtml(str: string | null | undefined): string {
     if (!str) return '';
     return String(str)

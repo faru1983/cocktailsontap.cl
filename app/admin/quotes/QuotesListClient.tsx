@@ -4,6 +4,7 @@ import { useState, useTransition, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { SITE_URL } from '@/lib/config';
 import SortSelect from '@/components/admin/SortSelect';
+import AdminSearchForm from '@/components/admin/AdminSearchForm';
 import { bulkUpdateQuoteStatus } from '@/app/actions/admin/quoteAdminActions';
 import { Plus, Star, ChevronDown, Calendar, Package } from 'lucide-react';
 import { sourceBadge, normalizeQuoteSource } from '@/lib/quoteSource';
@@ -218,11 +219,17 @@ export default function QuotesListClient({
                         )}
                     </div>
                 </div>
-                <form method="GET" action="/admin/quotes" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', width: '100%', maxWidth: 'max-content' }}>
-                    {status && <input type="hidden" name="status" value={status} />}
-                    {type && type !== 'all' && <input type="hidden" name="type" value={type} />}
-                    {source && source !== 'all' && <input type="hidden" name="source" value={source} />}
-                    <input name="q" defaultValue={q || ''} placeholder="Buscar por nombre o email…" className="w-full sm:w-[220px] border border-white/10 rounded-[10px] bg-[#1e2433] text-slate-100 px-3.5 py-2 text-sm outline-none transition-colors focus:border-[#E2A049]" />
+                <AdminSearchForm
+                    action="/admin/quotes"
+                    defaultQuery={q || ''}
+                    placeholder="Buscar nombre, email, teléfono o comuna…"
+                    ariaLabel="Buscar cotizaciones"
+                    hiddenParams={{
+                        status: status || undefined,
+                        type: type && type !== 'all' ? type : undefined,
+                        source: source && source !== 'all' ? source : undefined,
+                    }}
+                >
                     <SortSelect name="sort_order" className="px-3 py-2 bg-[#1e2433] border border-white/10 rounded-[10px] text-slate-100 text-[13px] outline-none cursor-pointer" defaultValue={`${sort}-${order}`}>
                         <option value="event_date-asc">Evento (más antiguos)</option>
                         <option value="event_date-desc">Evento (más cercanos)</option>
@@ -230,7 +237,7 @@ export default function QuotesListClient({
                         <option value="total_price-desc">Precio (Mayor)</option>
                         <option value="client_name-asc">Cliente (A-Z)</option>
                     </SortSelect>
-                </form>
+                </AdminSearchForm>
             </div>
 
             {/* Filters & Bulk Menu */}

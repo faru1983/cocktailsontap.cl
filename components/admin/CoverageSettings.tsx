@@ -25,7 +25,7 @@ import {
     ToggleRight,
     Truck,
 } from 'lucide-react';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, matchesSearchTerms } from '@/lib/utils';
 import {
     BLUE_EXPRESS_ZONE_OPTIONS,
     formatBlueExpressPacks,
@@ -285,12 +285,11 @@ export default function CoverageSettings({
 
     const handleSearch = (query: string) => {
         setSearchQuery(query);
-        const q = query.trim().toLowerCase();
-        if (!q) {
+        if (!query.trim()) {
             setHighlightComunaId(null);
             return;
         }
-        const match = comunas.find((c) => c.name.toLowerCase().includes(q));
+        const match = comunas.find((c) => matchesSearchTerms(query, c.name));
         if (match) {
             setSelectedRegionId(match.region_id);
             setHighlightComunaId(match.id);

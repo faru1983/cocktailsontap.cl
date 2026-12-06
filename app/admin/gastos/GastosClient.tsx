@@ -16,6 +16,7 @@ import {
     addPaymentMethod, updatePaymentMethod
 } from '@/app/actions/admin/gastosActions';
 import { adminTabHref, isUnmodifiedLeftClick, parseAdminTab, replaceAdminTab } from '@/lib/adminTabUrl';
+import { matchesSearchTerms } from '@/lib/utils';
 
 interface Category { id: string; name: string; is_active: boolean; }
 interface Subcategory { id: string; category_id: string; name: string; is_active: boolean; }
@@ -145,9 +146,7 @@ export default function GastosClient({
     const filteredExpenses = useMemo(() => {
         const filtered = expenses.filter(e => {
             const matchesCat = !filterCat || e.category_id === filterCat;
-            const matchesSearch = !searchTerm || 
-                e.notes?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                e.subcategory_name?.toLowerCase().includes(searchTerm.toLowerCase());
+            const matchesSearch = matchesSearchTerms(searchTerm, e.notes, e.subcategory_name);
             return matchesCat && matchesSearch;
         });
 

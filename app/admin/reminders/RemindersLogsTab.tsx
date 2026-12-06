@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { PROJECT_TIMEZONE } from '@/lib/config';
 import { WhatsappIcon } from '@/components/shared/icons';
 import type { NotificationLogRow } from '@/lib/services/notificationLogService';
-import { formatDateTimeCL } from '@/lib/utils';
+import { formatDateTimeCL, matchesSearchTerms } from '@/lib/utils';
 import {
     Calendar,
     CheckCircle2,
@@ -112,18 +112,22 @@ export default function RemindersLogsTab({
     }, [channelLogs]);
 
     const filteredLogs = useMemo(() => {
-        const q = searchQuery.trim().toLowerCase();
+        const hasQuery = searchQuery.trim().length > 0;
         return channelLogs.filter((l) => {
             if (statusFilter !== 'all' && l.status !== statusFilter) return false;
-            if (!q) return true;
-            const name = (
+            if (!hasQuery) return true;
+            const name =
                 l.recipient_name ||
-                [l.quotes?.client_name, l.quotes?.client_lastname].filter(Boolean).join(' ')
-            ).toLowerCase();
-            const contact = `${l.recipient_email || ''} ${l.recipient_phone || ''}`.toLowerCase();
-            const detail =
-                `${l.message_preview || ''} ${l.template_name || ''} ${l.error || ''}`.toLowerCase();
-            return name.includes(q) || contact.includes(q) || detail.includes(q);
+                [l.quotes?.client_name, l.quotes?.client_lastname].filter(Boolean).join(' ');
+            return matchesSearchTerms(
+                searchQuery,
+                name,
+                l.recipient_email,
+                l.recipient_phone,
+                l.message_preview,
+                l.template_name,
+                l.error
+            );
         });
     }, [channelLogs, statusFilter, searchQuery]);
 

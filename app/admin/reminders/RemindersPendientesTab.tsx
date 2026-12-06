@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { SITE_URL } from '@/lib/config';
 import { WhatsappIcon } from '@/components/shared/icons';
-import { formatCurrency, formatDateCL } from '@/lib/utils';
+import { formatCurrency, formatDateCL, matchesSearchTerms } from '@/lib/utils';
 import {
     Calendar,
     Check,
@@ -113,18 +113,16 @@ export default function RemindersPendientesTab({
             });
         }
 
-        const qLower = searchQuery.trim().toLowerCase();
-        if (!qLower) return list;
+        if (!searchQuery.trim()) return list;
         return list.filter((q) => {
-            const fullName = `${q.client_name} ${q.client_lastname || ''}`.toLowerCase();
-            const comuna = (
-                (q.comuna_name === 'Otra' ? q.comuna_other : q.comuna_name) || ''
-            ).toLowerCase();
-            return (
-                fullName.includes(qLower) ||
-                (q.client_email || '').toLowerCase().includes(qLower) ||
-                (q.client_phone || '').toLowerCase().includes(qLower) ||
-                comuna.includes(qLower)
+            const comuna = (q.comuna_name === 'Otra' ? q.comuna_other : q.comuna_name) || '';
+            return matchesSearchTerms(
+                searchQuery,
+                q.client_name,
+                q.client_lastname,
+                q.client_email,
+                q.client_phone,
+                comuna
             );
         });
     }, [quotes, anniversaryQuotes, filterType, isAnniversaryFilter, todayChileYmd, searchQuery]);

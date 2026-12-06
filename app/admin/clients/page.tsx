@@ -2,8 +2,9 @@ import { createServerClient } from '@/lib/supabaseServer';
 import { requireAdmin } from '@/lib/adminAuth';
 import Link from 'next/link';
 import SortSelect from '@/components/admin/SortSelect';
+import AdminSearchForm from '@/components/admin/AdminSearchForm';
 import { formatPhoneDisplay } from '@/lib/phone';
-import { formatDateCL, getAvatarInitial, sanitizePostgrestSearch } from '@/lib/utils';
+import { formatDateCL, getAvatarInitial, getPostgrestSearchTokens } from '@/lib/utils';
 import { STAGE_LABELS, type ClientLifecycleStage } from '@/lib/services/clientLifecycleService';
 
 const ITEMS_PER_PAGE = 30;
@@ -52,11 +53,9 @@ async function getClients(
         )
         .is('merged_into_id', null);
 
-    const cleanSearch = sanitizePostgrestSearch(search);
-    if (cleanSearch) {
-        query = query.or(
-            `first_name.ilike.%${cleanSearch}%,email.ilike.%${cleanSearch}%,last_name.ilike.%${cleanSearch}%,phone.ilike.%${cleanSearch}%`
-        );
+    const searchTokens = getPostgrestSearchTokens(search);
+    for (const token of searchTokens) {
+        query = query.ilike('search_text', `%${token}%`);
     }
     if (stage && stage !== 'all') {
         query = query.eq('lifecycle_stage', stage);
@@ -197,28 +196,15 @@ export default async function ClientsPage({ searchParams }: { searchParams: Sear
                         {totalCount} en esta vista · CRM por etapa
                     </p>
                 </div>
-                <form
-                    method="GET"
+                <AdminSearchForm
                     action="/admin/clients"
-                    style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', width: '100%', maxWidth: 'max-content' }}
+                    defaultQuery={q || ''}
+                    placeholder="Buscar nombre, email o teléfono…"
+                    ariaLabel="Buscar clientes"
+                    hiddenParams={{
+                        stage: stage && stage !== 'all' ? stage : undefined,
+                    }}
                 >
-                    {stage && stage !== 'all' && <input type="hidden" name="stage" value={stage} />}
-                    <input
-                        name="q"
-                        defaultValue={q || ''}
-                        placeholder="Buscar cliente…"
-                        className="w-full sm:w-[220px]"
-                        style={{
-                            padding: '9px 14px',
-                            background: '#1e2433',
-                            border: '1px solid rgba(255,255,255,0.1)',
-                            borderRadius: '10px',
-                            color: '#f1f5f9',
-                            fontSize: '13px',
-                            outline: 'none',
-                            fontFamily: 'inherit',
-                        }}
-                    />
                     <SortSelect name="sort_order" className="px-3 py-2 bg-[#1e2433] border border-white/10 rounded-[10px] text-slate-100 text-[13px] outline-none cursor-pointer" defaultValue={`${sort}-${order}`}>
                         <option value="created_at-desc">Recientes primero</option>
                         <option value="last_activity_at-desc">Última actividad</option>
@@ -226,7 +212,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Sear
                         <option value="lifecycle_stage-asc">Etapa</option>
                         <option value="email-asc">Email (A-Z)</option>
                     </SortSelect>
-                </form>
+                </AdminSearchForm>
             </div>
 
             <div className="flex flex-wrap gap-2 mb-4">

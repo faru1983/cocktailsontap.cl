@@ -32,7 +32,7 @@ import {
     parseAdminTab,
     replaceAdminTab,
 } from '@/lib/adminTabUrl';
-import { copyToClipboard } from '@/lib/utils';
+import { copyToClipboard, matchesSearchTerms } from '@/lib/utils';
 import {
     INVENTORY_CATEGORIES,
     INVENTORY_UNITS,
@@ -260,17 +260,11 @@ export default function InventarioClient({
 
     // Filtrado de ítems
     const filteredItems = useMemo(() => {
-        const q = searchQuery.trim().toLowerCase();
         return items
             .filter((item) => {
                 if (!showInactive && !item.is_active) return false;
                 if (categoryFilter !== 'Todas' && item.category !== categoryFilter) return false;
-                if (!q) return true;
-                return (
-                    item.name.toLowerCase().includes(q) ||
-                    (item.supplier || '').toLowerCase().includes(q) ||
-                    item.category.toLowerCase().includes(q)
-                );
+                return matchesSearchTerms(searchQuery, item.name, item.supplier, item.category);
             })
             .sort((a, b) => {
                 const catA = INVENTORY_CATEGORIES.indexOf(a.category as InventoryCategory);
@@ -282,20 +276,13 @@ export default function InventarioClient({
     }, [items, showInactive, categoryFilter, searchQuery]);
 
     const activeItemsGrouped = useMemo(() => {
-        const q = searchQuery.trim().toLowerCase();
         return INVENTORY_CATEGORIES.map((cat) => {
             if (categoryFilter !== 'Todas' && categoryFilter !== cat) {
                 return { category: cat, items: [] as InventoryItemRow[] };
             }
             const catItems = items
                 .filter((i) => i.is_active && i.category === cat)
-                .filter((i) => {
-                    if (!q) return true;
-                    return (
-                        i.name.toLowerCase().includes(q) ||
-                        (i.supplier || '').toLowerCase().includes(q)
-                    );
-                })
+                .filter((i) => matchesSearchTerms(searchQuery, i.name, i.supplier))
                 .sort((a, b) => {
                     if (a.display_order !== b.display_order) return a.display_order - b.display_order;
                     return a.name.localeCompare(b.name, 'es');
