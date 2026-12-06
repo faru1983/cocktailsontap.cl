@@ -31,26 +31,64 @@ interface BeforeInstallPromptEvent extends Event {
     userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
-const navItems = [
-    { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
-    { href: '/admin/agenda', label: 'Agenda', icon: CalendarDays },
-    { href: '/admin/gastos', label: 'Gastos', icon: Banknote },
-    { href: '/admin/quotes', label: 'Cotizaciones', icon: ClipboardList },
-    { href: '/admin/clients', label: 'Clientes', icon: Users },
-    { href: '/admin/products', label: 'Productos', icon: GlassWater },
-    { href: '/admin/recetario', label: 'Recetario', icon: BookOpen },
-    { href: '/admin/inventario', label: 'Inventario', icon: Boxes },
-    { href: '/admin/estadisticas', label: 'Estadísticas', icon: BarChart3 },
-    { href: '/admin/reminders', label: 'Recordatorios', icon: Bell },
-    { href: '/admin/marketing', label: 'Marketing', icon: Megaphone },
-    { href: '/admin/exportar', label: 'Exportar', icon: Download },
-    { href: '/admin/settings', label: 'Configuración', icon: Settings },
+type NavItem = {
+    href: string;
+    label: string;
+    icon: typeof LayoutDashboard;
+};
+
+type NavGroup = {
+    title: string;
+    items: NavItem[];
+};
+
+const navGroups: NavGroup[] = [
+    {
+        title: 'Operación diaria',
+        items: [
+            { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
+            { href: '/admin/agenda', label: 'Agenda', icon: CalendarDays },
+            { href: '/admin/quotes', label: 'Cotizaciones', icon: ClipboardList },
+            { href: '/admin/clients', label: 'Clientes', icon: Users },
+        ],
+    },
+    {
+        title: 'Catálogo y Bodega',
+        items: [
+            { href: '/admin/products', label: 'Productos', icon: GlassWater },
+            { href: '/admin/recetario', label: 'Recetario', icon: BookOpen },
+            { href: '/admin/inventario', label: 'Inventario', icon: Boxes },
+        ],
+    },
+    {
+        title: 'Comunicación',
+        items: [
+            { href: '/admin/reminders', label: 'Recordatorios', icon: Bell },
+            { href: '/admin/marketing', label: 'Marketing', icon: Megaphone },
+        ],
+    },
+    {
+        title: 'Finanzas y Sistema',
+        items: [
+            { href: '/admin/gastos', label: 'Gastos', icon: Banknote },
+            { href: '/admin/estadisticas', label: 'Estadísticas', icon: BarChart3 },
+            { href: '/admin/exportar', label: 'Exportar', icon: Download },
+            { href: '/admin/settings', label: 'Configuración', icon: Settings },
+        ],
+    },
 ];
 
 export default function AdminSidebar({ role = 'admin' }: { role?: AdminRole }) {
     const pathname = usePathname();
-    const visibleNavItems =
-        role === 'staff' ? navItems.filter((item) => isStaffAllowedPath(item.href)) : navItems;
+    const visibleNavGroups =
+        role === 'staff'
+            ? navGroups
+                  .map((group) => ({
+                      ...group,
+                      items: group.items.filter((item) => isStaffAllowedPath(item.href)),
+                  }))
+                  .filter((group) => group.items.length > 0)
+            : navGroups;
     const [open, setOpen] = useState(false);
     const [isMounted, setIsMounted] = useState(false);
     const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -131,26 +169,35 @@ export default function AdminSidebar({ role = 'admin' }: { role?: AdminRole }) {
                 </button>
             </div>
 
-            <nav className="flex-1 px-3 py-6 space-y-1 overflow-y-auto hide-scrollbar">
-                {visibleNavItems.map((item) => {
-                    const Icon = item.icon;
-                    const isActive =
-                        item.href === '/admin' ? pathname === '/admin' : pathname.startsWith(item.href);
-                    return (
-                        <Link
-                            key={item.href}
-                            href={item.href}
-                            className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all text-[13px] no-underline border-l-2 ${
-                                isActive
-                                    ? 'bg-primary/12 text-white font-bold border-primary'
-                                    : 'bg-transparent text-slate-500 font-medium border-transparent hover:text-slate-300 hover:bg-white/5'
-                            }`}
-                        >
-                            <Icon size={18} className={isActive ? 'text-primary' : 'text-slate-600'} />
-                            {item.label}
-                        </Link>
-                    );
-                })}
+            <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto hide-scrollbar">
+                {visibleNavGroups.map((group) => (
+                    <div key={group.title}>
+                        <div className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500/80">
+                            {group.title}
+                        </div>
+                        <div className="space-y-0.5">
+                            {group.items.map((item) => {
+                                const Icon = item.icon;
+                                const isActive =
+                                    item.href === '/admin' ? pathname === '/admin' : pathname.startsWith(item.href);
+                                return (
+                                    <Link
+                                        key={item.href}
+                                        href={item.href}
+                                        className={`flex items-center gap-3 px-3 py-2 rounded-xl transition-all text-[13px] no-underline border-l-2 ${
+                                            isActive
+                                                ? 'bg-primary/12 text-white font-bold border-primary'
+                                                : 'bg-transparent text-slate-400 font-medium border-transparent hover:text-slate-200 hover:bg-white/5'
+                                        }`}
+                                    >
+                                        <Icon size={17} className={isActive ? 'text-primary' : 'text-slate-500'} />
+                                        {item.label}
+                                    </Link>
+                                );
+                            })}
+                        </div>
+                    </div>
+                ))}
             </nav>
 
             <div className="p-4 border-t border-admin-border space-y-2">
