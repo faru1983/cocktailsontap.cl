@@ -6,30 +6,33 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "@react-email/components": "^1.0.9",
-    "@supabase/supabase-js": "^2.97.0",
+    "@react-email/components": "^1.0.12",
+    "@supabase/supabase-js": "^2.120.0",
     "lucide-react": "^0.575.0",
-    "next": "^16.4.6",
+    "next": "^16.5.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-is": "^19.2.8",
-    "recharts": "^3.10.1",
-    "resend": "^6.9.3",
+    "recharts": "^3.11.3",
+    "resend": "^6.42.0",
     "zod": "^4.3.6"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4",
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "eslint": "^9",
-    "eslint-config-next": "^16.4.6",
-    "sharp": "^0.35.5",
-    "tailwindcss": "^4",
-    "typescript": "^5"
+    "eslint-config-next": "^16.5.0",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5",
+    "vitest": "^3.2.7"
   }
 }

@@ -197,7 +197,11 @@ export async function updateDraftQuoteCore(formData: unknown): Promise<UpdateDra
                 ...item,
                 quote_id: quote.id,
             })),
-            ...resolvedCustomItems.map(({ _matchedExistingId: _ignored, ...rest }) => rest),
+            ...resolvedCustomItems.map((item) => {
+                const rest = { ...item };
+                delete (rest as { _matchedExistingId?: string | null })._matchedExistingId;
+                return rest;
+            }),
         ];
 
         // 2. Normalizar datos de contacto, ubicación y evento (sin romper si un campo de texto está a medio escribir)

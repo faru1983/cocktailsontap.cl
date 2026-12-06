@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Save, Plus, Trash2, Search, Check, AlertCircle, MessageCircle, RefreshCw, Copy, MapPin, Loader2, X } from 'lucide-react';
 import { createQuoteAdmin } from '@/app/actions/admin/createQuoteAdmin';
-import { getClientAddressesFromQuotes, type ClientQuoteAddress } from '@/app/actions/admin/adminActions';
+import { getClientAddressesFromQuotes, type ClientQuoteAddress } from '@/app/actions/admin/clientAdminActions';
 import type { Product, Comuna, Region, EventType, WizardState } from '@/lib/types';
 import { DEFAULT_REGION_CODE } from '@/lib/types';
 import { calculateSummaryData, calculateMaxPickupDate } from '@/lib/wizardLogic';

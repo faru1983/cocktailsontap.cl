@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getEventOccupancyByDateRange } from '@/lib/services/eventCapacityService';
+import { enforceRateLimit, RATE_LIMIT_MESSAGE } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -7,6 +8,22 @@ const YMD_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export async function GET(request: NextRequest) {
     try {
+        const rl = await enforceRateLimit('api-events-availability', {
+            limit: 60,
+            windowMs: 60 * 1000,
+        });
+        if (!rl.ok) {
+            return NextResponse.json(
+                { error: RATE_LIMIT_MESSAGE },
+                {
+                    status: 429,
+                    headers: rl.retryAfterSec
+                        ? { 'Retry-After': String(rl.retryAfterSec) }
+                        : undefined,
+                },
+            );
+        }
+
         const { searchParams } = new URL(request.url);
         const start = searchParams.get('start') || '';
         const end = searchParams.get('end') || '';

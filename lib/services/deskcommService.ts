@@ -4,7 +4,7 @@
  * - Sincroniza contacto y lead en el embudo Pedidos vía Webhook Source.
  * - Actualiza monto CLP y mueve etapa cuando corresponde.
  * - Envía mensajes de WhatsApp por la sesión productiva (56962046212) con Idempotency-Key.
- * - Registra cada envío/omisión/fallo en whatsapp_notification_logs.
+ * - Registra cada envío/omisión/fallo en reminder_logs (bitácora única de notificaciones).
  *
  * Todas las funciones automáticas son best-effort: registran errores en log y nunca
  * interrumpen el flujo principal de cotización, confirmación o administración.

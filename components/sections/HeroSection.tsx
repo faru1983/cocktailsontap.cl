@@ -5,24 +5,45 @@ import Link from 'next/link';
 import { Calculator, ChevronDown } from 'lucide-react';
 
 export default function HeroSection() {
-
-    const [mounted, setMounted] = useState(false);
+    const [shouldLoadVideo, setShouldLoadVideo] = useState(false);
 
     useEffect(() => {
-        setMounted(true);
+        const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        const navWithConn = navigator as Navigator & { connection?: { saveData?: boolean } };
+        const saveData = Boolean(navWithConn.connection?.saveData);
+        if (!reducedMotion && !saveData) {
+            setShouldLoadVideo(true);
+        }
     }, []);
 
     return (
         <section className="relative min-h-screen flex items-center justify-center overflow-hidden" id="inicio">
             <div className="absolute inset-0 bg-[#1a1a2e] after:content-[''] after:absolute after:inset-0 after:bg-gradient-to-b after:from-black/40 after:to-black/60">
-                <video autoPlay muted loop playsInline poster="/assets/hero-bg.webp"
-                    className="w-full h-full object-cover">
-                    <source src="/assets/hero-bg.webm" type="video/webm" />
-                </video>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                    src="/assets/hero-bg.webp"
+                    alt=""
+                    aria-hidden="true"
+                    fetchPriority="high"
+                    className="w-full h-full object-cover"
+                />
+                {shouldLoadVideo && (
+                    <video
+                        autoPlay
+                        muted
+                        loop
+                        playsInline
+                        preload="metadata"
+                        poster="/assets/hero-bg.webp"
+                        className="absolute inset-0 w-full h-full object-cover"
+                    >
+                        <source src="/assets/hero-bg.webm" type="video/webm" />
+                    </video>
+                )}
             </div>
 
             <div className="max-w-[1200px] w-full mx-auto px-6 relative z-10 text-center py-8 flex flex-col items-center">
-                <div className={`transition-all duration-1000 ease-[cubic-bezier(0.4,0,0.2,1)] flex flex-col items-center w-full ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
+                <div className="flex flex-col items-center w-full">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                         src="/assets/logo.webp"
@@ -45,7 +66,7 @@ export default function HeroSection() {
                     </div>
                 </div>
 
-                <div className={`mt-12 transition-all duration-1000 delay-500 ease-[cubic-bezier(0.4,0,0.2,1)] ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
+                <div className="mt-12">
                     <a href="#instagram" className="inline-flex flex-col items-center justify-center text-white/60 hover:text-white transition-colors gap-2">
                         <div className="w-5 h-8 border-2 border-current rounded-full relative flex justify-center py-1.5">
                             <div className="w-1 h-1.5 bg-current rounded-full animate-scroll-mouse" />

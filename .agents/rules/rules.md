@@ -42,14 +42,14 @@ Define la arquitectura, reglas irrompibles, convenciones de código, esquema de 
 - **Type Safety**: TypeScript + Zod (schemas en `lib/types.ts`)
 - **Icons**: lucide-react (exclusivamente)
 - **Analytics**: Google Analytics + Meta Pixel (`lib/fpixel.ts`) + Meta CAPI server (`lib/services/metaCapiService.ts`). Pixel browser solo en `cocktailsontap.cl` (no `/admin`, no `*.vercel.app`, no localhost). Conversiones con `trackOnce` + `eventID` estable; CAPI con el mismo `event_id` cuando aplica. Landings `/eventos` y `/barriles` = Pixel `ViewContent` (`service`); cotización = `Lead` (`lead_{token}`); venta/confirmación = `Purchase` (`purchase_{token}`); Interesado WA = `Contact`. PageView no se etiqueta.
-- **Hosting**: Vercel (free tier optimizado)
+- **Hosting**: Vercel (Plan Pro)
 
 ### Estructura de Directorios
 
 ```
 ├── app/
 │   ├── actions/              # Server Actions (mutaciones web/admin)
-│   │   ├── admin/            # Actions del panel admin (CRUD)
+│   │   ├── admin/            # Actions por dominio (quote, client, coverage, reminder, settings, agenda, export, gastos, inventory, marketing, product, recetario)
 │   │   ├── createQuote.ts    # Wrapper → createQuoteCore
 │   │   └── confirmQuote.ts   # Confirmar cotización
 │   ├── api/
@@ -132,7 +132,7 @@ Define la arquitectura, reglas irrompibles, convenciones de código, esquema de 
 
 | Tabla | Propósito | Claves |
 |-------|-----------|--------|
-| `clients` | Persona CRM (UUID = identidad / CAPI `external_id`) | `email`/`phone` = espejo del primary (email nullable); matching vía `client_identifiers`; **`lifecycle_stage`**: `curious`\|`engaged`\|`quoted`\|`customer`\|`lost` (manual); `intent` event\|direct\|unknown; notes/tags |
+| `clients` | Persona CRM (UUID = identidad / CAPI `external_id`) | `email`/`phone` = espejo del primary (email nullable); matching vía `client_identifiers`; **`lifecycle_stage`**: `engaged` (Interesado) \| `customer` (Cliente) \| `lost` (Perdido); `intent` event\|direct\|unknown; notes/tags |
 | `client_identifiers` | N emails / N phones por persona | `UNIQUE (type, value)`; un primary email y un primary phone por cliente |
 | `client_touchpoints` | Primer contacto / attribution (WA, Meta) | `client_id`, `channel`, `type`, `meta_ctwa_clid`, `meta_fbc`, `meta_fbp` |
 | `client_stage_events` | Historial de avances de etapa CRM | `from_stage`, `to_stage`, `reason`, `source`, `meta_event_sent` |
@@ -213,8 +213,8 @@ Define la arquitectura, reglas irrompibles, convenciones de código, esquema de 
 3. Calcular precios con calculateSummaryData() (Zero Trust; catálogo server-side en API)
 4. Insert quote + quote_items (congelar precios)
 5. advanceClientStage (única puerta CAPI):
-   - evento draft → quoted + Lead `lead_{token}` (+ value + ítems)
-   - venta directa → customer + Purchase `purchase_{token}` (+ value + ítems)
+   - evento draft → engaged (Interesado) + Lead `lead_{token}` (+ value + ítems)
+   - venta directa → customer (Cliente) + Purchase `purchase_{token}` (+ value + ítems)
    - Canales: web | whatsapp | admin (admin = canal manual/teléfono, action_source phone_call)
 6. Google Sync → Contacto (+ Calendar si direct)
 7. Resend → Emails (cliente + admin)
@@ -230,12 +230,10 @@ Define la arquitectura, reglas irrompibles, convenciones de código, esquema de 
 - Matching: `client_identifiers` UNIQUE(type, value). Phone-first en WhatsApp; email secundario cuando exista.
 - `clients.email` / `clients.phone` = **espejo del primary** (email nullable). Sin emails sintéticos.
 - Auto-merge si phone y email apuntan a personas distintas y el caso es seguro (nombres compatibles o ficha pobre) → `client_merge_logs`; si conflicto fuerte → `possible_duplicate`.
-- **Ciclo de vida** (`clients.lifecycle_stage`): monotónico `curious < engaged < quoted < customer`. `lost` solo manual (admin). Desde `lost` se puede reabrir con quote/compra.
+- **Ciclo de vida** (`clients.lifecycle_stage`): `engaged` (Interesado) → `customer` (Cliente) y `lost` (Perdido, manual o automático al cancelar todas las cotizaciones sin compras/pagos previos). Desde `lost` se puede reabrir con quote/compra.
 - Avance: `advanceClientStage` en `lib/services/clientLifecycleService.ts` → historial en `client_stage_events` + **única salida CAPI**.
-  - `POST /api/v1/contacts` `bot_started` → curious (CRM/touchpoint; sin CAPI Lead)
-  - `intent_selected` / `human_reply` → Interesado + CAPI Contact (con snapshot WA en touchpoint/notes)
-  - createQuote evento → quoted + Lead `lead_{token}` (+ value + ítems); direct sale → customer + Purchase `purchase_{token}` (+ value + ítems)
-  - confirmQuote → customer + Purchase `purchase_{token}` (+ value)
+  - createQuote evento → `engaged` + Lead `lead_{token}` (+ value + ítems); direct sale → `customer` + Purchase `purchase_{token}` (+ value + ítems)
+  - confirmQuote → `customer` + Purchase `purchase_{token}` (+ value)
   - Admin cotización/venta manual = mismo flujo CAPI que web/WhatsApp (`action_source: phone_call`)
 - **Integración CRM / WhatsApp (DeskcommCRM):** bidireccional. El CRM consume el servidor MCP `app/api/mcp` (`lib/mcp/cocktailsMcpServer.ts`; respuestas compactadas `< 4.000` caracteres) para leer catálogo, calcular propuestas y emitir `/cotizar/[token]`; desde la web, `lib/services/deskcommService.ts` envía notificaciones automáticas por WhatsApp (gestionadas desde `/admin/whatsapp` y `/admin/reminders`) y sincroniza leads en el embudo del CRM.
 - `POST /api/v1/contacts`: phone requerido; crea/resuelve persona + touchpoint; CAPI vía stage engine.
@@ -306,7 +304,7 @@ Define la arquitectura, reglas irrompibles, convenciones de código, esquema de 
 - **Sesión admin**: Cookie `admin_session` = `exp.nonce.hmac` (HMAC-SHA256 con `AUTH_SALT` + `ADMIN_PASSWORD`); `timingSafeEqual`; TTL 7 días; logout con `path: '/admin'`
 - **RSC admin**: `requireAdmin()` en cada page bajo `/admin` (excepto login) además del proxy
 - **Rate limit**: `lib/rateLimit.ts` — login 5/15min, createQuote 8/10min, confirmQuote 15/10min, `/api/v1` 60/min (por IP; refuerzar con Vercel Firewall en prod)
-- **Exportar (`/admin/exportar`)**: datasets Clientes y Cotizaciones; campos/filtros/formato configurables; presets builtin Meta Ads (PII crudo o SHA-256), Mailchimp y Contabilidad; presets propios en `site_settings` (`category=exports`); descarga vía `GET /admin/exportar/download?c=` (config base64url) con `Content-Disposition`; vista previa 20 filas vía Server Action
+- **Exportar (`/admin/exportar`)**: datasets Clientes y Cotizaciones; campos/filtros/formato configurables; presets builtin Meta Ads (PII crudo o SHA-256), Mailchimp y Contabilidad; presets propios en `site_settings` (`category=exports`); descarga vía `POST /admin/exportar/download` (Blob, también soporta GET) con `Content-Disposition`; vista previa 20 filas vía Server Action
 - **Auth**: SHA-256 hash de `ADMIN_PASSWORD` almacenado en cookie `admin_session` (7 días)
 - **Session Validation**: `lib/adminAuth.ts` → `validateSession()` verifica cookie vs hash
 - **Security Headers**: `vercel.json` → `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`

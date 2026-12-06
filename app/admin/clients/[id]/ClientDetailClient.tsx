@@ -13,7 +13,7 @@ import {
     addClientIdentifierAdmin,
     deleteClientIdentifierAdmin,
     updateClientCrmAdmin,
-} from '@/app/actions/admin/adminActions';
+} from '@/app/actions/admin/clientAdminActions';
 import { useRouter } from 'next/navigation';
 import { formatDateCL, formatDateTimeCL, getAvatarInitial } from '@/lib/utils';
 import {

@@ -124,7 +124,7 @@ export const DEFAULT_SHIPPING_METHODS: ShippingMethodsSettings = {
  * Parsea y sanea el JSON proveniente de `site_settings`. Si falta algún campo o método, completa con el default.
  */
 export function parseShippingMethodsConfig(raw: unknown): ShippingMethodsSettings {
-    let parsed: any = raw;
+    let parsed: unknown = raw;
     if (typeof raw === 'string') {
         try {
             parsed = JSON.parse(raw);
@@ -137,8 +137,11 @@ export function parseShippingMethodsConfig(raw: unknown): ShippingMethodsSetting
         return JSON.parse(JSON.stringify(DEFAULT_SHIPPING_METHODS));
     }
 
-    const sanitizeMethod = (source: any, fallback: ShippingMethodConfig): ShippingMethodConfig => {
-        if (!source || typeof source !== 'object') return { ...fallback };
+    const parsedObj = parsed as Record<string, unknown>;
+
+    const sanitizeMethod = (sourceRaw: unknown, fallback: ShippingMethodConfig): ShippingMethodConfig => {
+        if (!sourceRaw || typeof sourceRaw !== 'object') return { ...fallback };
+        const source = sourceRaw as Record<string, unknown>;
         const rawCutoff = typeof source.cutoffTime === 'string' ? source.cutoffTime.trim() : '';
         const validCutoff = parseCutoffMinutes(rawCutoff) !== null ? rawCutoff : (fallback.cutoffTime || '18:00');
         return {
@@ -150,7 +153,7 @@ export function parseShippingMethodsConfig(raw: unknown): ShippingMethodsSetting
                 : fallback.serviceType,
             isActive: source.isActive !== false,
             availableWeekdays: Array.isArray(source.availableWeekdays)
-                ? source.availableWeekdays.filter((d: any) => typeof d === 'number' && d >= 0 && d <= 6)
+                ? source.availableWeekdays.filter((d): d is number => typeof d === 'number' && d >= 0 && d <= 6)
                 : fallback.availableWeekdays,
             offsetMode: source.offsetMode === 'business' || source.offsetMode === 'calendar'
                 ? source.offsetMode
@@ -161,7 +164,7 @@ export function parseShippingMethodsConfig(raw: unknown): ShippingMethodsSetting
             cutoffEnabled: Boolean(source.cutoffEnabled),
             cutoffTime: validCutoff,
             blockedDates: Array.isArray(source.blockedDates)
-                ? source.blockedDates.filter((d: any) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)).sort()
+                ? source.blockedDates.filter((d): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)).sort()
                 : [],
             deliveryWindow: typeof source.deliveryWindow === 'string' ? source.deliveryWindow : fallback.deliveryWindow,
             freeShippingEnabled: Boolean(source.freeShippingEnabled),
@@ -175,9 +178,9 @@ export function parseShippingMethodsConfig(raw: unknown): ShippingMethodsSetting
     };
 
     return {
-        own_direct: sanitizeMethod(parsed.own_direct, DEFAULT_SHIPPING_METHODS.own_direct),
-        own_events: sanitizeMethod(parsed.own_events, DEFAULT_SHIPPING_METHODS.own_events),
-        blue_express: sanitizeMethod(parsed.blue_express, DEFAULT_SHIPPING_METHODS.blue_express),
+        own_direct: sanitizeMethod(parsedObj.own_direct, DEFAULT_SHIPPING_METHODS.own_direct),
+        own_events: sanitizeMethod(parsedObj.own_events, DEFAULT_SHIPPING_METHODS.own_events),
+        blue_express: sanitizeMethod(parsedObj.blue_express, DEFAULT_SHIPPING_METHODS.blue_express),
         custom_methods: [],
     };
 }

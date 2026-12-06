@@ -4,7 +4,7 @@ import { useState, useTransition, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { SITE_URL } from '@/lib/config';
 import SortSelect from '@/components/admin/SortSelect';
-import { bulkUpdateQuoteStatus } from '@/app/actions/admin/adminActions';
+import { bulkUpdateQuoteStatus } from '@/app/actions/admin/quoteAdminActions';
 import { Plus, Star, ChevronDown, Calendar, Package } from 'lucide-react';
 import { sourceBadge, normalizeQuoteSource } from '@/lib/quoteSource';
 import { isDirectSalePaymentPending, DIRECT_SALE_PAYMENT_PENDING_BADGE } from '@/lib/directSaleFulfillment';

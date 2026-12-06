@@ -3,14 +3,16 @@
 import React from 'react';
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
-import { 
-    saveAdminSettings, 
-    sendTestReviewEmail, 
-    saveEventType, 
-    deleteEventType, 
+import {
+    saveAdminSettings,
     updateSiteSetting,
     upsertEventCapacitySetting,
-} from '@/app/actions/admin/adminActions';
+} from '@/app/actions/admin/settingsAdminActions';
+import { sendTestReviewEmail } from '@/app/actions/admin/reminderAdminActions';
+import {
+    saveEventType,
+    deleteEventType,
+} from '@/app/actions/admin/coverageAdminActions';
 import { EVENT_CAPACITY_SETTING_KEY, parseEventCapacityConfig } from '@/lib/eventCapacity';
 import Modal from '@/components/admin/Modal';
 import CoverageSettings from '@/components/admin/CoverageSettings';

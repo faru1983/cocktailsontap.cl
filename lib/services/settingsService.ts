@@ -59,7 +59,7 @@ export class SettingsService {
      * Reemplaza variables en una plantilla usando un objeto de datos.
      * Ejemplo: template "Hola {{nombre}}" con {nombre: "Juan"} -> "Hola Juan"
      */
-    static resolveTemplate(template: string, variables: Record<string, any>): string {
+    static resolveTemplate(template: string, variables: Record<string, unknown>): string {
         return template.replace(/\{\{([^{}]+)\}\}/g, (match, key) => {
             const val = variables[key.trim()];
             return val !== undefined ? String(val) : match;
@@ -70,7 +70,7 @@ export class SettingsService {
      * Método de conveniencia para obtener un valor resuelto directamente.
      * Si no encuentra la configuración o está desactivada, devuelve un fallback (opcional).
      */
-    static async getResolvedValue(key: string, variables: Record<string, any>, fallback?: string): Promise<string> {
+    static async getResolvedValue(key: string, variables: Record<string, unknown>, fallback?: string): Promise<string> {
         const setting = await this.getSetting(key);
         if (!setting || !setting.is_active) {
             return fallback || '';

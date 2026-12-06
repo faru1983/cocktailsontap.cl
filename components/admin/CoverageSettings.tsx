@@ -9,7 +9,7 @@ import {
     updateComunasCarrier,
     saveShippingMethodsSettings,
     bulkApplyRegionComunaRate,
-} from '@/app/actions/admin/adminActions';
+} from '@/app/actions/admin/coverageAdminActions';
 import ShippingMethodsCards from './ShippingMethodsCards';
 import {
     parseShippingMethodsConfig,

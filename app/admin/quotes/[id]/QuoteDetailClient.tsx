@@ -15,7 +15,7 @@ import {
     deleteQuotePermanent,
     markDirectSaleInDelivery,
     resendQuoteWhatsappAction,
-} from '@/app/actions/admin/adminActions';
+} from '@/app/actions/admin/quoteAdminActions';
 import { SITE_URL } from '@/lib/config';
 import type { QuoteItem, Product, Quote, QuoteStatus } from '@/lib/types';
 import type { Comuna, Region } from '@/lib/types';

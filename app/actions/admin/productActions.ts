@@ -172,7 +172,7 @@ export async function listProductImages(): Promise<{
         .filter((f) => f.id && f.name && !f.name.startsWith('.'))
         .map((f) => ({
             name: f.name,
-            id: f.id,
+            id: f.id ?? f.name,
             publicUrl: db.storage.from('product-images').getPublicUrl(f.name).data.publicUrl,
         }));
     return { success: true, images };

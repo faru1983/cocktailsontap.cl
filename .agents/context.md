@@ -41,6 +41,18 @@
 
 ## Ultimos Cambios
 
+### 06-12-2026 (3) — Auditoría Técnica: Seguridad RLS, Dependencias, Vitest, Modularización y Hero LCP
+- **Seguridad y Dependencias (`supabase/migrations/20261206200000_db_indexes_and_rls_cleanup.sql`, `app/api/events/availability/route.ts`, `package.json`):**
+  - Activado RLS (`deny_api_access`) en `public.agenda_checklist_states` y cerrada política en `public.whatsapp_notification_logs`; eliminados índices duplicados en `reminder_logs` y agregado índice FK en `marketing_wa_queue(client_id)`.
+  - Aplicado `npm audit fix` (`0` vulnerabilidades en producción) y parches menores seguros (`next@16.5.0`, `@supabase/supabase-js`, `tailwindcss@4.3.5`, `resend`, `recharts`).
+  - Agregado `enforceRateLimit` (`60/min`) en `/api/events/availability`.
+- **Pruebas Automáticas (`vitest.config.ts`, `tests/*.test.ts`):**
+  - Instalado `vitest` (`npm test`) con 16 pruebas unitarias sobre lógica comercial crítica (`wizardLogic`, `businessDays`, `blueExpress`, `agendaChecklist`, `inventory`).
+- **Modularización y Optimización (`app/actions/admin/*`, `components/sections/HeroSection.tsx`, `lib/`):**
+  - Dividido `adminActions.ts` (`1.925` líneas) en 5 módulos por dominio (`quoteAdminActions`, `clientAdminActions`, `coverageAdminActions`, `reminderAdminActions`, `settingsAdminActions`).
+  - Eliminado bloqueo `opacity-0` en `HeroSection` (LCP móvil) con carga progresiva del video `hero-bg.webm` respetando `prefers-reduced-motion` y `saveData`.
+  - Limpiadas referencias obsoletas (`/lp/eventos`, `whatsapp_notification_logs`) y errores de tipado/ESLint en `lib/shippingMethods.ts`, `lib/services/settingsService.ts`, `lib/services/updateDraftQuoteCore.ts`.
+
 ### 06-12-2026 (2) — Nuevo Módulo `/admin/marketing` (Email Mailrelay + WhatsApp por Goteo Seguro + Plantillas)
 - **Configuración y DB (`lib/config.ts`, `.env.local`, Vercel, `supabase/migrations/20261206180000_marketing_whatsapp_and_templates.sql`):**
   - Registradas `MAILRELAY_API_KEY` y `MAILRELAY_API_URL` (`https://cocktailsontap.ipzmarketing.com/api/v1`) exclusivamente en servidor.

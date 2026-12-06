@@ -8,19 +8,23 @@ import {
     clearReminderLogsAction,
     deleteReminderSuppression,
     deleteReminderTemplate,
-    resendQuoteEmailAction,
-    resendQuoteWhatsappAction,
     runRemindersNow,
-    saveEmailNotificationSettingsAction,
     saveReminderTemplate,
-    saveWhatsappNotificationSettingsAction,
     sendBatchReminders,
-    sendTestEmailAction,
     sendTestReminderEmail,
     sendTestReminderWhatsapp,
-    sendTestWhatsappAction,
     updateReminderCronSettings,
-} from '@/app/actions/admin/adminActions';
+} from '@/app/actions/admin/reminderAdminActions';
+import {
+    resendQuoteEmailAction,
+    resendQuoteWhatsappAction,
+} from '@/app/actions/admin/quoteAdminActions';
+import {
+    saveEmailNotificationSettingsAction,
+    saveWhatsappNotificationSettingsAction,
+    sendTestEmailAction,
+    sendTestWhatsappAction,
+} from '@/app/actions/admin/settingsAdminActions';
 import type { WhatsappNotificationSettings } from '@/lib/services/deskcommService';
 import type { EmailNotificationSettings } from '@/lib/services/emailService';
 import type { NotificationLogRow } from '@/lib/services/notificationLogService';
