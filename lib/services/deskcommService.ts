@@ -850,6 +850,7 @@ export async function sendWhatsappMessageViaDeskcomm(params: {
     phone: string;
     name?: string | null;
     body: string;
+    mediaUrl?: string | null;
     idempotencySeed: string;
     handoffToHuman?: boolean;
     logMeta?: {
@@ -947,6 +948,10 @@ export async function sendWhatsappMessageViaDeskcomm(params: {
             return { ok: false, error: msg };
         }
 
+        const cleanMediaUrl =
+            params.mediaUrl && /^https?:\/\//i.test(params.mediaUrl.trim())
+                ? params.mediaUrl.trim()
+                : null;
         const idempotencyKey = deterministicUuid(params.idempotencySeed);
         const msgRes = await fetchJsonWithTimeout(`${config.crmUrl}/api/v1/messages`, {
             method: 'POST',
@@ -955,11 +960,20 @@ export async function sendWhatsappMessageViaDeskcomm(params: {
                 Authorization: `Bearer ${config.apiToken}`,
                 'Idempotency-Key': idempotencyKey,
             },
-            body: JSON.stringify({
-                conversation_id: conversationId,
-                type: 'text',
-                body: params.body,
-            }),
+            body: JSON.stringify(
+                cleanMediaUrl
+                    ? {
+                          conversation_id: conversationId,
+                          type: 'image',
+                          media_url: cleanMediaUrl,
+                          body: params.body,
+                      }
+                    : {
+                          conversation_id: conversationId,
+                          type: 'text',
+                          body: params.body,
+                      }
+            ),
         });
 
         if (!msgRes.ok) {
@@ -1224,6 +1238,7 @@ export async function sendReminderWhatsappViaDeskcomm(params: {
     phone: string;
     name: string;
     body: string;
+    mediaUrl?: string | null;
     idempotencySeed: string;
     source: 'cron' | 'manual';
 }): Promise<{ ok: boolean; skipped?: boolean; error?: string }> {
@@ -1267,7 +1282,8 @@ export async function sendReminderWhatsappViaDeskcomm(params: {
 /** Envío de prueba desde /admin/whatsapp. */
 export async function sendTestWhatsappViaDeskcomm(
     phone: string,
-    customMessage?: string
+    customMessage?: string,
+    mediaUrl?: string | null
 ): Promise<{ ok: boolean; error?: string }> {
     const body =
         customMessage?.trim() ||
@@ -1277,6 +1293,7 @@ export async function sendTestWhatsappViaDeskcomm(
         phone,
         name: 'Prueba Admin',
         body,
+        mediaUrl,
         idempotencySeed: `test-wa:${phone}:${Date.now()}`,
         logMeta: { quoteId: null, eventType: 'test', source: 'manual' },
     });

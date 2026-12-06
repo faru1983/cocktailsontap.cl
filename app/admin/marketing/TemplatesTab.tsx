@@ -10,6 +10,8 @@ import {
     Plus,
     Save,
     Trash2,
+    Upload,
+    X,
 } from 'lucide-react';
 import { WhatsappIcon } from '@/components/shared/icons';
 import type {
@@ -19,6 +21,7 @@ import type {
 import {
     deleteMarketingTemplateAction,
     saveMarketingTemplateAction,
+    uploadMarketingImageAction,
 } from '@/app/actions/admin/marketingActions';
 
 interface Props {
@@ -59,6 +62,8 @@ export default function TemplatesTab({
     const [waBody, setWaBody] = useState(
         'Hola {{nombre}}, te saludamos de Cocktails on Tap. Queremos contarte sobre...'
     );
+    const [waMediaUrl, setWaMediaUrl] = useState('');
+    const [uploadingImg, setUploadingImg] = useState(false);
 
     const [feedback, setFeedback] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
     const [isPending, startTransition] = useTransition();
@@ -77,6 +82,7 @@ export default function TemplatesTab({
         setEmailCtaUrl(`${siteUrl}/eventos`);
         setIncludeWaBtn(true);
         setWaBody('Hola {{nombre}}, te saludamos de Cocktails on Tap. Queremos contarte sobre...');
+        setWaMediaUrl('');
     };
 
     const startEdit = (t: MarketingTemplate) => {
@@ -93,6 +99,26 @@ export default function TemplatesTab({
         setEmailCtaUrl(t.email_cta_url || `${siteUrl}/eventos`);
         setIncludeWaBtn(t.include_whatsapp_button);
         setWaBody(t.wa_body || '');
+        setWaMediaUrl(t.wa_media_url || '');
+    };
+
+    const handleUploadWaImage = async (file: File | undefined) => {
+        if (!file) return;
+        setFeedback(null);
+        setUploadingImg(true);
+        try {
+            const fd = new FormData();
+            fd.append('file', file);
+            const res = await uploadMarketingImageAction(fd);
+            if (!res.ok) {
+                setFeedback({ type: 'error', text: res.error });
+            } else {
+                setWaMediaUrl(res.url);
+                setFeedback({ type: 'ok', text: 'Imagen subida correctamente.' });
+            }
+        } finally {
+            setUploadingImg(false);
+        }
     };
 
     const handleSave = () => {
@@ -112,6 +138,7 @@ export default function TemplatesTab({
                 email_cta_url: channel !== 'whatsapp' ? emailCtaUrl : null,
                 include_whatsapp_button: includeWaBtn,
                 wa_body: channel !== 'email' ? waBody : null,
+                wa_media_url: channel !== 'email' ? waMediaUrl || null : null,
             });
             if (!res.ok) {
                 setFeedback({ type: 'error', text: res.error });
@@ -379,6 +406,55 @@ export default function TemplatesTab({
                             Variables disponibles: <code>{'{{nombre}}'}</code> (primer nombre) y{' '}
                             <code>{'{{nombre_completo}}'}</code>.
                         </p>
+                        <div className="space-y-2 pt-2">
+                            <label className="block text-[11px] font-semibold text-slate-400">
+                                Imagen adjunta opcional (JPG/PNG/WebP máx. 4 MB o URL)
+                            </label>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <input
+                                    type="url"
+                                    value={waMediaUrl}
+                                    onChange={(e) => setWaMediaUrl(e.target.value)}
+                                    placeholder="https://..."
+                                    className="flex-1 min-w-[180px] px-3 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-xs outline-none"
+                                />
+                                <label className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-bold border border-white/10 cursor-pointer flex items-center gap-1.5">
+                                    {uploadingImg ? (
+                                        <Loader2 size={13} className="animate-spin" />
+                                    ) : (
+                                        <Upload size={13} />
+                                    )}
+                                    Subir imagen
+                                    <input
+                                        type="file"
+                                        accept="image/jpeg,image/png,image/webp"
+                                        className="hidden"
+                                        disabled={uploadingImg}
+                                        onChange={(e) => {
+                                            handleUploadWaImage(e.target.files?.[0]);
+                                            e.target.value = '';
+                                        }}
+                                    />
+                                </label>
+                                {waMediaUrl && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setWaMediaUrl('')}
+                                        className="p-2 rounded-xl bg-red-500/10 text-red-400 border-none cursor-pointer"
+                                        title="Quitar imagen"
+                                    >
+                                        <X size={13} />
+                                    </button>
+                                )}
+                            </div>
+                            {waMediaUrl && (
+                                <img
+                                    src={waMediaUrl}
+                                    alt="Vista previa WA"
+                                    className="max-h-32 rounded-xl border border-white/10 object-cover"
+                                />
+                            )}
+                        </div>
                     </div>
                 )}
 

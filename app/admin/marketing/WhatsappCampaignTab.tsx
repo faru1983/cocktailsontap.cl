@@ -12,6 +12,7 @@ import {
     Save,
     Send,
     ShieldCheck,
+    Upload,
     X,
     XCircle,
 } from 'lucide-react';
@@ -31,6 +32,7 @@ import {
     saveMarketingTemplateAction,
     sendWhatsappMarketingTestAction,
     updateWhatsappCampaignStatusAction,
+    uploadMarketingImageAction,
 } from '@/app/actions/admin/marketingActions';
 
 interface Props {
@@ -79,6 +81,8 @@ export default function WhatsappCampaignTab({
     const [messageTemplate, setMessageTemplate] = useState(
         'Hola {{nombre}}, ¡qué gusto saludarte! Te escribimos de Cocktails on Tap para contarte nuestras novedades para celebraciones y barriles de 5L.'
     );
+    const [mediaUrl, setMediaUrl] = useState('');
+    const [uploadingImg, setUploadingImg] = useState(false);
     const [testPhone, setTestPhone] = useState('+56966755025');
     const [confirmOpen, setConfirmOpen] = useState(false);
     const [saveTplModalOpen, setSaveTplModalOpen] = useState(false);
@@ -92,11 +96,33 @@ export default function WhatsappCampaignTab({
         if (messageTemplate !== selectedTemplate.wa_body) {
             setMessageTemplate(selectedTemplate.wa_body);
         }
+        if (selectedTemplate.wa_media_url && mediaUrl !== selectedTemplate.wa_media_url) {
+            setMediaUrl(selectedTemplate.wa_media_url);
+        }
         if (!campaignName) {
             setCampaignName(selectedTemplate.name);
         }
         onClearSelectedTemplate();
     }
+
+    const handleUploadImage = async (file: File | undefined) => {
+        if (!file) return;
+        setFeedback(null);
+        setUploadingImg(true);
+        try {
+            const fd = new FormData();
+            fd.append('file', file);
+            const res = await uploadMarketingImageAction(fd);
+            if (!res.ok) {
+                setFeedback({ type: 'error', text: res.error });
+            } else {
+                setMediaUrl(res.url);
+                setFeedback({ type: 'ok', text: 'Imagen subida correctamente.' });
+            }
+        } finally {
+            setUploadingImg(false);
+        }
+    };
 
     const toggleSegment = (key: MarketingSegmentKey) => {
         if (key === 'lost' && !safetyConfig.allowLostAudience) return;
@@ -122,6 +148,7 @@ export default function WhatsappCampaignTab({
             const res = await sendWhatsappMarketingTestAction({
                 phone: testPhone,
                 messageTemplate,
+                mediaUrl: mediaUrl || null,
                 sampleName: 'Felipe',
             });
             if (!res.ok) {
@@ -142,6 +169,7 @@ export default function WhatsappCampaignTab({
                 name: campaignName,
                 segmentKeys: selectedKeys,
                 messageTemplate,
+                mediaUrl: mediaUrl || null,
             });
             setConfirmOpen(false);
             if (!res.ok) {
@@ -165,6 +193,7 @@ export default function WhatsappCampaignTab({
                 name: newTplName,
                 channel: 'whatsapp',
                 wa_body: messageTemplate,
+                wa_media_url: mediaUrl || null,
             });
             setSaveTplModalOpen(false);
             if (!res.ok) {
@@ -418,6 +447,7 @@ export default function WhatsappCampaignTab({
                                         );
                                         if (found?.wa_body) {
                                             setMessageTemplate(found.wa_body);
+                                            setMediaUrl(found.wa_media_url || '');
                                             if (!campaignName) setCampaignName(found.name);
                                         }
                                     }}
@@ -512,6 +542,49 @@ export default function WhatsappCampaignTab({
                                 className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-sm outline-none"
                             />
                         </div>
+
+                        <div className="space-y-2 pt-1">
+                            <label className="block text-xs font-semibold text-slate-400">
+                                Imagen adjunta opcional (JPG/PNG/WebP máx. 4 MB o URL)
+                            </label>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <input
+                                    type="url"
+                                    value={mediaUrl}
+                                    onChange={(e) => setMediaUrl(e.target.value)}
+                                    placeholder="https://..."
+                                    className="flex-1 min-w-[180px] px-3.5 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-xs outline-none"
+                                />
+                                <label className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-bold border border-white/10 cursor-pointer flex items-center gap-1.5">
+                                    {uploadingImg ? (
+                                        <Loader2 size={13} className="animate-spin" />
+                                    ) : (
+                                        <Upload size={13} />
+                                    )}
+                                    Subir imagen
+                                    <input
+                                        type="file"
+                                        accept="image/jpeg,image/png,image/webp"
+                                        className="hidden"
+                                        disabled={uploadingImg}
+                                        onChange={(e) => {
+                                            handleUploadImage(e.target.files?.[0]);
+                                            e.target.value = '';
+                                        }}
+                                    />
+                                </label>
+                                {mediaUrl && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setMediaUrl('')}
+                                        className="p-2 rounded-xl bg-red-500/10 text-red-400 border-none cursor-pointer"
+                                        title="Quitar imagen"
+                                    >
+                                        <X size={13} />
+                                    </button>
+                                )}
+                            </div>
+                        </div>
                     </div>
 
                     {/* Prueba y Lanzamiento */}
@@ -575,10 +648,19 @@ export default function WhatsappCampaignTab({
                             Vista previa en WhatsApp (ejemplo: Camila)
                         </div>
                         <div className="p-5 bg-slate-950/70 min-h-[340px] flex flex-col justify-end">
-                            <div className="bg-[#005c4b] text-slate-100 rounded-2xl rounded-tr-sm px-4 py-3 text-sm whitespace-pre-wrap leading-relaxed shadow-lg max-w-sm ml-auto">
-                                {previewBubble}
-                                <div className="text-[10px] text-emerald-200/70 text-right mt-1.5">
-                                    12:30 ✓✓
+                            <div className="bg-[#005c4b] text-slate-100 rounded-2xl rounded-tr-sm p-2.5 text-sm shadow-lg max-w-sm ml-auto space-y-2">
+                                {mediaUrl && (
+                                    <img
+                                        src={mediaUrl}
+                                        alt="Adjunto WhatsApp"
+                                        className="w-full max-h-60 object-cover rounded-xl"
+                                    />
+                                )}
+                                <div className="px-1.5 pb-0.5 whitespace-pre-wrap leading-relaxed">
+                                    {previewBubble}
+                                    <div className="text-[10px] text-emerald-200/70 text-right mt-1.5">
+                                        12:30 ✓✓
+                                    </div>
                                 </div>
                             </div>
                         </div>

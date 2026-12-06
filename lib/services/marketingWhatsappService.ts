@@ -51,6 +51,7 @@ export interface MarketingTemplate {
     email_cta_url: string | null;
     include_whatsapp_button: boolean;
     wa_body: string | null;
+    wa_media_url: string | null;
     created_at: string;
     updated_at: string;
 }
@@ -62,6 +63,7 @@ export interface MarketingWaCampaign {
     name: string;
     segment_keys: MarketingSegmentKey[];
     message_template: string;
+    wa_media_url: string | null;
     status: WaCampaignStatus;
     total_count: number;
     sent_count: number;
@@ -200,6 +202,7 @@ export async function saveMarketingTemplate(input: {
     email_cta_url?: string | null;
     include_whatsapp_button?: boolean;
     wa_body?: string | null;
+    wa_media_url?: string | null;
 }): Promise<MarketingTemplate> {
     const db = createServerClient();
     const payload = {
@@ -215,6 +218,7 @@ export async function saveMarketingTemplate(input: {
         email_cta_url: input.email_cta_url?.trim() || null,
         include_whatsapp_button: input.include_whatsapp_button ?? true,
         wa_body: input.wa_body?.trim() || null,
+        wa_media_url: input.wa_media_url?.trim() || null,
         updated_at: new Date().toISOString(),
     };
 
@@ -376,6 +380,7 @@ export async function enqueueWhatsappCampaign(params: {
     name: string;
     segmentKeys: MarketingSegmentKey[];
     messageTemplate: string;
+    mediaUrl?: string | null;
 }): Promise<MarketingWaCampaign> {
     const safety = await getMarketingWaSafetyConfig();
     if (params.segmentKeys.includes('lost') && !safety.allowLostAudience) {
@@ -399,6 +404,7 @@ export async function enqueueWhatsappCampaign(params: {
         throw new Error('No hay destinatarios con teléfono válido (ni fuera de Omitidos) en los segmentos seleccionados.');
     }
 
+    const cleanMediaUrl = params.mediaUrl?.trim() || null;
     const db = createServerClient();
     const { data: campaign, error: campError } = await db
         .from('marketing_wa_campaigns')
@@ -406,6 +412,7 @@ export async function enqueueWhatsappCampaign(params: {
             name: params.name.trim(),
             segment_keys: params.segmentKeys,
             message_template: params.messageTemplate.trim(),
+            wa_media_url: cleanMediaUrl,
             status: 'running',
             total_count: list.length,
             daily_limit_snapshot: safety.dailyCampaignLimit,
@@ -423,6 +430,7 @@ export async function enqueueWhatsappCampaign(params: {
         phone: r.phone,
         recipient_name: r.fullName,
         rendered_message: renderWhatsappCampaignMessage(params.messageTemplate, r),
+        media_url: cleanMediaUrl,
         status: 'pending',
     }));
 
@@ -637,6 +645,7 @@ export async function processWhatsappMarketingQueue(options?: {
             phone: normPhone,
             name: item.recipient_name,
             body: item.rendered_message,
+            mediaUrl: item.media_url || campaign.wa_media_url || null,
             idempotencySeed: `mkt-wa:${campaign.id}:${item.id}`,
             handoffToHuman: safety.handoffToHumanOnSend,
             logMeta: {

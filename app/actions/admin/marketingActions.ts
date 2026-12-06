@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/adminAuth';
+import { createServerClient } from '@/lib/supabaseServer';
 import {
     createMailrelayCampaign,
     getMailrelayImport,
@@ -378,6 +379,7 @@ const TemplateSchema = z.object({
     email_cta_url: z.string().trim().max(500).nullable().optional(),
     include_whatsapp_button: z.boolean().optional(),
     wa_body: z.string().trim().max(2000).nullable().optional(),
+    wa_media_url: z.string().trim().max(500).nullable().optional(),
 });
 
 const WaSafetySchema = z.object({
@@ -395,7 +397,58 @@ const EnqueueWaCampaignSchema = z.object({
     name: z.string().trim().min(2, 'Ingresa un nombre para la campaña').max(120),
     segmentKeys: z.array(SegmentKeySchema).min(1, 'Selecciona al menos una audiencia'),
     messageTemplate: z.string().trim().min(10, 'El mensaje es muy corto').max(2000),
+    mediaUrl: z.string().trim().max(500).nullable().optional(),
 });
+
+export async function uploadMarketingImageAction(formData: FormData) {
+    await requireAdmin();
+    try {
+        const file = formData.get('file');
+        if (!(file instanceof File)) {
+            return { ok: false as const, error: 'No se recibió ningún archivo de imagen.' };
+        }
+
+        const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
+        if (!allowedTypes.has(file.type)) {
+            return {
+                ok: false as const,
+                error: 'Formato no permitido. Usa JPG, PNG o WebP.',
+            };
+        }
+
+        if (file.size > 4 * 1024 * 1024) {
+            return {
+                ok: false as const,
+                error: 'La imagen supera el máximo permitido de 4 MB.',
+            };
+        }
+
+        const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+        const safeExt = ['jpg', 'jpeg', 'png', 'webp'].includes(ext) ? ext : 'jpg';
+        const filePath = `marketing/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${safeExt}`;
+
+        const arrayBuffer = await file.arrayBuffer();
+        const db = createServerClient();
+        const { error: uploadError } = await db.storage
+            .from('product-images')
+            .upload(filePath, Buffer.from(arrayBuffer), {
+                contentType: file.type,
+                upsert: false,
+            });
+
+        if (uploadError) {
+            return { ok: false as const, error: `Error subiendo imagen: ${uploadError.message}` };
+        }
+
+        const { data } = db.storage.from('product-images').getPublicUrl(filePath);
+        return { ok: true as const, url: data.publicUrl };
+    } catch (err) {
+        return {
+            ok: false as const,
+            error: err instanceof Error ? err.message : 'Error procesando la imagen',
+        };
+    }
+}
 
 export async function saveMarketingTemplateAction(rawInput: z.infer<typeof TemplateSchema>) {
     await requireAdmin();
@@ -447,18 +500,20 @@ export async function saveWaSafetyConfigAction(rawInput: z.infer<typeof WaSafety
 export async function sendWhatsappMarketingTestAction(rawInput: {
     phone: string;
     messageTemplate: string;
+    mediaUrl?: string | null;
     sampleName?: string;
 }) {
     await requireAdmin();
     try {
         const phone = z.string().trim().min(8, 'Teléfono inválido').parse(rawInput.phone);
         const tpl = z.string().trim().min(5, 'Mensaje muy corto').max(2000).parse(rawInput.messageTemplate);
+        const mediaUrl = rawInput.mediaUrl?.trim() || null;
         const sampleFirst = (rawInput.sampleName || 'Felipe').trim();
         const body = renderWhatsappCampaignMessage(tpl, {
             firstName: sampleFirst,
             fullName: sampleFirst,
         });
-        const res = await sendTestWhatsappViaDeskcomm(phone, body);
+        const res = await sendTestWhatsappViaDeskcomm(phone, body, mediaUrl);
         if (!res.ok) {
             return { ok: false as const, error: res.error || 'No se pudo enviar la prueba por WhatsApp' };
         }
