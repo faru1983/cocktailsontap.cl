@@ -50,13 +50,13 @@ export default function HeroSection() {
                         alt="Cocktails on Tap Logo"
                         className="max-w-[160px] md:max-w-[200px] mb-6 drop-shadow-[0_4px_6px_rgba(0,0,0,0.3)]"
                     />
-                    <h1 className="text-white text-[clamp(2rem,5vw,3.5rem)] font-extrabold mb-4">
-                        Cocktails on Tap
+                    <h1 className="text-white text-[clamp(2rem,5vw,3.5rem)] font-extrabold mb-4 leading-tight">
+                        Bar Móvil Autoservicio para Eventos
                     </h1>
                     <p className="text-white/90 text-[1rem] md:text-[1.25rem] mb-10 max-w-2xl mx-auto">
-                        Somos el primer Bar Móvil Autoservicio para Eventos. Instalamos una estación de
-                        coctelería completa para que tus invitados se sirvan solos. Tú eliges los cócteles,
-                        nosotros nos encargamos de todo.
+                        Cocktails on Tap es la barra móvil autoservicio líder en Santiago y Chile. Instalamos una
+                        estación de coctelería completa para que tus invitados se sirvan solos en segundos, sin filas
+                        ni bartender. Tú eliges las variedades, nosotros nos encargamos de todo.
                     </p>
                     <div className="flex flex-wrap justify-center gap-4">
                         <Link href="/cotizar" className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-primary to-primary-dark text-white font-bold text-[1.1rem] px-8 py-4 rounded-full shadow-[0_4px_15px_rgba(226,160,73,0.3)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_25px_rgba(226,160,73,0.4)] hover:brightness-110">

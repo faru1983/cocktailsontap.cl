@@ -41,6 +41,19 @@
 
 ## Ultimos Cambios
 
+### 07-12-2026 — Optimización SEO Integral, Sitemap Dinámico, FAQ y Landings por Intención de Búsqueda
+- **SEO Técnico y Metadatos ([`app/sitemap.ts`](file:///c:/Webs/cocktailsontap.cl/app/sitemap.ts), [`app/layout.tsx`](file:///c:/Webs/cocktailsontap.cl/app/layout.tsx)):**
+  - Ampliado `sitemap.ts` como generador dinámico (`revalidate = 86400`) con todas las rutas públicas (`/`, `/eventos`, `/barriles`, `/cotizar`, 4 landings SEO y todas las fichas `/barriles/[slug]` vía `fetchAllProductData()`).
+  - Actualizado `metadata` global (títulos con template, descripción comercial alineada sin términos prohibidos, soporte opcional `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`) y Schema JSON-LD (`LocalBusiness` + `Caterer`, `areaServed`, `hasOfferCatalog` y `sameAs`).
+- **Portada, `/eventos`, `/barriles` y FAQ ([`HeroSection.tsx`](file:///c:/Webs/cocktailsontap.cl/components/sections/HeroSection.tsx), [`CoctelesSection.tsx`](file:///c:/Webs/cocktailsontap.cl/components/sections/CoctelesSection.tsx), [`FaqSection.tsx`](file:///c:/Webs/cocktailsontap.cl/components/sections/FaqSection.tsx), [`lib/seoFaqs.ts`](file:///c:/Webs/cocktailsontap.cl/lib/seoFaqs.ts), [`app/page.tsx`](file:///c:/Webs/cocktailsontap.cl/app/page.tsx), [`app/eventos/page.tsx`](file:///c:/Webs/cocktailsontap.cl/app/eventos/page.tsx), [`app/barriles/page.tsx`](file:///c:/Webs/cocktailsontap.cl/app/barriles/page.tsx)):**
+  - Optimizado el `<h1>` de portada para búsquedas de *Bar Móvil Autoservicio para Eventos* y limpiado copy de `CoctelesSection` según reglas comerciales.
+  - Creado componente reutilizable `FaqSection` con marcado Schema `FAQPage` integrado en portada y `/eventos`, además de bloques informativos indexables bajo los wizards de `/eventos` y `/barriles`.
+- **4 Nuevas Páginas de Aterrizaje SEO ([`SeoLandingTemplate.tsx`](file:///c:/Webs/cocktailsontap.cl/components/landing/SeoLandingTemplate.tsx), [`Footer.tsx`](file:///c:/Webs/cocktailsontap.cl/components/shared/Footer.tsx)):**
+  - Creadas `/barra-movil-eventos`, `/bartender-para-eventos` (con tabla comparativa vs. barman tradicional), `/eventos-matrimonios` y `/eventos-empresas`, todas con Schema `Service` + `FAQPage` y enlazadas desde el Footer y `/eventos`.
+  - Optimizadas 4 nuevas fotografías reales/marca a `.webp` en `public/assets/` (`dispensador-noche.webp`, `dispensador-doble.webp`, `muro-rojo.webp`, `muro-rojo-evento.webp`), ajustado el encuadre vertical (`aspect-[4/5]`) en el hero de `SeoLandingTemplate` e integradas imágenes en las tarjetas de formatos (*Dispensador Portátil* y *Muro de Coctelería*) de las 4 páginas.
+  - Comprimidos los 4 videos verticales a MP4 web (`540×960`, `faststart`, `preload="metadata"`) en `public/assets/` (`video-como-funciona.mp4`, `video-matrimonio-dispensador.mp4`, `video-muro-boda.mp4`, `video-carlos-explicacion.mp4`) e integrados en el bloque **Video en vivo** de `SeoLandingTemplate` para las 4 landings.
+- **CSP Producción ([`vercel.json`](file:///c:/Webs/cocktailsontap.cl/vercel.json)):** agregado `https://embedsocial.com` y `https://*.embedsocial.com` a `Content-Security-Policy` para que el widget de Instagram cargue en Vercel.
+
 ### 06-12-2026 (5) — Rediseño UX/UI Global `/admin` (Claro/Oscuro/Auto, Mobile-First, Dashboard Ejecutivo y Estadísticas Pro)
 - **Sistema de Diseño Claro/Oscuro (`app/globals.css`, [`components/admin/AdminThemeProvider.tsx`](file:///c:/Webs/cocktailsontap.cl/components/admin/AdminThemeProvider.tsx), [`components/admin/AdminThemeToggle.tsx`](file:///c:/Webs/cocktailsontap.cl/components/admin/AdminThemeToggle.tsx)):**
   - Definidos tokens semánticos `--admin-bg`, `--admin-surface`, `--admin-elevated`, `--admin-sidebar`, `--admin-border`, `--admin-fg`, `--admin-fg-secondary`, `--admin-muted`, `--admin-accent` y `@custom-variant admin-dark` aislados en `.admin-root` (sin afectar el sitio público).

@@ -55,16 +55,16 @@ export default function CoctelesSection({ products, categories }: Props) {
                     <div className="w-[80px] h-1.5 bg-gradient-to-r from-primary to-primary-dark rounded-full mx-auto mb-8" />
                     
                     <p className="max-w-[700px] mx-auto text-brand-text-muted text-[1.1rem] md:text-[1.2rem] leading-relaxed mb-8">
-                        Cada uno de nuestros cócteles se prepara de forma artesanal, utilizando 
-                        ingredientes frescos, jugos naturales y destilados de primera calidad. 
-                        Nuestra receta secreta: dedicación en cada barril para que tú y tus 
-                        invitados disfruten de la coctelería perfecta sin esperas.
+                        Cada uno de nuestros cócteles se prepara fresco a pedido, utilizando
+                        ingredientes seleccionados, jugos naturales y destilados reconocidos.
+                        Dedicación en cada barril para que tú y tus invitados disfruten de una
+                        barra móvil ágil y sin esperas.
                     </p>
 
                     <div className="flex flex-wrap justify-center gap-6 md:gap-12 text-brand-text-muted text-sm font-semibold uppercase tracking-wider">
                         <div className="flex items-center gap-2">
                             <Leaf className="w-5 h-5 text-primary" />
-                            <span>100% Natural</span>
+                            <span>Ingredientes Frescos</span>
                         </div>
                         <div className="flex items-center gap-2">
                             <GlassWater className="w-5 h-5 text-primary" />
@@ -72,7 +72,7 @@ export default function CoctelesSection({ products, categories }: Props) {
                         </div>
                         <div className="flex items-center gap-2">
                             <Sparkles className="w-5 h-5 text-primary" />
-                            <span>Calidad Premium</span>
+                            <span>Calidad de Bar</span>
                         </div>
                     </div>
                 </div>

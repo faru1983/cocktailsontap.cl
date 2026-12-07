@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronRight, Mail, Globe, Instagram, Facebook } from 'lucide-react';
 import { WhatsappIcon } from '@/components/shared/icons';
@@ -32,21 +33,21 @@ export default function Footer() {
 
                     {/* Columna 2 — Navegación */}
                     <div className="flex flex-col items-center md:items-start transition-all">
-                        <h4 className="font-bold text-[1.1rem] text-white mb-6 pb-[0.4rem] border-b-[3px] border-primary inline-block tracking-[0.5px]">Navegación</h4>
+                        <h4 className="font-bold text-[1.1rem] text-white mb-6 pb-[0.4rem] border-b-[3px] border-primary inline-block tracking-[0.5px]">Servicios y Guías</h4>
                         <ul className="flex flex-col gap-3 mt-2">
                             {[
                                 ['/#inicio', 'Inicio'],
-                                ['/#instagram', 'Nosotros'],
-                                ['/#como-funciona', 'Cómo Funciona'],
-                                ['/#dispensadores', 'Dispensadores'],
-                                ['/#que-incluye', 'Qué Incluye'],
-                                ['/#nuestros-cocteles', 'Cócteles'],
-                                ['/cotizar', 'Cotizar Ahora'],
+                                ['/eventos', 'Cotizar Evento'],
+                                ['/barriles', 'Barriles 5L a Domicilio'],
+                                ['/barra-movil-eventos', 'Bar Móvil para Eventos'],
+                                ['/bartender-para-eventos', 'Alternativa a Bartender'],
+                                ['/eventos-matrimonios', 'Barra Móvil Matrimonios'],
+                                ['/eventos-empresas', 'Eventos Corporativos'],
                             ].map(([href, label]) => (
                                 <li key={href}>
-                                    <a href={href} className="flex items-center justify-center md:justify-start gap-2 text-[0.95rem] text-white/50 transition-colors duration-200 hover:text-primary group">
+                                    <Link href={href} className="flex items-center justify-center md:justify-start gap-2 text-[0.95rem] text-white/50 transition-colors duration-200 hover:text-primary group">
                                         <ChevronRight className="text-primary w-3.5 h-3.5 transition-transform group-hover:translate-x-1" /> {label}
-                                    </a>
+                                    </Link>
                                 </li>
                             ))}
                         </ul>
