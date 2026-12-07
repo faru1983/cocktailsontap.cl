@@ -337,10 +337,10 @@ export default function CampaignComposer({
         return (
             <div className="bg-admin-surface border border-admin-border rounded-2xl p-6 text-center space-y-3">
                 <Users size={28} className="text-primary mx-auto" />
-                <h3 className="text-base font-bold text-slate-100">
+                <h3 className="text-base font-bold text-admin-fg">
                     Primero sincroniza al menos una audiencia COT
                 </h3>
-                <p className="text-sm text-slate-400 max-w-md mx-auto">
+                <p className="text-sm text-admin-fg-secondary max-w-md mx-auto">
                     Para proteger la reputación de tu dominio, las campañas solo se envían a los
                     grupos propios sincronizados desde Supabase.
                 </p>
@@ -361,8 +361,8 @@ export default function CampaignComposer({
                 <div
                     className={`rounded-xl border px-4 py-3 text-sm flex items-start gap-2.5 ${
                         feedback.type === 'ok'
-                            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                            : 'bg-red-500/10 border-red-500/30 text-red-300'
+                            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 admin-dark:text-emerald-300'
+                            : 'bg-red-500/10 border-red-500/30 text-rose-700 admin-dark:text-rose-300'
                     }`}
                 >
                     {feedback.type === 'ok' ? (
@@ -376,8 +376,8 @@ export default function CampaignComposer({
 
             {draftCampaigns.length > 0 && (
                 <div className="bg-admin-surface border border-admin-border rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-                    <div className="text-xs text-slate-400">
-                        <span className="font-bold text-slate-200">Borradores en Mailrelay:</span>{' '}
+                    <div className="text-xs text-admin-fg-secondary">
+                        <span className="font-bold text-admin-fg">Borradores en Mailrelay:</span>{' '}
                         puedes retomar uno existente o crear uno nuevo desde cero.
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -389,7 +389,7 @@ export default function CampaignComposer({
                                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors ${
                                     campaignId === d.id
                                         ? 'bg-primary/15 border-primary text-primary'
-                                        : 'bg-white/5 border-white/10 text-slate-300 hover:border-white/25'
+                                        : 'bg-admin-elevated border-admin-border text-admin-fg-secondary hover:border-admin-border-strong'
                                 }`}
                             >
                                 #{d.id} · {d.subject.slice(0, 28)}
@@ -399,7 +399,7 @@ export default function CampaignComposer({
                             <button
                                 type="button"
                                 onClick={() => setCampaignId(null)}
-                                className="px-2.5 py-1.5 rounded-lg text-xs text-slate-400 hover:text-white bg-transparent border border-white/10 cursor-pointer"
+                                className="px-2.5 py-1.5 rounded-lg text-xs text-admin-fg-secondary hover:text-admin-fg bg-transparent border border-admin-border cursor-pointer"
                             >
                                 Nuevo borrador
                             </button>
@@ -414,7 +414,7 @@ export default function CampaignComposer({
                     {/* Paso 1: Datos de envío */}
                     <div className="bg-admin-surface border border-admin-border rounded-2xl p-5 space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                            <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
+                            <h3 className="text-sm font-bold text-admin-fg flex items-center gap-2">
                                 <Mail size={16} className="text-primary" /> 1. Asunto y Destinatarios
                             </h3>
                             <div className="flex flex-wrap items-center gap-2">
@@ -427,7 +427,7 @@ export default function CampaignComposer({
                                             );
                                             if (found) applyEmailTemplate(found);
                                         }}
-                                        className="px-2.5 py-1 rounded-lg bg-slate-900/70 border border-white/10 text-xs text-slate-200 outline-none"
+                                        className="px-2.5 py-1 rounded-lg bg-admin-elevated border border-admin-border text-xs text-admin-fg outline-none"
                                     >
                                         <option value="">Cargar plantilla...</option>
                                         {emailTemplates.map((t) => (
@@ -440,7 +440,7 @@ export default function CampaignComposer({
                                 <button
                                     type="button"
                                     onClick={() => setSaveTplOpen(true)}
-                                    className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-bold text-slate-300 cursor-pointer flex items-center gap-1"
+                                    className="px-2.5 py-1 rounded-lg bg-admin-elevated hover:bg-admin-elevated border border-admin-border text-[11px] font-bold text-admin-fg-secondary cursor-pointer flex items-center gap-1"
                                 >
                                     <Save size={12} /> Guardar plantilla
                                 </button>
@@ -454,7 +454,7 @@ export default function CampaignComposer({
 
                         <div className="space-y-3">
                             <div>
-                                <label className="block text-xs font-semibold text-slate-400 mb-1">
+                                <label className="block text-xs font-semibold text-admin-fg-secondary mb-1">
                                     Asunto del correo *
                                 </label>
                                 <input
@@ -462,12 +462,12 @@ export default function CampaignComposer({
                                     value={subject}
                                     onChange={(e) => setSubject(e.target.value)}
                                     placeholder="Ej: ¡Celebra con Cocktails on Tap este verano!"
-                                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-sm outline-none focus:border-primary"
+                                    className="w-full px-3.5 py-2.5 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-sm outline-none focus:border-primary"
                                 />
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-slate-400 mb-1">
+                                <label className="block text-xs font-semibold text-admin-fg-secondary mb-1">
                                     Texto de vista previa (opcional)
                                 </label>
                                 <input
@@ -475,19 +475,19 @@ export default function CampaignComposer({
                                     value={previewText}
                                     onChange={(e) => setPreviewText(e.target.value)}
                                     placeholder="Frase corta que aparece junto al asunto en Gmail..."
-                                    className="w-full px-3.5 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-sm outline-none focus:border-primary"
+                                    className="w-full px-3.5 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-sm outline-none focus:border-primary"
                                 />
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-400 mb-1">
+                                    <label className="block text-xs font-semibold text-admin-fg-secondary mb-1">
                                         Remitente
                                     </label>
                                     <select
                                         value={senderId}
                                         onChange={(e) => setSenderId(Number(e.target.value))}
-                                        className="w-full px-3 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-sm outline-none"
+                                        className="w-full px-3 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-sm outline-none"
                                     >
                                         {senders.map((s) => (
                                             <option key={s.id} value={s.id}>
@@ -497,20 +497,20 @@ export default function CampaignComposer({
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-400 mb-1">
+                                    <label className="block text-xs font-semibold text-admin-fg-secondary mb-1">
                                         Responder a (Reply-To)
                                     </label>
                                     <input
                                         type="email"
                                         value={replyTo}
                                         onChange={(e) => setReplyTo(e.target.value)}
-                                        className="w-full px-3 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-sm outline-none"
+                                        className="w-full px-3 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-sm outline-none"
                                     />
                                 </div>
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-slate-400 mb-2">
+                                <label className="block text-xs font-semibold text-admin-fg-secondary mb-2">
                                     Grupos propios COT (listas externas bloqueadas por seguridad)
                                 </label>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -524,15 +524,15 @@ export default function CampaignComposer({
                                                 onClick={() => toggleGroupId(gid)}
                                                 className={`text-left px-3 py-2.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-2 ${
                                                     checked
-                                                        ? 'bg-primary/15 border-primary text-white'
-                                                        : 'bg-slate-900/50 border-white/10 text-slate-400 hover:border-white/20'
+                                                        ? 'bg-admin-accent-soft border-primary text-admin-fg'
+                                                        : 'bg-admin-elevated border-admin-border text-admin-fg-secondary hover:border-admin-border'
                                                 }`}
                                             >
                                                 <div className="min-w-0">
                                                     <div className="text-xs font-bold truncate">
                                                         {g.groupName}
                                                     </div>
-                                                    <div className="text-[11px] text-slate-400">
+                                                    <div className="text-[11px] text-admin-fg-secondary">
                                                         {g.mailrelayCount ?? g.supabaseCount} en
                                                         Mailrelay
                                                     </div>
@@ -541,7 +541,7 @@ export default function CampaignComposer({
                                                     className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
                                                         checked
                                                             ? 'bg-primary border-primary text-slate-950'
-                                                            : 'border-slate-600'
+                                                            : 'border-admin-border-strong'
                                                     }`}
                                                 >
                                                     {checked && <CheckCircle2 size={12} />}
@@ -556,36 +556,36 @@ export default function CampaignComposer({
 
                     {/* Paso 2: Contenido */}
                     <div className="bg-admin-surface border border-admin-border rounded-2xl p-5 space-y-3">
-                        <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
+                        <h3 className="text-sm font-bold text-admin-fg flex items-center gap-2">
                             <Sparkles size={16} className="text-primary" /> 2. Contenido del Boletín
                         </h3>
 
                         <div>
-                            <label className="block text-xs font-semibold text-slate-400 mb-1">
+                            <label className="block text-xs font-semibold text-admin-fg-secondary mb-1">
                                 Título principal *
                             </label>
                             <input
                                 type="text"
                                 value={title}
                                 onChange={(e) => setTitle(e.target.value)}
-                                className="w-full px-3.5 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-sm outline-none focus:border-primary"
+                                className="w-full px-3.5 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-sm outline-none focus:border-primary"
                             />
                         </div>
 
                         <div>
-                            <label className="block text-xs font-semibold text-slate-400 mb-1">
+                            <label className="block text-xs font-semibold text-admin-fg-secondary mb-1">
                                 Subtítulo (opcional)
                             </label>
                             <input
                                 type="text"
                                 value={subtitle}
                                 onChange={(e) => setSubtitle(e.target.value)}
-                                className="w-full px-3.5 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-sm outline-none focus:border-primary"
+                                className="w-full px-3.5 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-sm outline-none focus:border-primary"
                             />
                         </div>
 
                         <div>
-                            <label className="block text-xs font-semibold text-slate-400 mb-1">
+                            <label className="block text-xs font-semibold text-admin-fg-secondary mb-1">
                                 URL de imagen destacada (opcional)
                             </label>
                             <input
@@ -593,50 +593,50 @@ export default function CampaignComposer({
                                 value={heroImageUrl}
                                 onChange={(e) => setHeroImageUrl(e.target.value)}
                                 placeholder="https://cocktailsontap.cl/assets/..."
-                                className="w-full px-3.5 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-sm outline-none focus:border-primary"
+                                className="w-full px-3.5 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-sm outline-none focus:border-primary"
                             />
                         </div>
 
                         <div>
-                            <label className="block text-xs font-semibold text-slate-400 mb-1">
+                            <label className="block text-xs font-semibold text-admin-fg-secondary mb-1">
                                 Texto del correo (usa líneas con &quot;- &quot; para viñetas y **negrita**)
                             </label>
                             <textarea
                                 rows={7}
                                 value={bodyText}
                                 onChange={(e) => setBodyText(e.target.value)}
-                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-sm outline-none focus:border-primary font-sans"
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-sm outline-none focus:border-primary font-sans"
                             />
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                                <label className="block text-xs font-semibold text-slate-400 mb-1">
+                                <label className="block text-xs font-semibold text-admin-fg-secondary mb-1">
                                     Texto del botón principal
                                 </label>
                                 <input
                                     type="text"
                                     value={ctaLabel}
                                     onChange={(e) => setCtaLabel(e.target.value)}
-                                    className="w-full px-3 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-sm outline-none"
+                                    className="w-full px-3 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-sm outline-none"
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-semibold text-slate-400 mb-1">
+                                <label className="block text-xs font-semibold text-admin-fg-secondary mb-1">
                                     Destino del botón
                                 </label>
                                 <div className="flex gap-1.5 mb-1.5">
                                     <button
                                         type="button"
                                         onClick={() => setCtaUrl(`${siteUrl}/eventos`)}
-                                        className="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[11px] text-slate-300 border border-white/10 cursor-pointer"
+                                        className="px-2 py-0.5 rounded bg-admin-elevated hover:bg-admin-elevated text-[11px] text-admin-fg-secondary border border-admin-border cursor-pointer"
                                     >
                                         /eventos
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => setCtaUrl(`${siteUrl}/barriles`)}
-                                        className="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[11px] text-slate-300 border border-white/10 cursor-pointer"
+                                        className="px-2 py-0.5 rounded bg-admin-elevated hover:bg-admin-elevated text-[11px] text-admin-fg-secondary border border-admin-border cursor-pointer"
                                     >
                                         /barriles
                                     </button>
@@ -645,12 +645,12 @@ export default function CampaignComposer({
                                     type="url"
                                     value={ctaUrl}
                                     onChange={(e) => setCtaUrl(e.target.value)}
-                                    className="w-full px-3 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-sm outline-none"
+                                    className="w-full px-3 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-sm outline-none"
                                 />
                             </div>
                         </div>
 
-                        <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer pt-1">
+                        <label className="flex items-center gap-2 text-xs text-admin-fg-secondary cursor-pointer pt-1">
                             <input
                                 type="checkbox"
                                 checked={includeWhatsappButton}
@@ -662,7 +662,7 @@ export default function CampaignComposer({
 
                     {/* Paso 3: Prueba y Envío */}
                     <div className="bg-admin-surface border border-admin-border rounded-2xl p-5 space-y-4">
-                        <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
+                        <h3 className="text-sm font-bold text-admin-fg flex items-center gap-2">
                             <Send size={16} className="text-primary" /> 3. Prueba y Envío Seguro
                         </h3>
 
@@ -672,25 +672,25 @@ export default function CampaignComposer({
                                 value={testEmails}
                                 onChange={(e) => setTestEmails(e.target.value)}
                                 placeholder="Correo(s) de prueba separados por coma"
-                                className="flex-1 px-3.5 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-sm outline-none"
+                                className="flex-1 px-3.5 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-sm outline-none"
                             />
                             <button
                                 type="button"
                                 disabled={isPending}
                                 onClick={handleSendTest}
-                                className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-slate-100 text-xs font-bold border border-white/15 cursor-pointer flex items-center justify-center gap-2 shrink-0 disabled:opacity-50"
+                                className="px-4 py-2 rounded-xl bg-admin-elevated hover:bg-admin-elevated text-admin-fg text-xs font-bold border border-admin-border cursor-pointer flex items-center justify-center gap-2 shrink-0 disabled:opacity-50"
                             >
                                 {isPending ? <Loader2 size={14} className="animate-spin" /> : <Mail size={14} />}
                                 Enviar prueba
                             </button>
                         </div>
 
-                        <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+                        <div className="pt-2 border-t border-admin-border flex flex-wrap items-center justify-between gap-3">
                             <button
                                 type="button"
                                 disabled={isPending}
                                 onClick={handleSaveDraft}
-                                className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold border border-white/10 cursor-pointer flex items-center gap-2 disabled:opacity-50"
+                                className="px-4 py-2.5 rounded-xl bg-admin-elevated hover:bg-admin-muted text-admin-fg text-xs font-bold border border-admin-border cursor-pointer flex items-center gap-2 disabled:opacity-50"
                             >
                                 {isPending ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                                 Guardar borrador
@@ -700,7 +700,7 @@ export default function CampaignComposer({
                                 <select
                                     value={sendMode}
                                     onChange={(e) => setSendMode(e.target.value as 'now' | 'scheduled')}
-                                    className="px-3 py-2.5 rounded-xl bg-slate-900/70 border border-white/10 text-slate-200 text-xs outline-none"
+                                    className="px-3 py-2.5 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-xs outline-none"
                                 >
                                     <option value="now">Enviar ahora</option>
                                     <option value="scheduled">Programar envío (Hora Chile)</option>
@@ -711,7 +711,7 @@ export default function CampaignComposer({
                                         type="datetime-local"
                                         value={scheduledAtChile}
                                         onChange={(e) => setScheduledAtChile(e.target.value)}
-                                        className="px-3 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-200 text-xs outline-none"
+                                        className="px-3 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-xs outline-none"
                                     />
                                 )}
 
@@ -742,17 +742,17 @@ export default function CampaignComposer({
                 <div className="xl:col-span-6">
                     <div className="bg-admin-surface border border-admin-border rounded-2xl overflow-hidden sticky top-6">
                         <div className="px-4 py-3 border-b border-admin-border flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
+                            <div className="flex items-center gap-2 text-xs font-bold text-admin-fg">
                                 <Eye size={15} className="text-primary" /> Vista previa del correo
                             </div>
-                            <div className="flex items-center gap-1 bg-slate-900/80 p-1 rounded-lg border border-white/10">
+                            <div className="flex items-center gap-1 bg-admin-elevated p-1 rounded-lg border border-admin-border">
                                 <button
                                     type="button"
                                     onClick={() => setPreviewMode('desktop')}
                                     className={`px-2.5 py-1 rounded text-xs font-semibold cursor-pointer border-none flex items-center gap-1 ${
                                         previewMode === 'desktop'
                                             ? 'bg-primary text-slate-950'
-                                            : 'bg-transparent text-slate-400 hover:text-white'
+                                            : 'bg-transparent text-admin-fg-secondary hover:text-admin-fg'
                                     }`}
                                 >
                                     <Monitor size={13} /> Escritorio
@@ -763,7 +763,7 @@ export default function CampaignComposer({
                                     className={`px-2.5 py-1 rounded text-xs font-semibold cursor-pointer border-none flex items-center gap-1 ${
                                         previewMode === 'mobile'
                                             ? 'bg-primary text-slate-950'
-                                            : 'bg-transparent text-slate-400 hover:text-white'
+                                            : 'bg-transparent text-admin-fg-secondary hover:text-admin-fg'
                                     }`}
                                 >
                                     <Smartphone size={13} /> Móvil
@@ -771,7 +771,7 @@ export default function CampaignComposer({
                             </div>
                         </div>
 
-                        <div className="p-4 bg-slate-950/60 flex justify-center">
+                        <div className="p-4 bg-admin-elevated flex justify-center">
                             <div
                                 className={`transition-all duration-200 bg-white rounded-xl overflow-hidden shadow-xl ${
                                     previewMode === 'mobile' ? 'w-[375px]' : 'w-full'
@@ -793,7 +793,7 @@ export default function CampaignComposer({
             {saveTplOpen && (
                 <div className="fixed inset-0 z-70 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
                     <div className="bg-admin-surface border border-admin-border rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
-                        <h4 className="text-sm font-black text-white">
+                        <h4 className="text-sm font-black text-admin-fg">
                             Guardar como plantilla Email
                         </h4>
                         <input
@@ -801,13 +801,13 @@ export default function CampaignComposer({
                             value={newTplName}
                             onChange={(e) => setNewTplName(e.target.value)}
                             placeholder="Nombre de la plantilla..."
-                            className="w-full px-3.5 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-white text-sm outline-none"
+                            className="w-full px-3.5 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-sm outline-none"
                         />
                         <div className="flex justify-end gap-2">
                             <button
                                 type="button"
                                 onClick={() => setSaveTplOpen(false)}
-                                className="px-3 py-1.5 rounded-lg bg-white/5 text-slate-300 text-xs font-bold border border-white/10 cursor-pointer"
+                                className="px-3 py-1.5 rounded-lg bg-admin-elevated text-admin-fg-secondary text-xs font-bold border border-admin-border cursor-pointer"
                             >
                                 Cancelar
                             </button>
@@ -829,10 +829,10 @@ export default function CampaignComposer({
                     <div className="bg-admin-surface border border-admin-border rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
                         <div className="flex items-start justify-between gap-3">
                             <div className="flex items-center gap-2.5">
-                                <div className="p-2 rounded-xl bg-amber-500/15 text-amber-400">
+                                <div className="p-2 rounded-xl bg-amber-500/15 text-amber-700 admin-dark:text-amber-300">
                                     <AlertTriangle size={20} />
                                 </div>
-                                <h4 className="text-base font-black text-white">
+                                <h4 className="text-base font-black text-admin-fg">
                                     {sendMode === 'scheduled'
                                         ? 'Confirmar programación'
                                         : 'Confirmar envío masivo'}
@@ -841,34 +841,34 @@ export default function CampaignComposer({
                             <button
                                 type="button"
                                 onClick={() => setConfirmModalOpen(false)}
-                                className="text-slate-500 hover:text-white bg-transparent border-none cursor-pointer"
+                                className="text-admin-muted hover:text-admin-fg bg-transparent border-none cursor-pointer"
                             >
                                 <X size={18} />
                             </button>
                         </div>
 
-                        <div className="space-y-2 text-sm text-slate-300 bg-slate-900/60 border border-white/10 rounded-xl p-4">
+                        <div className="space-y-2 text-sm text-admin-fg-secondary bg-admin-elevated border border-admin-border rounded-xl p-4">
                             <div>
-                                <span className="text-slate-500">Asunto:</span>{' '}
-                                <strong className="text-white">{subject}</strong>
+                                <span className="text-admin-muted">Asunto:</span>{' '}
+                                <strong className="text-admin-fg">{subject}</strong>
                             </div>
                             <div>
-                                <span className="text-slate-500">Audiencias:</span>{' '}
-                                <strong className="text-white">
+                                <span className="text-admin-muted">Audiencias:</span>{' '}
+                                <strong className="text-admin-fg">
                                     {selectedSegments.map((s) => s.groupName).join(', ')}
                                 </strong>
                             </div>
                             <div>
-                                <span className="text-slate-500">Destinatarios aprox.:</span>{' '}
+                                <span className="text-admin-muted">Destinatarios aprox.:</span>{' '}
                                 <strong className="text-primary">{estimatedRecipients}</strong>{' '}
-                                <span className="text-xs text-slate-500">
+                                <span className="text-xs text-admin-muted">
                                     (Mailrelay deduplica repetidos y omite bajas/rebotes)
                                 </span>
                             </div>
                             {sendMode === 'scheduled' && (
                                 <div>
-                                    <span className="text-slate-500">Programado (Chile):</span>{' '}
-                                    <strong className="text-white">{scheduledAtChile.replace('T', ' ')}</strong>
+                                    <span className="text-admin-muted">Programado (Chile):</span>{' '}
+                                    <strong className="text-admin-fg">{scheduledAtChile.replace('T', ' ')}</strong>
                                 </div>
                             )}
                         </div>
@@ -877,7 +877,7 @@ export default function CampaignComposer({
                             <button
                                 type="button"
                                 onClick={() => setConfirmModalOpen(false)}
-                                className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-bold border border-white/10 cursor-pointer"
+                                className="px-4 py-2 rounded-xl bg-admin-elevated hover:bg-admin-elevated text-admin-fg-secondary text-xs font-bold border border-admin-border cursor-pointer"
                             >
                                 Cancelar
                             </button>

@@ -290,8 +290,8 @@ export default function AgendaClient({ initialToday, initialPayload, isReadOnly 
                         <CalendarDays size={24} />
                     </div>
                     <div>
-                        <h1 className="text-2xl md:text-3xl font-black text-white">Agenda Operativa</h1>
-                        <p className="text-sm text-slate-400">
+                        <h1 className="text-2xl md:text-3xl font-black text-admin-fg">Agenda Operativa</h1>
+                        <p className="text-sm text-admin-fg-secondary">
                             Armado diario de barriles, hielo, vasos, equipos y ruta en terreno.
                         </p>
                     </div>
@@ -301,7 +301,7 @@ export default function AgendaClient({ initialToday, initialPayload, isReadOnly 
                     <button
                         type="button"
                         onClick={() => setShowConfig(true)}
-                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-admin-surface border border-admin-border hover:border-slate-500 text-sm font-bold text-slate-200 shadow-lg shadow-black/20"
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-admin-surface border border-admin-border hover:border-admin-border-strong text-sm font-bold text-admin-fg shadow-lg shadow-black/20"
                     >
                         <Settings2 size={16} className="text-primary" />
                         Configurar reglas
@@ -313,7 +313,7 @@ export default function AgendaClient({ initialToday, initialPayload, isReadOnly 
             <div className="bg-admin-surface border border-admin-border rounded-2xl p-4 space-y-3.5 shadow-xl shadow-black/20">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     {/* Selector Día / Semana / Mes */}
-                    <div className="inline-flex bg-black/30 border border-admin-border rounded-xl p-1 gap-1">
+                    <div className="inline-flex bg-admin-elevated/70 border border-admin-border rounded-xl p-1 gap-1">
                         {([
                             { id: 'day', label: 'Día' },
                             { id: 'week', label: 'Semana' },
@@ -326,7 +326,7 @@ export default function AgendaClient({ initialToday, initialPayload, isReadOnly 
                                 className={`px-3.5 py-2 rounded-lg text-sm font-black transition-colors ${
                                     view === v.id
                                         ? 'bg-primary text-black'
-                                        : 'text-slate-300 hover:text-white'
+                                        : 'text-admin-fg-secondary hover:text-admin-fg'
                                 }`}
                             >
                                 {v.label}
@@ -339,18 +339,18 @@ export default function AgendaClient({ initialToday, initialPayload, isReadOnly 
                         <button
                             type="button"
                             onClick={() => handleNavigate(-1)}
-                            className="p-2.5 rounded-xl bg-black/30 border border-admin-border text-slate-300 hover:text-white"
+                            className="p-2.5 rounded-xl bg-admin-elevated/70 border border-admin-border text-admin-fg-secondary hover:text-admin-fg"
                             aria-label="Anterior"
                         >
                             <ChevronLeft size={18} />
                         </button>
-                        <span className="text-sm font-black text-white capitalize min-w-[150px] text-center">
+                        <span className="text-sm font-black text-admin-fg capitalize min-w-[150px] text-center">
                             {view === 'month' ? formatMonthTitle(selectedDate) : formatHumanDate(selectedDate)}
                         </span>
                         <button
                             type="button"
                             onClick={() => handleNavigate(1)}
-                            className="p-2.5 rounded-xl bg-black/30 border border-admin-border text-slate-300 hover:text-white"
+                            className="p-2.5 rounded-xl bg-admin-elevated/70 border border-admin-border text-admin-fg-secondary hover:text-admin-fg"
                             aria-label="Siguiente"
                         >
                             <ChevronRight size={18} />
@@ -371,7 +371,7 @@ export default function AgendaClient({ initialToday, initialPayload, isReadOnly 
                                 className={`px-3 py-2 rounded-xl text-xs font-bold border transition-colors ${
                                     selectedDate === s.ymd
                                         ? 'bg-primary/15 border-primary/40 text-primary'
-                                        : 'bg-black/20 border-admin-border text-slate-300 hover:text-white'
+                                        : 'bg-admin-elevated/70 border-admin-border text-admin-fg-secondary hover:text-admin-fg'
                                 }`}
                             >
                                 {s.label}
@@ -382,14 +382,14 @@ export default function AgendaClient({ initialToday, initialPayload, isReadOnly 
 
                 {/* Filtros tipo check */}
                 <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-admin-border/60">
-                    <span className="text-xs font-bold text-slate-400 mr-1">Mostrar:</span>
+                    <span className="text-xs font-bold text-admin-fg-secondary mr-1">Mostrar:</span>
                     <button
                         type="button"
                         onClick={toggleAllLanes}
                         className={`px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
                             allLanesSelected
-                                ? 'bg-white/15 border-white/30 text-white'
-                                : 'bg-black/20 border-admin-border text-slate-400 hover:text-white'
+                                ? 'bg-admin-elevated border-white/30 text-admin-fg'
+                                : 'bg-admin-elevated/70 border-admin-border text-admin-fg-secondary hover:text-admin-fg'
                         }`}
                     >
                         Todos
@@ -397,7 +397,7 @@ export default function AgendaClient({ initialToday, initialPayload, isReadOnly 
                     {([
                         { id: 'portatil', label: 'Dispensador', activeClass: 'bg-primary/15 border-primary/40 text-primary', accent: 'accent-primary' },
                         { id: 'muro', label: 'Muro', activeClass: 'bg-primary/15 border-primary/40 text-primary', accent: 'accent-primary' },
-                        { id: 'direct', label: 'Desechables 5L', activeClass: 'bg-sky-500/15 border-sky-500/40 text-sky-400', accent: 'accent-sky-400' },
+                        { id: 'direct', label: 'Desechables 5L', activeClass: 'bg-sky-500/15 border-sky-500/40 text-sky-700 admin-dark:text-sky-300', accent: 'accent-sky-400' },
                     ] as const).map((lane) => {
                         const active = activeLanes.includes(lane.id);
                         return (
@@ -406,7 +406,7 @@ export default function AgendaClient({ initialToday, initialPayload, isReadOnly 
                                 className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold border cursor-pointer transition-colors ${
                                     active
                                         ? lane.activeClass
-                                        : 'bg-black/20 border-admin-border text-slate-400 hover:text-white'
+                                        : 'bg-admin-elevated/70 border-admin-border text-admin-fg-secondary hover:text-admin-fg'
                                 }`}
                             >
                                 <input
@@ -420,7 +420,7 @@ export default function AgendaClient({ initialToday, initialPayload, isReadOnly 
                         );
                     })}
                     {loadingRange && (
-                        <span className="text-xs text-slate-400 ml-auto">Cargando fechas...</span>
+                        <span className="text-xs text-admin-fg-secondary ml-auto">Cargando fechas...</span>
                     )}
                 </div>
             </div>
@@ -444,15 +444,15 @@ export default function AgendaClient({ initialToday, initialPayload, isReadOnly 
                                 onClick={() => handleSelectDate(ymd)}
                                 className={`px-1 py-2 sm:p-3.5 rounded-xl border transition-all flex flex-col items-center sm:items-stretch justify-between min-h-[78px] sm:min-h-[100px] ${
                                     isSelected
-                                        ? 'bg-primary/15 border-primary text-white shadow-lg shadow-black/20'
-                                        : 'bg-admin-surface border-admin-border hover:border-slate-500 text-slate-300'
+                                        ? 'bg-admin-accent-soft border-primary text-admin-fg shadow-xs'
+                                        : 'bg-admin-surface border-admin-border hover:border-admin-border-strong text-admin-fg-secondary'
                                 }`}
                             >
                                 <div className="flex flex-col sm:flex-row items-center sm:justify-between w-full gap-1">
-                                    <span className="sm:hidden text-[10px] font-bold uppercase text-slate-400">
+                                    <span className="sm:hidden text-[10px] font-bold uppercase text-admin-fg-secondary">
                                         {WEEKDAYS_COMPACT[idx]}
                                     </span>
-                                    <span className="hidden sm:inline text-[11px] font-bold uppercase text-slate-400">
+                                    <span className="hidden sm:inline text-[11px] font-bold uppercase text-admin-fg-secondary">
                                         {WEEKDAYS_SHORT[idx]}
                                     </span>
                                     <span
@@ -475,19 +475,19 @@ export default function AgendaClient({ initialToday, initialPayload, isReadOnly 
                                             </div>
                                         )}
                                         {directCount > 0 && (
-                                            <div className="text-[10px] sm:text-xs font-black text-sky-400 leading-tight">
+                                            <div className="text-[10px] sm:text-xs font-black text-sky-700 admin-dark:text-sky-300 leading-tight">
                                                 <span className="sm:hidden">{directCount} Des.</span>
                                                 <span className="hidden sm:inline">
                                                     {directCount} {directCount === 1 ? 'desech.' : 'desech.'}
                                                 </span>
                                             </div>
                                         )}
-                                        <div className="hidden sm:block text-[11px] text-slate-400">
+                                        <div className="hidden sm:block text-[11px] text-admin-fg-secondary">
                                             {totalLiters} L
                                         </div>
                                     </div>
                                 ) : (
-                                    <div className="text-xs text-slate-600 mt-1.5">—</div>
+                                    <div className="text-xs text-admin-muted mt-1.5">—</div>
                                 )}
                             </button>
                         );
@@ -500,7 +500,7 @@ export default function AgendaClient({ initialToday, initialPayload, isReadOnly 
                 <div className="bg-admin-surface border border-admin-border rounded-2xl p-3 sm:p-5 shadow-xl shadow-black/20">
                     <div className="grid grid-cols-7 gap-1 mb-2">
                         {WEEKDAYS_SHORT.map((d, i) => (
-                            <div key={d} className="text-center text-xs font-black uppercase text-slate-500 py-1">
+                            <div key={d} className="text-center text-xs font-black uppercase text-admin-muted py-1">
                                 <span className="sm:hidden">{WEEKDAYS_COMPACT[i]}</span>
                                 <span className="hidden sm:inline">{d}</span>
                             </div>
@@ -527,14 +527,14 @@ export default function AgendaClient({ initialToday, initialPayload, isReadOnly 
                                         isSelected
                                             ? 'bg-primary/15 border-primary'
                                             : inMonth
-                                              ? 'bg-black/25 border-admin-border/70 hover:border-slate-500'
-                                              : 'bg-black/10 border-transparent opacity-40'
+                                              ? 'bg-admin-elevated/70 border-admin-border/70 hover:border-admin-border-strong'
+                                              : 'bg-admin-elevated/70 border-transparent opacity-40'
                                     }`}
                                 >
                                     <div className="flex flex-col sm:flex-row items-center sm:justify-between w-full gap-1">
                                         <span
                                             className={`w-6 h-6 sm:w-auto sm:h-auto flex items-center justify-center sm:px-1.5 sm:py-0.5 rounded-full sm:rounded text-xs font-black ${
-                                                isToday ? 'bg-primary text-black' : 'text-slate-200'
+                                                isToday ? 'bg-primary text-black' : 'text-admin-fg'
                                             }`}
                                         >
                                             {dayNum}
@@ -555,12 +555,12 @@ export default function AgendaClient({ initialToday, initialPayload, isReadOnly 
                                                 </div>
                                             )}
                                             {directCount > 0 && (
-                                                <div className="text-[11px] font-black text-sky-400 truncate">
+                                                <div className="text-[11px] font-black text-sky-700 admin-dark:text-sky-300 truncate">
                                                     {directCount} {directCount === 1 ? 'desechable' : 'desechables'}
                                                 </div>
                                             )}
                                             {(portCount > 0 || muroCount > 0) && (
-                                                <div className="text-[10px] text-slate-400 truncate">
+                                                <div className="text-[10px] text-admin-fg-secondary truncate">
                                                     {portCount > 0 && `${portCount}/${payload.capacityConfig.portableDispensers}P`}
                                                     {portCount > 0 && muroCount > 0 && ' · '}
                                                     {muroCount > 0 && `${muroCount}/${payload.capacityConfig.muroDispensers}M`}

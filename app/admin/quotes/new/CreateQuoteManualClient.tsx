@@ -335,10 +335,10 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                 <div className="w-20 h-20 bg-emerald-500/20 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-8 shadow-2xl shadow-emerald-500/20">
                     <Check size={40} strokeWidth={3} />
                 </div>
-                <h1 className="text-white text-3xl font-black mb-4 uppercase tracking-tighter">
+                <h1 className="text-admin-fg text-3xl font-black mb-4 uppercase tracking-tighter">
                     {isConfirmed ? '¡Reserva Confirmada!' : '¡Cotización Creada!'}
                 </h1>
-                <p className="text-slate-400 mb-10 leading-relaxed text-sm">
+                <p className="text-admin-fg-secondary mb-10 leading-relaxed text-sm">
                     {isConfirmed
                         ? notifyClient
                             ? 'La reserva quedó confirmada y se enviaron las notificaciones automáticas al cliente. Puedes avisar también por WhatsApp si lo deseas.'
@@ -353,20 +353,20 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                         <MessageCircle size={18} /> Compartir por WhatsApp
                     </a>
 
-                    <div className="mt-4 p-4 bg-black/40 border border-white/5 rounded-2xl">
-                        <div className="text-slate-500 text-[9px] font-black uppercase tracking-widest mb-3 text-left ml-1">Link Público de Cotización</div>
-                        <div className="flex items-center gap-2 bg-black/40 p-1.5 rounded-xl border border-white/10 group">
+                    <div className="mt-4 p-4 bg-admin-elevated/70 border border-admin-border rounded-2xl">
+                        <div className="text-admin-muted text-[9px] font-black uppercase tracking-widest mb-3 text-left ml-1">Link Público de Cotización</div>
+                        <div className="flex items-center gap-2 bg-admin-elevated/70 p-1.5 rounded-xl border border-admin-border group">
                             <input 
                                 readOnly 
                                 value={`${SITE_URL}/cotizar/${successData.token}`} 
-                                className="bg-transparent text-slate-300 text-xs px-2 flex-1 outline-none font-medium truncate"
+                                className="bg-transparent text-admin-fg-secondary text-xs px-2 flex-1 outline-none font-medium truncate"
                             />
                             <button 
                                 onClick={() => {
                                     navigator.clipboard.writeText(`${SITE_URL}/cotizar/${successData.token}`);
                                     alert('Link copiado al portapapeles 📋');
                                 }}
-                                className="bg-[#E2A049]/10 hover:bg-[#E2A049]/20 text-[#E2A049] p-2.5 rounded-lg transition-all active:scale-90 flex items-center justify-center"
+                                className="bg-[#E2A049]/10 hover:bg-[#E2A049]/20 text-admin-accent p-2.5 rounded-lg transition-all active:scale-90 flex items-center justify-center"
                                 title="Copiar link"
                             >
                                 <Copy size={16} />
@@ -374,9 +374,9 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                         </div>
                     </div>
 
-                    <div className="pt-10 flex items-center justify-center gap-8 border-t border-white/5 mt-6">
-                        <Link href="/admin/quotes" className="text-slate-500 text-[10px] font-black uppercase tracking-[0.2em] hover:text-white transition-colors">Ver Listado</Link>
-                        <button onClick={() => window.location.reload()} className="text-[#E2A049] text-[10px] font-black uppercase tracking-[0.2em] hover:text-white transition-colors">Crear otra</button>
+                    <div className="pt-10 flex items-center justify-center gap-8 border-t border-admin-border mt-6">
+                        <Link href="/admin/quotes" className="text-admin-muted text-[10px] font-black uppercase tracking-[0.2em] hover:text-admin-fg transition-colors">Ver Listado</Link>
+                        <button onClick={() => window.location.reload()} className="text-admin-accent text-[10px] font-black uppercase tracking-[0.2em] hover:text-admin-fg transition-colors">Crear otra</button>
                     </div>
                 </div>
             </div>
@@ -388,21 +388,21 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
             {/* Header */}
             <div className="flex items-center justify-between mb-10">
                 <div className="flex items-center gap-6">
-                    <Link href="/admin/quotes" className="p-3 bg-white/5 text-slate-400 hover:text-white rounded-2xl border border-white/5 hover:border-white/10 transition-all group">
+                    <Link href="/admin/quotes" className="p-3 bg-admin-elevated text-admin-fg-secondary hover:text-admin-fg rounded-2xl border border-admin-border hover:border-admin-border transition-all group">
                         <ArrowLeft size={20} className="group-hover:-translate-x-1 transition-transform" />
                     </Link>
                     <div>
                         <div className="flex items-center gap-3 mb-1">
-                             <span className="px-2.5 py-0.5 bg-[#E2A049]/10 text-[#E2A049] text-[10px] font-black uppercase tracking-widest rounded-full">Admin Panel</span>
-                             <h1 className="text-white text-2xl font-black tracking-tight">Nueva Cotización Manual</h1>
+                             <span className="px-2.5 py-0.5 bg-[#E2A049]/10 text-admin-accent text-[10px] font-black uppercase tracking-widest rounded-full">Admin Panel</span>
+                             <h1 className="text-admin-fg text-2xl font-black tracking-tight">Nueva Cotización Manual</h1>
                         </div>
-                        <p className="text-slate-500 text-sm font-medium">Solo los datos personales y productos son obligatorios.</p>
+                        <p className="text-admin-muted text-sm font-medium">Solo los datos personales y productos son obligatorios.</p>
                     </div>
                 </div>
             </div>
 
             {error && (
-                <div className="mb-8 p-5 bg-rose-500/10 border border-rose-500/20 rounded-2xl flex items-center gap-4 text-rose-400 text-sm font-bold animate-in slide-in-from-top-4 duration-300">
+                <div className="mb-8 p-5 bg-rose-500/10 border border-rose-500/20 rounded-2xl flex items-center gap-4 text-rose-700 admin-dark:text-rose-300 text-sm font-bold animate-in slide-in-from-top-4 duration-300">
                     <AlertCircle size={20} /> {error}
                 </div>
             )}
@@ -411,18 +411,18 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                 <div className="lg:col-span-7 space-y-10">
                     
                     {/* TYPE TOGGLE */}
-                    <div className="flex bg-black/40 border border-white/5 p-1.5 rounded-2xl">
+                    <div className="flex bg-admin-elevated/70 border border-admin-border p-1.5 rounded-2xl">
                         <button
                             type="button"
                             onClick={() => setServiceType('event')}
-                            className={`flex-1 py-4 text-xs font-black uppercase tracking-widest rounded-xl transition-all ${serviceType === 'event' ? 'bg-[#E2A049] text-black shadow-lg shadow-[#E2A049]/20' : 'text-slate-500 hover:text-white'}`}
+                            className={`flex-1 py-4 text-xs font-black uppercase tracking-widest rounded-xl transition-all ${serviceType === 'event' ? 'bg-[#E2A049] text-black shadow-lg shadow-[#E2A049]/20' : 'text-admin-muted hover:text-admin-fg'}`}
                         >
                             Reserva de Evento
                         </button>
                         <button
                             type="button"
                             onClick={() => { setServiceType('direct'); setConfirmNow(false); }}
-                            className={`flex-1 py-4 text-xs font-black uppercase tracking-widest rounded-xl transition-all ${serviceType === 'direct' ? 'bg-[#E2A049] text-black shadow-lg shadow-[#E2A049]/20' : 'text-slate-500 hover:text-white'}`}
+                            className={`flex-1 py-4 text-xs font-black uppercase tracking-widest rounded-xl transition-all ${serviceType === 'direct' ? 'bg-[#E2A049] text-black shadow-lg shadow-[#E2A049]/20' : 'text-admin-muted hover:text-admin-fg'}`}
                         >
                             Venta Desechables
                         </button>
@@ -430,9 +430,9 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
 
                     <SectionBox title="Datos Personales" icon={<span className="w-1.5 h-6 bg-[#E2A049] rounded-full" />}>
                         <div className="mb-6 relative">
-                            <label className="block text-slate-500 text-[10px] font-black uppercase tracking-widest mb-3">Buscar Cliente Existente</label>
+                            <label className="block text-admin-muted text-[10px] font-black uppercase tracking-widest mb-3">Buscar Cliente Existente</label>
                             <div className="relative">
-                                <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 z-10" />
+                                <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-admin-muted z-10" />
                                 <input 
                                     value={clientSearch} 
                                     onChange={e => setClientSearch(e.target.value)} 
@@ -440,7 +440,7 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                     placeholder="Nombre o email del cliente..." 
                                 />
                                 {clientSearch && (
-                                    <div className="absolute top-full left-0 right-0 mt-2 bg-[#1e2433] border border-[#E2A049]/20 rounded-2xl shadow-2xl p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+                                    <div className="absolute top-full left-0 right-0 mt-2 bg-admin-surface border border-[#E2A049]/20 rounded-2xl shadow-2xl p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
                                         {filteredClients.length > 0 ? (
                                             filteredClients.map(c => (
                                                 <button 
@@ -450,14 +450,14 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                                     className="w-full text-left p-3 hover:bg-[#E2A049]/10 rounded-xl transition-colors group flex items-start justify-between gap-4"
                                                 >
                                                     <div className="min-w-0">
-                                                        <div className="text-white font-bold text-sm truncate">{c.first_name} {c.last_name}</div>
-                                                        <div className="text-slate-500 text-xs truncate">{c.email}</div>
+                                                        <div className="text-admin-fg font-bold text-sm truncate">{c.first_name} {c.last_name}</div>
+                                                        <div className="text-admin-muted text-xs truncate">{c.email}</div>
                                                     </div>
-                                                    <Plus size={14} className="text-[#E2A049] opacity-0 group-hover:opacity-100 transition-opacity mt-1" />
+                                                    <Plus size={14} className="text-admin-accent opacity-0 group-hover:opacity-100 transition-opacity mt-1" />
                                                 </button>
                                             ))
                                         ) : (
-                                            <div className="p-4 text-center text-slate-500 text-xs italic">No se encontraron clientes</div>
+                                            <div className="p-4 text-center text-admin-muted text-xs italic">No se encontraron clientes</div>
                                         )}
                                     </div>
                                 )}
@@ -485,11 +485,11 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                         </div>
 
                         {(addressesLoading || clientAddresses.length > 0) && (
-                            <div className="mt-6 pt-6 border-t border-white/5">
-                                <label className="flex items-center gap-2 text-slate-500 text-[10px] font-black uppercase tracking-widest mb-3">
+                            <div className="mt-6 pt-6 border-t border-admin-border">
+                                <label className="flex items-center gap-2 text-admin-muted text-[10px] font-black uppercase tracking-widest mb-3">
                                     <MapPin size={12} />
                                     Direcciones anteriores
-                                    {addressesLoading && <Loader2 size={12} className="animate-spin text-[#E2A049]" />}
+                                    {addressesLoading && <Loader2 size={12} className="animate-spin text-admin-accent" />}
                                 </label>
                                 {!addressesLoading && clientAddresses.length > 0 && (
                                     <div className="flex flex-col gap-2">
@@ -507,16 +507,16 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                                     className={`w-full text-left px-4 py-3 rounded-xl border transition-all flex items-start justify-between gap-3 ${
                                                         selected
                                                             ? 'border-[#E2A049] bg-[#E2A049]/10'
-                                                            : 'border-white/10 bg-black/20 hover:border-[#E2A049]/40 hover:bg-[#E2A049]/5'
+                                                            : 'border-admin-border bg-admin-elevated/70 hover:border-[#E2A049]/40 hover:bg-[#E2A049]/5'
                                                     }`}
                                                 >
                                                     <div className="min-w-0">
-                                                        <div className={`text-sm font-bold truncate ${selected ? 'text-[#E2A049]' : 'text-white'}`}>
+                                                        <div className={`text-sm font-bold truncate ${selected ? 'text-admin-accent' : 'text-admin-fg'}`}>
                                                             {a.address}
                                                         </div>
-                                                        <div className="text-slate-500 text-xs mt-0.5">{comunaLabel}</div>
+                                                        <div className="text-admin-muted text-xs mt-0.5">{comunaLabel}</div>
                                                     </div>
-                                                    {selected && <Check size={16} className="text-[#E2A049] shrink-0 mt-0.5" />}
+                                                    {selected && <Check size={16} className="text-admin-accent shrink-0 mt-0.5" />}
                                                 </button>
                                             );
                                         })}
@@ -554,7 +554,7 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                         onChange={e => setEventData(d => ({...d, date: e.target.value}))}
                                         className="admin-input"
                                     />
-                                    <p className="text-slate-500 text-[10px] mt-2 leading-relaxed">
+                                    <p className="text-admin-muted text-[10px] mt-2 leading-relaxed">
                                         {summary.shippingCarrier === 'blue_express'
                                             ? 'Día en que el taller entregará los bultos en la sucursal de Blue Express.'
                                             : 'Día en que nuestro reparto entregará el pedido en el domicilio del cliente.'}
@@ -564,7 +564,7 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                         </SectionBox>
                     ) : (
                         <>
-                            <SectionBox title="Detalles del Evento" icon={<span className="w-1.5 h-6 bg-slate-600 rounded-full" />}>
+                            <SectionBox title="Detalles del Evento" icon={<span className="w-1.5 h-6 bg-admin-muted rounded-full" />}>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <Field label="Temática">
                                         <select
@@ -615,7 +615,7 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                 </div>
                             </SectionBox>
 
-                            <SectionBox title="Logística y Horarios" icon={<span className="w-1.5 h-6 bg-slate-600 rounded-full" />}>
+                            <SectionBox title="Logística y Horarios" icon={<span className="w-1.5 h-6 bg-admin-muted rounded-full" />}>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8">
                                     <Field label="Fecha Evento">
                                         <input
@@ -646,21 +646,21 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                     </Field>
                                     
                                     <div className="flex flex-col gap-2">
-                                        <label className="text-slate-500 text-[10px] font-black uppercase tracking-widest ml-1 flex items-center justify-between">
+                                        <label className="text-admin-muted text-[10px] font-black uppercase tracking-widest ml-1 flex items-center justify-between">
                                             Horario Retiro
-                                            <label className="flex items-center gap-1.5 cursor-pointer hover:text-white transition-colors normal-case">
+                                            <label className="flex items-center gap-1.5 cursor-pointer hover:text-admin-fg transition-colors normal-case">
                                                 <input 
                                                     type="checkbox" 
                                                     checked={eventData.pickupTime === '--:--'} 
                                                     onChange={e => setEventData(d => ({...d, pickupTime: e.target.checked ? '--:--' : ''}))}
-                                                    className="w-3.5 h-3.5 rounded border-white/10 bg-black/40 text-[#E2A049] focus:ring-0 focus:ring-offset-0"
+                                                    className="w-3.5 h-3.5 rounded border-admin-border bg-admin-elevated/70 text-admin-accent focus:ring-0 focus:ring-offset-0"
                                                 />
                                                 <span className="text-[9px]">Todo el día</span>
                                             </label>
                                         </label>
                                         
                                         {eventData.pickupTime === '--:--' ? (
-                                            <div className="admin-input flex items-center justify-center text-slate-500 font-bold bg-emerald-500/5 border-emerald-500/10">
+                                            <div className="admin-input flex items-center justify-center text-admin-muted font-bold bg-emerald-500/5 border-emerald-500/10">
                                                 TODO EL DÍA
                                             </div>
                                         ) : (
@@ -675,7 +675,7 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                                         setEventData(d => ({...d, pickupTime: (start && end) ? `${start} a ${end}` : start}));
                                                     }}
                                                 />
-                                                <span className="text-slate-600">-</span>
+                                                <span className="text-admin-muted">-</span>
                                                 <input 
                                                     type="time" 
                                                     className="admin-input !py-2.5 !px-3 text-xs"
@@ -706,31 +706,31 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                         </>
                     )}
 
-                    <SectionBox title="Comentarios" icon={<span className="w-1.5 h-6 bg-slate-600 rounded-full" />}>
-                        <textarea value={contact.comments} onChange={e => setContact(c => ({...c, comments: e.target.value}))} rows={4} className="w-full bg-black/20 border border-white/10 rounded-2xl px-5 py-4 text-white outline-none focus:border-[#E2A049] transition-all text-sm resize-none" placeholder="Notas especiales, alergias o detalles internos..." />
+                    <SectionBox title="Comentarios" icon={<span className="w-1.5 h-6 bg-admin-muted rounded-full" />}>
+                        <textarea value={contact.comments} onChange={e => setContact(c => ({...c, comments: e.target.value}))} rows={4} className="w-full bg-admin-elevated/70 border border-admin-border rounded-2xl px-5 py-4 text-admin-fg outline-none focus:border-[#E2A049] transition-all text-sm resize-none" placeholder="Notas especiales, alergias o detalles internos..." />
                     </SectionBox>
                 </div>
 
                 <div className="lg:col-span-5 space-y-8">
-                    <div className="bg-[#1e2433] border border-white/5 rounded-[32px] p-8 shadow-2xl shadow-black/20 sticky top-10 overflow-hidden">
+                    <div className="bg-admin-surface border border-admin-border rounded-[32px] p-8 shadow-2xl shadow-black/20 sticky top-10 overflow-hidden">
                         <div className="absolute top-0 right-0 w-32 h-32 bg-[#E2A049]/5 rounded-full blur-3xl -mr-16 -mt-16"></div>
                         
-                        <h3 className="text-white font-black text-lg mb-8 flex items-center gap-3 uppercase tracking-tight">
+                        <h3 className="text-admin-fg font-black text-lg mb-8 flex items-center gap-3 uppercase tracking-tight">
                             <span className="w-1.5 h-6 bg-[#E2A049] rounded-full" />
                             Productos
                         </h3>
                         
                         <div className="relative mb-8">
-                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
-                            <input value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="w-full bg-black/30 border border-white/10 rounded-2xl pl-12 pr-4 py-4 text-white text-sm outline-none focus:border-[#E2A049] transition-all placeholder:text-slate-600 shadow-inner" placeholder="Añadir cóctel..." />
+                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-admin-muted" size={18} />
+                            <input value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="w-full bg-admin-elevated/70 border border-admin-border rounded-2xl pl-12 pr-4 py-4 text-admin-fg text-sm outline-none focus:border-[#E2A049] transition-all placeholder:text-admin-muted shadow-inner" placeholder="Añadir cóctel..." />
                             {searchTerm.length > 1 && (
-                                <div className="absolute top-full left-0 right-0 bg-[#252c3d] border border-white/10 rounded-2xl mt-3 z-50 max-h-[350px] overflow-y-auto shadow-2xl p-3 space-y-1 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-200">
+                                <div className="absolute top-full left-0 right-0 bg-admin-surface border border-admin-border rounded-2xl mt-3 z-50 max-h-[350px] overflow-y-auto shadow-2xl p-3 space-y-1 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-200">
                                     {filteredProducts.map(p => (
-                                        <div key={p.id} className="p-4 border-b border-white/5 last:border-0 hover:bg-white/5 rounded-xl transition-colors">
-                                            <div className="text-white font-bold text-xs mb-3">{p.name}</div>
+                                        <div key={p.id} className="p-4 border-b border-admin-border last:border-0 hover:bg-admin-elevated rounded-xl transition-colors">
+                                            <div className="text-admin-fg font-bold text-xs mb-3">{p.name}</div>
                                             <div className="flex flex-wrap gap-2">
                                                 {p.sizes.map(s => (
-                                                    <button key={s.size} type="button" onClick={() => handleAddProduct(p, s.size)} className="px-3 py-1.5 bg-black/40 hover:bg-[#E2A049] hover:text-black border border-white/5 rounded-lg text-slate-400 text-[10px] font-black transition-all flex flex-col items-center gap-0.5">
+                                                    <button key={s.size} type="button" onClick={() => handleAddProduct(p, s.size)} className="px-3 py-1.5 bg-admin-elevated/70 hover:bg-[#E2A049] hover:text-black border border-admin-border rounded-lg text-admin-fg-secondary text-[10px] font-black transition-all flex flex-col items-center gap-0.5">
                                                         <span>+ {s.size}</span>
                                                         <span className="opacity-50 font-medium text-[8px]">${s.offerPrice.toLocaleString('es-CL')}</span>
                                                     </button>
@@ -748,15 +748,15 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                 <button
                                     type="button"
                                     onClick={() => setShowCustomForm(true)}
-                                    className="w-full py-3 px-4 bg-[#E2A049]/10 hover:bg-[#E2A049]/20 border border-[#E2A049]/30 rounded-2xl text-[#E2A049] text-xs font-bold transition-all flex items-center justify-center gap-2"
+                                    className="w-full py-3 px-4 bg-[#E2A049]/10 hover:bg-[#E2A049]/20 border border-[#E2A049]/30 rounded-2xl text-admin-accent text-xs font-bold transition-all flex items-center justify-center gap-2"
                                 >
                                     <Plus size={14} />
                                     <span>Agregar ítem personalizado (Solo Admin)</span>
                                 </button>
                             ) : (
-                                <div className="bg-black/40 border border-[#E2A049]/30 rounded-2xl p-5 space-y-4 animate-in fade-in zoom-in-95 duration-200">
-                                    <div className="flex items-center justify-between border-b border-white/5 pb-2">
-                                        <span className="text-[#E2A049] font-black text-xs uppercase tracking-wider">
+                                <div className="bg-admin-elevated/70 border border-[#E2A049]/30 rounded-2xl p-5 space-y-4 animate-in fade-in zoom-in-95 duration-200">
+                                    <div className="flex items-center justify-between border-b border-admin-border pb-2">
+                                        <span className="text-admin-accent font-black text-xs uppercase tracking-wider">
                                             Nuevo ítem personalizado (Solo Admin)
                                         </span>
                                         <button
@@ -768,14 +768,14 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                                 setCustomSize('Servicio');
                                                 setCustomQty(1);
                                             }}
-                                            className="text-slate-500 hover:text-white transition-colors"
+                                            className="text-admin-muted hover:text-admin-fg transition-colors"
                                         >
                                             <X size={16} />
                                         </button>
                                     </div>
                                     <div className="space-y-3">
                                         <div>
-                                            <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider mb-1 block">
+                                            <label className="text-[10px] font-black uppercase text-admin-muted tracking-wider mb-1 block">
                                                 Nombre del ítem / servicio
                                             </label>
                                             <input
@@ -783,13 +783,13 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                                 placeholder="Ej: Personal de Apoyo, Bartender extra..."
                                                 value={customName}
                                                 onChange={(e) => setCustomName(e.target.value)}
-                                                className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-white text-xs outline-none focus:border-[#E2A049]"
+                                                className="w-full bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-2 text-admin-fg text-xs outline-none focus:border-[#E2A049]"
                                                 autoFocus
                                             />
                                         </div>
                                         <div className="grid grid-cols-3 gap-2">
                                             <div>
-                                                <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider mb-1 block">
+                                                <label className="text-[10px] font-black uppercase text-admin-muted tracking-wider mb-1 block">
                                                     Formato
                                                 </label>
                                                 <input
@@ -797,11 +797,11 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                                     placeholder="Servicio"
                                                     value={customSize}
                                                     onChange={(e) => setCustomSize(e.target.value)}
-                                                    className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-white text-xs outline-none focus:border-[#E2A049]"
+                                                    className="w-full bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-2 text-admin-fg text-xs outline-none focus:border-[#E2A049]"
                                                 />
                                             </div>
                                             <div>
-                                                <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider mb-1 block">
+                                                <label className="text-[10px] font-black uppercase text-admin-muted tracking-wider mb-1 block">
                                                     Valor CLP
                                                 </label>
                                                 <input
@@ -809,11 +809,11 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                                     placeholder="Ej: 60000"
                                                     value={customPrice}
                                                     onChange={(e) => setCustomPrice(e.target.value)}
-                                                    className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-white text-xs outline-none focus:border-[#E2A049]"
+                                                    className="w-full bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-2 text-admin-fg text-xs outline-none focus:border-[#E2A049]"
                                                 />
                                             </div>
                                             <div>
-                                                <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider mb-1 block">
+                                                <label className="text-[10px] font-black uppercase text-admin-muted tracking-wider mb-1 block">
                                                     Cantidad
                                                 </label>
                                                 <input
@@ -821,7 +821,7 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                                     min={1}
                                                     value={customQty}
                                                     onChange={(e) => setCustomQty(Math.max(1, Number(e.target.value) || 1))}
-                                                    className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-white text-xs outline-none focus:border-[#E2A049]"
+                                                    className="w-full bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-2 text-admin-fg text-xs outline-none focus:border-[#E2A049]"
                                                 />
                                             </div>
                                         </div>
@@ -836,7 +836,7 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                                 setCustomSize('Servicio');
                                                 setCustomQty(1);
                                             }}
-                                            className="px-3 py-1.5 rounded-xl border border-white/10 text-slate-400 text-xs font-bold hover:bg-white/5 transition-all"
+                                            className="px-3 py-1.5 rounded-xl border border-admin-border text-admin-fg-secondary text-xs font-bold hover:bg-admin-elevated transition-all"
                                         >
                                             Cancelar
                                         </button>
@@ -871,7 +871,7 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
 
                         {belowEventMinLiters && (
                             <div className="mb-6 p-4 rounded-2xl border border-amber-500/20 bg-amber-500/10 flex items-start gap-3 text-amber-200 text-xs leading-relaxed">
-                                <AlertCircle size={16} className="shrink-0 mt-0.5 text-amber-400" />
+                                <AlertCircle size={16} className="shrink-0 mt-0.5 text-amber-700 admin-dark:text-amber-300" />
                                 <span>
                                     Volumen actual: <strong className="text-amber-100">{summary.totalLiters}L</strong> (mínimo web: {activeMinLiters}L).
                                     Desde admin puedes generar la cotización igual; el cliente no podrá confirmarla por debajo del mínimo salvo que la confirmes aquí.
@@ -881,33 +881,33 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
 
                         <div className="space-y-4 mb-10 pr-1">
                             {selections.length === 0 ? (
-                                <div className="text-center py-10 text-slate-600 text-[10px] font-black uppercase tracking-widest border-2 border-dashed border-white/5 rounded-3xl opacity-50">Sin productos</div>
+                                <div className="text-center py-10 text-admin-muted text-[10px] font-black uppercase tracking-widest border-2 border-dashed border-admin-border rounded-3xl opacity-50">Sin productos</div>
                             ) : selections.map((s, idx) => {
                                 const product = allProducts.find(p => p.id === s.id);
                                 return (
-                                    <div key={`${s.id}-${s.size}-${s.variant || ''}-${idx}`} className="p-3.5 bg-black/25 rounded-2xl border border-white/5 group hover:border-[#E2A049]/20 transition-all flex flex-col gap-2.5">
+                                    <div key={`${s.id}-${s.size}-${s.variant || ''}-${idx}`} className="p-3.5 bg-admin-elevated/70 rounded-2xl border border-admin-border group hover:border-[#E2A049]/20 transition-all flex flex-col gap-2.5">
                                         {/* Fila 1: Badge, Nombre, Formato y Botón Borrar */}
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex items-center gap-1.5 flex-wrap">
                                                     {!product && (
-                                                        <span className="text-[9px] font-black bg-[#E2A049]/15 text-[#E2A049] px-1.5 py-0.5 rounded border border-[#E2A049]/20 uppercase shrink-0">
+                                                        <span className="text-[9px] font-black bg-[#E2A049]/15 text-admin-accent px-1.5 py-0.5 rounded border border-[#E2A049]/20 uppercase shrink-0">
                                                             Custom
                                                         </span>
                                                     )}
-                                                    <span className="text-white font-bold text-[12px] uppercase tracking-tight leading-snug break-words">
+                                                    <span className="text-admin-fg font-bold text-[12px] uppercase tracking-tight leading-snug break-words">
                                                         {s.customName || product?.name || 'Producto Desconocido'}
                                                     </span>
                                                 </div>
                                                 <div className="flex items-center gap-2 flex-wrap mt-1">
-                                                    <span className="text-slate-500 text-[10px] font-black uppercase tracking-widest">
+                                                    <span className="text-admin-muted text-[10px] font-black uppercase tracking-widest">
                                                         {s.size}
                                                     </span>
                                                     {product?.variant_config?.options?.length ? (
                                                         <select
                                                             value={s.variant || product.variant_config.default}
                                                             onChange={(e) => updateVariant(idx, e.target.value)}
-                                                            className="bg-black/40 border border-white/10 rounded-lg px-2 py-0.5 text-[10px] font-bold text-[#E2A049] outline-none focus:border-[#E2A049]"
+                                                            className="bg-admin-elevated/70 border border-admin-border rounded-lg px-2 py-0.5 text-[10px] font-bold text-admin-accent outline-none focus:border-[#E2A049]"
                                                         >
                                                             {product.variant_config.options.map((opt) => (
                                                                 <option key={opt} value={opt}>{opt}</option>
@@ -929,22 +929,22 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                         </div>
                                         
                                         {/* Fila 2: Precio Unitario y Controles de Cantidad */}
-                                        <div className="flex items-center justify-between gap-3 pt-2 border-t border-white/5">
+                                        <div className="flex items-center justify-between gap-3 pt-2 border-t border-admin-border">
                                             {/* Input de Precio */}
-                                            <div className="flex items-center text-[#E2A049] text-xs font-black bg-black/40 px-2.5 py-1.5 rounded-xl border border-white/5 focus-within:border-[#E2A049]/40 transition-colors">
+                                            <div className="flex items-center text-admin-accent text-xs font-black bg-admin-elevated/70 px-2.5 py-1.5 rounded-xl border border-admin-border focus-within:border-[#E2A049]/40 transition-colors">
                                                 <span className="mr-1 text-[10px] opacity-40">$</span>
                                                 <input 
                                                     type="number"
                                                     value={s.customPrice ?? 0}
                                                     onChange={(e) => updatePrice(s.id, s.size, parseInt(e.target.value), s.variant)}
-                                                    className="bg-transparent w-20 outline-none focus:text-white transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none font-mono"
+                                                    className="bg-transparent w-20 outline-none focus:text-admin-fg transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none font-mono"
                                                     title="Precio unitario"
                                                 />
                                             </div>
 
                                             {/* Controles de Cantidad */}
-                                            <div className="flex items-center gap-1 bg-black/60 rounded-xl p-0.5 border border-white/5 focus-within:border-[#E2A049]/40 transition-colors">
-                                                <button type="button" onClick={() => updateQuantity(s.id, s.size, -1, s.variant)} className="w-7 h-7 flex items-center justify-center text-slate-500 hover:text-white transition-colors" title="Disminuir">-</button>
+                                            <div className="flex items-center gap-1 bg-black/60 rounded-xl p-0.5 border border-admin-border focus-within:border-[#E2A049]/40 transition-colors">
+                                                <button type="button" onClick={() => updateQuantity(s.id, s.size, -1, s.variant)} className="w-7 h-7 flex items-center justify-center text-admin-muted hover:text-admin-fg transition-colors" title="Disminuir">-</button>
                                                 <input
                                                     type="number"
                                                     min="1"
@@ -959,10 +959,10 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                                             setDirectQuantity(s.id, s.size, 1, s.variant);
                                                         }
                                                     }}
-                                                    className="bg-transparent text-xs font-black text-[#E2A049] w-12 text-center outline-none focus:text-white transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                                    className="bg-transparent text-xs font-black text-admin-accent w-12 text-center outline-none focus:text-admin-fg transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                                     title="Cantidad editable"
                                                 />
-                                                <button type="button" onClick={() => updateQuantity(s.id, s.size, 1, s.variant)} className="w-7 h-7 flex items-center justify-center text-slate-500 hover:text-white transition-colors" title="Aumentar">+</button>
+                                                <button type="button" onClick={() => updateQuantity(s.id, s.size, 1, s.variant)} className="w-7 h-7 flex items-center justify-center text-admin-muted hover:text-admin-fg transition-colors" title="Aumentar">+</button>
                                             </div>
                                         </div>
                                     </div>
@@ -970,14 +970,14 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                             })}
                         </div>
 
-                        <div className="space-y-4 mb-8 pt-6 border-t border-white/5">
+                        <div className="space-y-4 mb-8 pt-6 border-t border-admin-border">
                             {/* Dispensador (Moved from main form) */}
                             {serviceType === 'event' && (
                                 <Field label="Tipo de Servicio">
                                     <select value={dispenser} onChange={e => {
                                         setDispenser(e.target.value as any);
                                         setInstallationOverride(undefined); // Reset override on change
-                                    }} className="admin-input appearance-none font-bold text-[#E2A049] !bg-black/40 !py-3 !rounded-xl">
+                                    }} className="admin-input appearance-none font-bold text-admin-accent !bg-admin-elevated/70 !py-3 !rounded-xl">
                                         <option value="portatil">Dispensador Portátil</option>
                                         <option value="muro">Muro de Coctelería</option>
                                     </select>
@@ -987,21 +987,21 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                             {/* Valor Traslado Override */}
                             <div className="flex flex-col gap-2">
                                 <div className="flex justify-between items-center mb-1">
-                                    <label className="text-slate-500 text-[9px] font-black uppercase tracking-widest ml-1">Valor Traslado</label>
+                                    <label className="text-admin-muted text-[9px] font-black uppercase tracking-widest ml-1">Valor Traslado</label>
                                     {shippingOverride !== undefined && !shippingPorPagar && (
-                                        <button type="button" onClick={() => setShippingOverride(undefined)} className="text-[#E2A049] text-[8px] font-black uppercase tracking-widest flex items-center gap-1 hover:text-white transition-colors">
+                                        <button type="button" onClick={() => setShippingOverride(undefined)} className="text-admin-accent text-[8px] font-black uppercase tracking-widest flex items-center gap-1 hover:text-admin-fg transition-colors">
                                             <RefreshCw size={10} /> Auto
                                         </button>
                                     )}
                                 </div>
                                 {!shippingPorPagar && (
                                     <div className="relative">
-                                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 text-sm">$</span>
+                                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-admin-muted text-sm">$</span>
                                         <input 
                                             type="number" 
                                             value={shippingOverride !== undefined ? shippingOverride : (summary.shippingCost === 0 && selections.length > 0 ? 0 : summary.shippingCost || '')} 
                                             onChange={e => setShippingOverride(e.target.value === '' ? undefined : Number(e.target.value))} 
-                                            className={`w-full bg-black/30 border rounded-xl pl-8 pr-4 py-3 text-white text-sm outline-none transition-all ${shippingOverride !== undefined ? 'border-[#E2A049] shadow-[0_0_10px_rgba(226,160,73,0.1)]' : 'border-white/10 focus:border-[#E2A049]'}`} 
+                                            className={`w-full bg-admin-elevated/70 border rounded-xl pl-8 pr-4 py-3 text-admin-fg text-sm outline-none transition-all ${shippingOverride !== undefined ? 'border-[#E2A049] shadow-[0_0_10px_rgba(226,160,73,0.1)]' : 'border-admin-border focus:border-[#E2A049]'}`} 
                                             placeholder={selections.length > 0 ? summary.shippingCost.toString() : 'Selecciona comuna...'}
                                         />
                                     </div>
@@ -1017,7 +1017,7 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                             else setShippingOverride(undefined);
                                         }}
                                     />
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Por Pagar <span className="text-slate-600 normal-case font-normal">(el cliente paga el envío al carrier)</span></span>
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-admin-fg-secondary">Por Pagar <span className="text-admin-muted normal-case font-normal">(el cliente paga el envío al carrier)</span></span>
                                 </label>
                             </div>
 
@@ -1025,20 +1025,20 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                             {serviceType === 'event' && (
                                 <div className="flex flex-col gap-2">
                                     <div className="flex justify-between items-center mb-1">
-                                        <label className="text-slate-500 text-[9px] font-black uppercase tracking-widest ml-1">Valor Dispensador</label>
+                                        <label className="text-admin-muted text-[9px] font-black uppercase tracking-widest ml-1">Valor Dispensador</label>
                                         {installationOverride !== undefined && (
-                                            <button type="button" onClick={() => setInstallationOverride(undefined)} className="text-[#E2A049] text-[8px] font-black uppercase tracking-widest flex items-center gap-1 hover:text-white transition-colors">
+                                            <button type="button" onClick={() => setInstallationOverride(undefined)} className="text-admin-accent text-[8px] font-black uppercase tracking-widest flex items-center gap-1 hover:text-admin-fg transition-colors">
                                                 <RefreshCw size={10} /> Auto
                                             </button>
                                         )}
                                     </div>
                                     <div className="relative">
-                                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 text-sm">$</span>
+                                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-admin-muted text-sm">$</span>
                                         <input 
                                             type="number" 
                                             value={installationOverride !== undefined ? installationOverride : (suggestedInstallation === 0 && selections.length > 0 ? 0 : suggestedInstallation || '')} 
                                             onChange={e => setInstallationOverride(e.target.value === '' ? undefined : Number(e.target.value))} 
-                                            className={`w-full bg-black/30 border rounded-xl pl-8 pr-4 py-3 text-white text-sm outline-none transition-all ${installationOverride !== undefined ? 'border-[#E2A049] shadow-[0_0_10px_rgba(226,160,73,0.1)]' : 'border-white/10 focus:border-[#E2A049]'}`}
+                                            className={`w-full bg-admin-elevated/70 border rounded-xl pl-8 pr-4 py-3 text-admin-fg text-sm outline-none transition-all ${installationOverride !== undefined ? 'border-[#E2A049] shadow-[0_0_10px_rgba(226,160,73,0.1)]' : 'border-admin-border focus:border-[#E2A049]'}`}
                                             placeholder={selections.length > 0 ? suggestedInstallation.toString() : 'Calculando...'}
                                         />
                                     </div>
@@ -1047,29 +1047,29 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
 
                             {/* Descuento Extra */}
                             <div className="flex flex-col gap-2">
-                                <label className="text-slate-500 text-[9px] font-black uppercase tracking-widest ml-1">Descuento Extra</label>
+                                <label className="text-admin-muted text-[9px] font-black uppercase tracking-widest ml-1">Descuento Extra</label>
                                 <div className="relative">
                                     <span className="absolute left-4 top-1/2 -translate-y-1/2 text-rose-500 text-sm">- $</span>
                                     <input 
                                         type="number" 
                                         value={discountOverride === 0 ? '' : discountOverride} 
                                         onChange={e => setDiscountOverride(e.target.value === '' ? 0 : Number(e.target.value))} 
-                                        className={`w-full bg-black/30 border rounded-xl pl-10 pr-4 py-3 text-rose-400 text-sm outline-none transition-all ${discountOverride > 0 ? 'border-rose-500/50 shadow-[0_0_10px_rgba(244,63,94,0.1)]' : 'border-white/10 focus:border-[#E2A049]'}`}
+                                        className={`w-full bg-admin-elevated/70 border rounded-xl pl-10 pr-4 py-3 text-rose-700 admin-dark:text-rose-300 text-sm outline-none transition-all ${discountOverride > 0 ? 'border-rose-500/50 shadow-[0_0_10px_rgba(244,63,94,0.1)]' : 'border-admin-border focus:border-[#E2A049]'}`}
                                         placeholder="0"
                                     />
                                 </div>
                             </div>
                         </div>
 
-                        <div className="pt-6 border-t border-white/5 relative">
+                        <div className="pt-6 border-t border-admin-border relative">
                             <div className="flex justify-between items-baseline mb-6">
-                                <div className="text-slate-500 text-[10px] font-black uppercase tracking-[0.2em]">Total Estimado</div>
-                                <div className="text-3xl font-black text-[#E2A049] tracking-tighter">
+                                <div className="text-admin-muted text-[10px] font-black uppercase tracking-[0.2em]">Total Estimado</div>
+                                <div className="text-3xl font-black text-admin-accent tracking-tighter">
                                     ${finalTotal.toLocaleString('es-CL')}
                                 </div>
                             </div>
                             {serviceType === 'event' && (
-                                <label className="flex items-start gap-3 cursor-pointer mb-5 p-3 rounded-xl border border-white/10 bg-black/20">
+                                <label className="flex items-start gap-3 cursor-pointer mb-5 p-3 rounded-xl border border-admin-border bg-admin-elevated/70">
                                     <input
                                         type="checkbox"
                                         className="mt-0.5 w-4 h-4 accent-[#E2A049] shrink-0"
@@ -1081,18 +1081,18 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                             }
                                         }}
                                     />
-                                    <span className="text-[11px] text-slate-300 leading-snug">
-                                        <strong className="text-white font-black">Crear como reserva confirmada</strong>
-                                        <span className="block text-slate-500 mt-0.5">
+                                    <span className="text-[11px] text-admin-fg-secondary leading-snug">
+                                        <strong className="text-admin-fg font-black">Crear como reserva confirmada</strong>
+                                        <span className="block text-admin-muted mt-0.5">
                                             Requiere dirección, hora de inicio y retiro. Sincroniza Calendar/CRM y envía confirmación si la notificación está activa.
                                         </span>
                                     </span>
                                 </label>
                             )}
-                            <label className="flex items-center justify-between gap-3 cursor-pointer mb-5 p-3 rounded-xl border border-white/10 bg-black/20">
-                                <span className="text-[11px] text-slate-300 leading-snug">
-                                    <strong className="text-white font-black block">Notificar al cliente al crear</strong>
-                                    <span className="block text-slate-500 mt-0.5">
+                            <label className="flex items-center justify-between gap-3 cursor-pointer mb-5 p-3 rounded-xl border border-admin-border bg-admin-elevated/70">
+                                <span className="text-[11px] text-admin-fg-secondary leading-snug">
+                                    <strong className="text-admin-fg font-black block">Notificar al cliente al crear</strong>
+                                    <span className="block text-admin-muted mt-0.5">
                                         {serviceType === 'event' && confirmNow
                                             ? 'Envía email y WhatsApp automático de confirmación.'
                                             : 'Envía email automático con el resumen al cliente.'}
@@ -1105,7 +1105,7 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                         checked={notifyClient}
                                         onChange={(e) => setNotifyClient(e.target.checked)}
                                     />
-                                    <span className="w-10 h-5 bg-white/10 rounded-full peer peer-checked:bg-[#E2A049] transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5" />
+                                    <span className="w-10 h-5 bg-admin-elevated rounded-full peer peer-checked:bg-[#E2A049] transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5" />
                                 </span>
                             </label>
                             <button type="submit" disabled={isPending} className="w-full bg-[#E2A049] hover:bg-[#f0b05b] text-[#1a1a2e] py-5 rounded-2xl font-black text-[11px] uppercase tracking-widest active:scale-[0.98] transition-all shadow-xl shadow-[#E2A049]/10 flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-wait">
@@ -1123,8 +1123,8 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
 
 function SectionBox({ title, icon, children }: { title: string, icon: React.ReactNode, children: React.ReactNode }) {
     return (
-        <div className="bg-[#1e2433] border border-white/5 rounded-[32px] p-10 shadow-xl relative overflow-hidden group hover:border-white/10 transition-colors">
-            <h3 className="text-white font-black text-lg mb-8 flex items-center gap-4 uppercase tracking-tight">{icon}{title}</h3>
+        <div className="bg-admin-surface border border-admin-border rounded-[32px] p-10 shadow-xl relative overflow-hidden group hover:border-admin-border transition-colors">
+            <h3 className="text-admin-fg font-black text-lg mb-8 flex items-center gap-4 uppercase tracking-tight">{icon}{title}</h3>
             {children}
         </div>
     );
@@ -1133,7 +1133,7 @@ function SectionBox({ title, icon, children }: { title: string, icon: React.Reac
 function Field({ label, required, children, className }: { label: string, required?: boolean, children: React.ReactNode, className?: string }) {
     return (
         <div className={`space-y-2 flex flex-col ${className || ''}`}>
-            <label className="text-slate-500 text-[10px] font-black uppercase tracking-widest ml-1 flex items-center gap-1">{label}{required && <span className="text-[#E2A049]">*</span>}</label>
+            <label className="text-admin-muted text-[10px] font-black uppercase tracking-widest ml-1 flex items-center gap-1">{label}{required && <span className="text-admin-accent">*</span>}</label>
             {children}
         </div>
     );

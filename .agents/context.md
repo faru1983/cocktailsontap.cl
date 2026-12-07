@@ -41,6 +41,18 @@
 
 ## Ultimos Cambios
 
+### 06-12-2026 (5) — Rediseño UX/UI Global `/admin` (Claro/Oscuro/Auto, Mobile-First, Dashboard Ejecutivo y Estadísticas Pro)
+- **Sistema de Diseño Claro/Oscuro (`app/globals.css`, [`components/admin/AdminThemeProvider.tsx`](file:///c:/Webs/cocktailsontap.cl/components/admin/AdminThemeProvider.tsx), [`components/admin/AdminThemeToggle.tsx`](file:///c:/Webs/cocktailsontap.cl/components/admin/AdminThemeToggle.tsx)):**
+  - Definidos tokens semánticos `--admin-bg`, `--admin-surface`, `--admin-elevated`, `--admin-sidebar`, `--admin-border`, `--admin-fg`, `--admin-fg-secondary`, `--admin-muted`, `--admin-accent` y `@custom-variant admin-dark` aislados en `.admin-root` (sin afectar el sitio público).
+  - Switch de 3 estados (`Claro` | `Oscuro` | `Auto`) persistido en `localStorage` (`cot_admin_theme`) con script anti-FOUC en [`app/admin/layout.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/layout.tsx) y actualización dinámica de `meta[name="theme-color"]`.
+- **Shell Mobile-First y Primitivos Compartidos ([`app/admin/AdminSidebar.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/AdminSidebar.tsx), [`QuickExpenseMobile.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/QuickExpenseMobile.tsx), `components/admin/ui/*`, `components/admin/charts/*`, `Modal.tsx`):**
+  - Agregada Top Bar móvil con toggle de tema y acceso `+ Cotizar`, y **Bottom Tab Bar** fija (`Inicio`, `Agenda`, `Cotizaciones`, `Estadísticas`, `Más` para `admin`; `Agenda`, `Recetario`, `Inventario`, `Salir` para `staff`).
+  - Rediseñados `Panel`, `StatCard`, `DeltaBadge`, `SegmentedControl`, `SplitBar`, `Modal` (bottom-sheet en móvil + cierre `Escape`) y gráficos Recharts (`RevenueTrendChart` interactivo con selector `Ventas vs Gastos | Eventos vs Directas | vs Año ant. | Litros`).
+- **Dashboard Ejecutivo y Estadísticas Pro ([`lib/adminStats.ts`](file:///c:/Webs/cocktailsontap.cl/lib/adminStats.ts), [`lib/adminStatsServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/adminStatsServer.ts), [`app/admin/DashboardClient.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/DashboardClient.tsx), [`app/admin/estadisticas/StatsClient.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/estadisticas/StatsClient.tsx)):**
+  - Dashboard renovado sin tarjetas duplicadas, con `actionPulse` (`Por cobrar`, `Borradores vigentes`, `Próximos 7 días`) y pestañas compactas de operación.
+  - Estadísticas ampliadas con **Conversión por canal** (`Web` vs `WhatsApp / Pipe` vs `Admin`), **Recaudado real vs Saldo por cobrar**, **Rentabilidad estimada por cóctel** (cruzando con `recipes`/`ingredients`) y **Recurrencia de clientes** (nuevos vs recurrentes).
+- **Migración Global `/admin`:** unificados `login` y los 11 módulos restantes al sistema de tokens bitema. Verificado con `npx tsc --noEmit`, `npm test` (`21/21` incluyendo `tests/adminStats.test.ts`) y `npm run build`.
+
 ### 06-12-2026 (4) — Búsqueda Móvil (`Enter`/Botón) y Búsqueda Tolerante a Tildes y Multi-Palabra en `/admin`
 - **Componente compartido ([`components/admin/AdminSearchForm.tsx`](file:///c:/Webs/cocktailsontap.cl/components/admin/AdminSearchForm.tsx)):**
   - Creado `<search><form method="GET">` con `type="search"`, `enterKeyHint="search"`, manejo seguro de `Enter` (`isComposing` / `keyCode !== 229` + `requestSubmit()`), botón explícito de lupa (`type="submit"`) y botón `X` para limpiar búsqueda, resolviendo el bloqueo de envío al presionar `Enter` en teclados móviles en `/admin/quotes` y `/admin/clients`.

@@ -88,7 +88,7 @@ interface StageEvent {
 }
 
 const statusBadge: Record<string, { label: string; color: string; bg: string }> = {
-    draft: { label: 'Borrador', color: '#94a3b8', bg: 'rgba(148,163,184,0.1)' },
+    draft: { label: 'Borrador', color: 'var(--admin-fg-secondary)', bg: 'rgba(148,163,184,0.1)' },
     confirmed: { label: 'Confirmada', color: '#34d399', bg: 'rgba(52,211,153,0.1)' },
     in_delivery: { label: 'En reparto', color: '#38bdf8', bg: 'rgba(56,189,248,0.1)' },
     completed: { label: 'Completada', color: '#a78bfa', bg: 'rgba(167,139,250,0.1)' },
@@ -96,7 +96,7 @@ const statusBadge: Record<string, { label: string; color: string; bg: string }> 
 };
 
 const stageMeta: Record<string, { label: string; color: string; bg: string }> = {
-    curious: { label: 'Curioso', color: '#94a3b8', bg: 'rgba(148,163,184,0.12)' },
+    curious: { label: 'Curioso', color: 'var(--admin-fg-secondary)', bg: 'rgba(148,163,184,0.12)' },
     engaged: { label: 'Interesado', color: '#38bdf8', bg: 'rgba(56,189,248,0.12)' },
     quoted: { label: 'Cotizó', color: '#E2A049', bg: 'rgba(226,160,73,0.15)' },
     customer: { label: 'Cliente', color: '#34d399', bg: 'rgba(52,211,153,0.12)' },
@@ -313,7 +313,7 @@ export default function ClientDetailClient({
 
 
             <div className="flex justify-between items-center mb-6">
-                <Link href="/admin/clients" className="flex items-center gap-2 text-[#E2A049] text-sm font-bold hover:text-white transition-colors no-underline">
+                <Link href="/admin/clients" className="flex items-center gap-2 text-admin-accent text-sm font-bold hover:text-admin-fg transition-colors no-underline">
                     <ArrowLeft size={16} /> Volver a Clientes
                 </Link>
                 <div className="flex items-center gap-2">
@@ -321,7 +321,7 @@ export default function ClientDetailClient({
                         type="button"
                         onClick={() => setShowDeleteModal(true)}
                         disabled={isPending || isDeleting}
-                        className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold border transition-colors bg-rose-500/10 text-rose-400 border-rose-500/20 hover:bg-rose-500/20 disabled:opacity-50 cursor-pointer"
+                        className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold border transition-colors bg-rose-500/10 text-rose-700 admin-dark:text-rose-300 border-rose-500/20 hover:bg-rose-500/20 disabled:opacity-50 cursor-pointer"
                     >
                         <Trash2 size={14} /> {isDeleting ? 'Eliminando...' : 'Eliminar'}
                     </button>
@@ -329,7 +329,7 @@ export default function ClientDetailClient({
                         type="button"
                         onClick={() => setIsEditing(!isEditing)}
                         disabled={isPending || isDeleting}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold border transition-colors disabled:opacity-50 cursor-pointer ${isEditing ? 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10' : 'bg-[#E2A049]/10 text-[#E2A049] border-[#E2A049]/20'}`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold border transition-colors disabled:opacity-50 cursor-pointer ${isEditing ? 'bg-admin-elevated text-admin-fg-secondary border-admin-border hover:bg-admin-elevated' : 'bg-[#E2A049]/10 text-admin-accent border-[#E2A049]/20'}`}
                     >
                         {isEditing ? (
                             <>
@@ -347,7 +347,7 @@ export default function ClientDetailClient({
             {(client.possible_duplicate || merges.length > 0) && (
                 <div className="mb-4 flex flex-col gap-2">
                     {client.possible_duplicate && (
-                        <div className="flex items-center gap-2 px-4 py-3 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-300 text-sm font-semibold">
+                        <div className="flex items-center gap-2 px-4 py-3 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-700 admin-dark:text-amber-300 text-sm font-semibold">
                             <AlertTriangle size={16} /> Posible duplicado: revisar identifiers / merges
                         </div>
                     )}
@@ -367,16 +367,16 @@ export default function ClientDetailClient({
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] gap-4 md:gap-6">
-                <div className="bg-[#1e2433] border border-white/[0.06] rounded-2xl p-6 relative">
+                <div className="bg-admin-surface border border-white/[0.06] rounded-2xl p-6 relative">
                     {!isEditing ? (
                         <>
                             <div className="flex items-center md:flex-col md:items-start gap-4 md:gap-0 mb-4">
                                 <div className="w-[52px] h-[52px] shrink-0 rounded-full md:mb-3.5 bg-gradient-to-br from-[#E2A049] to-[#c8872e] flex items-center justify-center text-xl font-black text-[#1a1a2e]">{getAvatarInitial(client.first_name)}</div>
                                 <div className="cd-name-block">
-                                    <h2 className="text-slate-100 text-[17px] font-extrabold m-0 mb-0.5">
+                                    <h2 className="text-admin-fg text-[17px] font-extrabold m-0 mb-0.5">
                                         {client.first_name} {client.last_name || ''}
                                     </h2>
-                                    <p className="text-slate-500 text-xs m-0 break-all">{client.email || 'Sin email primario'}</p>
+                                    <p className="text-admin-muted text-xs m-0 break-all">{client.email || 'Sin email primario'}</p>
                                     <span
                                         style={{
                                             display: 'inline-block',
@@ -396,15 +396,15 @@ export default function ClientDetailClient({
                             </div>
                             <div className="flex flex-col gap-2 mb-5 pt-3.5 border-t border-white/[0.05]">
                                 {client.phone && (
-                                    <div className="flex items-center gap-2 text-slate-400 text-sm">
+                                    <div className="flex items-center gap-2 text-admin-fg-secondary text-sm">
                                         <Phone size={14} /> {formatPhoneDisplay(client.phone)}
                                     </div>
                                 )}
                                 {client.first_touch_source && (
-                                    <div style={{ color: '#64748b', fontSize: '12px' }}>Primer contacto: {client.first_touch_source}</div>
+                                    <div style={{ color: 'var(--admin-muted)', fontSize: '12px' }}>Primer contacto: {client.first_touch_source}</div>
                                 )}
                                 {client.last_activity_at && (
-                                    <div style={{ color: '#64748b', fontSize: '12px' }}>
+                                    <div style={{ color: 'var(--admin-muted)', fontSize: '12px' }}>
                                         Última actividad:{' '}
                                         {formatDateTimeCL(client.last_activity_at)}
                                     </div>
@@ -424,20 +424,20 @@ export default function ClientDetailClient({
                     ) : (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                             <div>
-                                <label className="text-slate-500 text-[11px] mb-1 block">Nombre</label>
-                                <input className="bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-white text-[13px] w-full outline-none focus:border-[#E2A049]" value={editForm.first_name} onChange={(e) => setEditForm((f) => ({ ...f, first_name: e.target.value }))} />
+                                <label className="text-admin-muted text-[11px] mb-1 block">Nombre</label>
+                                <input className="bg-admin-elevated/70 border border-admin-border rounded-lg px-3 py-2 text-admin-fg text-[13px] w-full outline-none focus:border-[#E2A049]" value={editForm.first_name} onChange={(e) => setEditForm((f) => ({ ...f, first_name: e.target.value }))} />
                             </div>
                             <div>
-                                <label className="text-slate-500 text-[11px] mb-1 block">Apellido</label>
-                                <input className="bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-white text-[13px] w-full outline-none focus:border-[#E2A049]" value={editForm.last_name} onChange={(e) => setEditForm((f) => ({ ...f, last_name: e.target.value }))} />
+                                <label className="text-admin-muted text-[11px] mb-1 block">Apellido</label>
+                                <input className="bg-admin-elevated/70 border border-admin-border rounded-lg px-3 py-2 text-admin-fg text-[13px] w-full outline-none focus:border-[#E2A049]" value={editForm.last_name} onChange={(e) => setEditForm((f) => ({ ...f, last_name: e.target.value }))} />
                             </div>
                             <div>
-                                <label className="text-slate-500 text-[11px] mb-1 block">Email primario</label>
-                                <input className="bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-white text-[13px] w-full outline-none focus:border-[#E2A049]" type="email" value={editForm.email} onChange={(e) => setEditForm((f) => ({ ...f, email: e.target.value }))} />
+                                <label className="text-admin-muted text-[11px] mb-1 block">Email primario</label>
+                                <input className="bg-admin-elevated/70 border border-admin-border rounded-lg px-3 py-2 text-admin-fg text-[13px] w-full outline-none focus:border-[#E2A049]" type="email" value={editForm.email} onChange={(e) => setEditForm((f) => ({ ...f, email: e.target.value }))} />
                             </div>
                             <div>
-                                <label className="text-slate-500 text-[11px] mb-1 block">Celular primario</label>
-                                <PhoneInput className="bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-white text-[13px] w-full outline-none focus:border-[#E2A049]" value={editForm.phone} onChange={(e164) => setEditForm((f) => ({ ...f, phone: e164 }))} />
+                                <label className="text-admin-muted text-[11px] mb-1 block">Celular primario</label>
+                                <PhoneInput className="bg-admin-elevated/70 border border-admin-border rounded-lg px-3 py-2 text-admin-fg text-[13px] w-full outline-none focus:border-[#E2A049]" value={editForm.phone} onChange={(e164) => setEditForm((f) => ({ ...f, phone: e164 }))} />
                             </div>
                             <button
                                 className="flex justify-center items-center gap-2 bg-[#E2A049] text-black font-bold text-sm py-3 rounded-xl hover:bg-[#f0ad5c] transition-colors"
@@ -454,7 +454,7 @@ export default function ClientDetailClient({
                             <button
                                 onClick={handleSyncGoogle}
                                 disabled={isPending}
-                                className="flex justify-center items-center gap-2 w-full py-3 bg-[#E2A049]/10 border border-[#E2A049]/30 rounded-xl text-[#E2A049] text-sm font-bold hover:bg-[#E2A049]/20 transition-all disabled:opacity-50 cursor-pointer"
+                                className="flex justify-center items-center gap-2 w-full py-3 bg-[#E2A049]/10 border border-[#E2A049]/30 rounded-xl text-admin-accent text-sm font-bold hover:bg-[#E2A049]/20 transition-all disabled:opacity-50 cursor-pointer"
                             >
                                 <RefreshCcw size={16} className={isPending ? 'animate-spin' : ''} /> {isPending ? 'Sincronizando...' : 'Sincronizar a Google'}
                             </button>
@@ -463,7 +463,7 @@ export default function ClientDetailClient({
                                     href={`https://wa.me/${toWhatsAppDigits(client.phone)}`}
                                     target="_blank"
                                     rel="noopener"
-                                    className="flex justify-center items-center gap-2 w-full py-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-400 text-sm font-bold hover:bg-emerald-500/20 transition-all no-underline"
+                                    className="flex justify-center items-center gap-2 w-full py-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-700 admin-dark:text-emerald-300 text-sm font-bold hover:bg-emerald-500/20 transition-all no-underline"
                                 >
                                     <MessageCircle size={16} /> Escribir al WhatsApp
                                 </a>
@@ -471,7 +471,7 @@ export default function ClientDetailClient({
                             {client.email && (
                                 <a
                                     href={`mailto:${client.email}`}
-                                    className="flex justify-center items-center gap-2 w-full py-3 bg-[#E2A049]/10 border border-[#E2A049]/30 rounded-xl text-[#E2A049] text-sm font-bold hover:bg-[#E2A049]/20 transition-all no-underline"
+                                    className="flex justify-center items-center gap-2 w-full py-3 bg-[#E2A049]/10 border border-[#E2A049]/30 rounded-xl text-admin-accent text-sm font-bold hover:bg-[#E2A049]/20 transition-all no-underline"
                                 >
                                     <Mail size={16} /> Enviar un Email
                                 </a>
@@ -481,17 +481,17 @@ export default function ClientDetailClient({
                 </div>
 
                 <div className="flex flex-col gap-4">
-                    <div className="bg-[#1e2433] border border-white/[0.06] rounded-2xl overflow-hidden">
+                    <div className="bg-admin-surface border border-white/[0.06] rounded-2xl overflow-hidden">
                         <div style={{ padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                            <h3 style={{ color: '#f1f5f9', fontSize: '15px', fontWeight: 700, margin: 0 }}>
+                            <h3 style={{ color: 'var(--admin-fg)', fontSize: '15px', fontWeight: 700, margin: 0 }}>
                                 Ciclo de vida CRM
                             </h3>
                         </div>
                         <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
                             <div>
-                                <label className="text-slate-500 text-[11px] mb-1 block">Etapa</label>
+                                <label className="text-admin-muted text-[11px] mb-1 block">Etapa</label>
                                 <select
-                                    className="bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-white text-[13px] w-full outline-none focus:border-[#E2A049]"
+                                    className="bg-admin-elevated/70 border border-admin-border rounded-lg px-3 py-2 text-admin-fg text-[13px] w-full outline-none focus:border-[#E2A049]"
                                     value={crmForm.lifecycle_stage}
                                     onChange={(e) =>
                                         setCrmForm((f) => ({ ...f, lifecycle_stage: e.target.value }))
@@ -503,9 +503,9 @@ export default function ClientDetailClient({
                                 </select>
                             </div>
                             <div>
-                                <label className="text-slate-500 text-[11px] mb-1 block">Intención</label>
+                                <label className="text-admin-muted text-[11px] mb-1 block">Intención</label>
                                 <select
-                                    className="bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-white text-[13px] w-full outline-none focus:border-[#E2A049]"
+                                    className="bg-admin-elevated/70 border border-admin-border rounded-lg px-3 py-2 text-admin-fg text-[13px] w-full outline-none focus:border-[#E2A049]"
                                     value={crmForm.intent}
                                     onChange={(e) => setCrmForm((f) => ({ ...f, intent: e.target.value }))}
                                 >
@@ -516,18 +516,18 @@ export default function ClientDetailClient({
                                 </select>
                             </div>
                             <div>
-                                <label className="text-slate-500 text-[11px] mb-1 block">Tags (separados por coma)</label>
+                                <label className="text-admin-muted text-[11px] mb-1 block">Tags (separados por coma)</label>
                                 <input
-                                    className="bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-white text-[13px] w-full outline-none focus:border-[#E2A049]"
+                                    className="bg-admin-elevated/70 border border-admin-border rounded-lg px-3 py-2 text-admin-fg text-[13px] w-full outline-none focus:border-[#E2A049]"
                                     value={crmForm.tags}
                                     onChange={(e) => setCrmForm((f) => ({ ...f, tags: e.target.value }))}
                                     placeholder="vip, corporate…"
                                 />
                             </div>
                             <div>
-                                <label className="text-slate-500 text-[11px] mb-1 block">Notas</label>
+                                <label className="text-admin-muted text-[11px] mb-1 block">Notas</label>
                                 <textarea
-                                    className="bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-white text-[13px] w-full outline-none focus:border-[#E2A049]"
+                                    className="bg-admin-elevated/70 border border-admin-border rounded-lg px-3 py-2 text-admin-fg text-[13px] w-full outline-none focus:border-[#E2A049]"
                                     rows={3}
                                     value={crmForm.notes}
                                     onChange={(e) => setCrmForm((f) => ({ ...f, notes: e.target.value }))}
@@ -546,11 +546,11 @@ export default function ClientDetailClient({
                         </div>
                     </div>
 
-                    <div className="bg-[#1e2433] border border-white/[0.06] rounded-2xl overflow-hidden">
+                    <div className="bg-admin-surface border border-white/[0.06] rounded-2xl overflow-hidden">
                         <div style={{ padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
                             <h3
                                 style={{
-                                    color: '#f1f5f9',
+                                    color: 'var(--admin-fg)',
                                     fontSize: '15px',
                                     fontWeight: 700,
                                     margin: 0,
@@ -573,10 +573,10 @@ export default function ClientDetailClient({
                                     return (
                                         <div key={ev.id} className="flex items-center justify-between gap-2 py-2 border-b border-white/[0.04] last:border-b-0" style={{ alignItems: 'flex-start' }}>
                                             <div>
-                                                <div style={{ color: '#f1f5f9', fontSize: 13, fontWeight: 700 }}>
+                                                <div style={{ color: 'var(--admin-fg)', fontSize: 13, fontWeight: 700 }}>
                                                     {ev.from_stage || '—'} → {to.label}
                                                 </div>
-                                                <div style={{ color: '#94a3b8', fontSize: 12, marginTop: 2 }}>
+                                                <div style={{ color: 'var(--admin-fg-secondary)', fontSize: 12, marginTop: 2 }}>
                                                     {ev.reason}
                                                 </div>
                                                 <div style={{ color: '#475569', fontSize: 11, marginTop: 2 }}>
@@ -592,9 +592,9 @@ export default function ClientDetailClient({
                         </div>
                     </div>
 
-                    <div className="bg-[#1e2433] border border-white/[0.06] rounded-2xl overflow-hidden">
+                    <div className="bg-admin-surface border border-white/[0.06] rounded-2xl overflow-hidden">
                         <div style={{ padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-                            <h3 style={{ color: '#f1f5f9', fontSize: '15px', fontWeight: 700, margin: 0 }}>Identificadores ({identifiers.length})</h3>
+                            <h3 style={{ color: 'var(--admin-fg)', fontSize: '15px', fontWeight: 700, margin: 0 }}>Identificadores ({identifiers.length})</h3>
                             <button
                                 type="button"
                                 disabled={isPending}
@@ -602,7 +602,7 @@ export default function ClientDetailClient({
                                     setAddIdentifierForm({ type: 'email', value: '' });
                                     setShowAddIdentifierModal(true);
                                 }}
-                                className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold border border-white/10 text-slate-300 bg-white/5 hover:bg-white/10 cursor-pointer disabled:opacity-50"
+                                className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold border border-admin-border text-admin-fg-secondary bg-admin-elevated hover:bg-admin-elevated cursor-pointer disabled:opacity-50"
                             >
                                 <Plus size={12} /> Agregar
                             </button>
@@ -614,11 +614,11 @@ export default function ClientDetailClient({
                                 identifiers.map((ident) => (
                                     <div key={ident.id} className="flex items-center justify-between gap-2 py-2 border-b border-white/[0.04] last:border-b-0">
                                         <div>
-                                            <div style={{ color: '#94a3b8', fontSize: '11px', textTransform: 'uppercase', fontWeight: 700 }}>
+                                            <div style={{ color: 'var(--admin-fg-secondary)', fontSize: '11px', textTransform: 'uppercase', fontWeight: 700 }}>
                                                 {ident.type === 'email' ? 'Email' : 'Celular'}
                                                 {ident.is_primary ? ' · primario' : ''}
                                             </div>
-                                            <div style={{ color: '#f1f5f9', fontSize: '13px' }}>
+                                            <div style={{ color: 'var(--admin-fg)', fontSize: '13px' }}>
                                                 {ident.type === 'phone' ? formatPhoneDisplay(ident.value) : ident.value}
                                             </div>
                                             {ident.source && <div style={{ color: '#475569', fontSize: '11px' }}>origen: {ident.source}</div>}
@@ -630,7 +630,7 @@ export default function ClientDetailClient({
                                                         type="button"
                                                         disabled={isPending}
                                                         onClick={() => handleSetPrimary(ident.id)}
-                                                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold border border-[#E2A049]/30 text-[#E2A049] bg-[#E2A049]/10 hover:bg-[#E2A049]/20 cursor-pointer disabled:opacity-50"
+                                                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold border border-[#E2A049]/30 text-admin-accent bg-[#E2A049]/10 hover:bg-[#E2A049]/20 cursor-pointer disabled:opacity-50"
                                                     >
                                                         <Star size={12} /> Primario
                                                     </button>
@@ -638,7 +638,7 @@ export default function ClientDetailClient({
                                                         type="button"
                                                         disabled={isPending}
                                                         onClick={() => setIdentifierToDelete(ident)}
-                                                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold border border-rose-500/30 text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 cursor-pointer disabled:opacity-50"
+                                                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold border border-rose-500/30 text-rose-700 admin-dark:text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 cursor-pointer disabled:opacity-50"
                                                     >
                                                         <Trash2 size={12} />
                                                     </button>
@@ -654,9 +654,9 @@ export default function ClientDetailClient({
                         </div>
                     </div>
 
-                    <div className="bg-[#1e2433] border border-white/[0.06] rounded-2xl overflow-hidden">
+                    <div className="bg-admin-surface border border-white/[0.06] rounded-2xl overflow-hidden">
                         <div style={{ padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                            <h3 style={{ color: '#f1f5f9', fontSize: '15px', fontWeight: 700, margin: 0 }}>
+                            <h3 style={{ color: 'var(--admin-fg)', fontSize: '15px', fontWeight: 700, margin: 0 }}>
                                 Historial de Cotizaciones ({initialQuotes.length})
                             </h3>
                         </div>
@@ -674,7 +674,7 @@ export default function ClientDetailClient({
                                                     <div style={{ color: '#E2A049', fontSize: '14px', fontWeight: 700, marginBottom: '2px' }}>
                                                         {formatCLP(Number(q.total_price))}
                                                     </div>
-                                                    <div style={{ color: '#94a3b8', fontSize: '12px' }}>
+                                                    <div style={{ color: 'var(--admin-fg-secondary)', fontSize: '12px' }}>
                                                         {q.event_date ? formatDateCL(q.event_date + 'T12:00:00') : '—'}
                                                     </div>
                                                 </div>
@@ -693,7 +693,7 @@ export default function ClientDetailClient({
                                                     >
                                                         {badge.label}
                                                     </span>
-                                                    <div style={{ color: '#64748b', fontSize: '11px' }}>
+                                                    <div style={{ color: 'var(--admin-muted)', fontSize: '11px' }}>
                                                         Creada: {formatDateCL(q.created_at)}
                                                     </div>
                                                 </div>
@@ -730,10 +730,10 @@ export default function ClientDetailClient({
                                                 const badge = statusBadge[q.status] || statusBadge.draft;
                                                 return (
                                                     <tr key={q.id} style={{ borderTop: '1px solid rgba(255,255,255,0.04)' }}>
-                                                        <td style={{ padding: '14px 20px', color: '#94a3b8', fontSize: '13px', whiteSpace: 'nowrap' }}>
+                                                        <td style={{ padding: '14px 20px', color: 'var(--admin-fg-secondary)', fontSize: '13px', whiteSpace: 'nowrap' }}>
                                                             {q.event_date ? formatDateCL(q.event_date + 'T12:00:00') : '—'}
                                                         </td>
-                                                        <td style={{ padding: '14px 20px', color: '#64748b', fontSize: '12px', whiteSpace: 'nowrap' }}>
+                                                        <td style={{ padding: '14px 20px', color: 'var(--admin-muted)', fontSize: '12px', whiteSpace: 'nowrap' }}>
                                                             {formatDateCL(q.created_at)}
                                                         </td>
                                                         <td style={{ padding: '14px 20px', color: '#E2A049', fontWeight: 700, fontSize: '14px', whiteSpace: 'nowrap' }}>
@@ -784,21 +784,21 @@ export default function ClientDetailClient({
             >
                 <div className="flex flex-col gap-4">
                     <div className="flex items-start gap-3 px-4 py-3 rounded-xl border border-rose-500/30 bg-rose-500/10">
-                        <AlertTriangle size={18} className="text-rose-400 shrink-0 mt-0.5" />
+                        <AlertTriangle size={18} className="text-rose-700 admin-dark:text-rose-300 shrink-0 mt-0.5" />
                         <div className="text-sm text-rose-200">
                             Esta acción es permanente y no se puede deshacer.
                         </div>
                     </div>
 
-                    <div className="text-sm text-slate-300">
+                    <div className="text-sm text-admin-fg-secondary">
                         Se eliminará a{' '}
-                        <span className="font-bold text-slate-100">
+                        <span className="font-bold text-admin-fg">
                             {client.first_name} {client.last_name || ''}
                         </span>{' '}
                         junto con sus identificadores, touchpoints e historial de etapas.
                     </div>
 
-                    <div className="text-sm text-slate-300">
+                    <div className="text-sm text-admin-fg-secondary">
                         {initialQuotes.length === 0
                             ? 'Este cliente no tiene cotizaciones asociadas.'
                             : initialQuotes.length === 1
@@ -811,7 +811,7 @@ export default function ClientDetailClient({
                             type="button"
                             onClick={() => setShowDeleteModal(false)}
                             disabled={isDeleting}
-                            className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold border border-white/10 text-slate-300 hover:bg-white/5 transition-colors disabled:opacity-50 cursor-pointer"
+                            className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold border border-admin-border text-admin-fg-secondary hover:bg-admin-elevated transition-colors disabled:opacity-50 cursor-pointer"
                         >
                             <X size={16} /> Cancelar
                         </button>
@@ -835,7 +835,7 @@ export default function ClientDetailClient({
                 title="Agregar identificador"
             >
                 <div className="flex flex-col gap-4">
-                    <p className="text-sm text-slate-400 m-0">
+                    <p className="text-sm text-admin-fg-secondary m-0">
                         Se agregará como contacto adicional. Para cambiar el principal, usa Editar Perfil o marca Primario después.
                     </p>
                     <div className="flex gap-2">
@@ -846,8 +846,8 @@ export default function ClientDetailClient({
                                 onClick={() => setAddIdentifierForm((f) => ({ ...f, type: t, value: '' }))}
                                 className={`flex-1 py-2.5 rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
                                     addIdentifierForm.type === t
-                                        ? 'bg-[#E2A049]/15 text-[#E2A049] border-[#E2A049]/30'
-                                        : 'bg-white/5 text-slate-400 border-white/10 hover:bg-white/10'
+                                        ? 'bg-[#E2A049]/15 text-admin-accent border-[#E2A049]/30'
+                                        : 'bg-admin-elevated text-admin-fg-secondary border-admin-border hover:bg-admin-elevated'
                                 }`}
                             >
                                 {t === 'email' ? 'Email' : 'Celular'}
@@ -856,9 +856,9 @@ export default function ClientDetailClient({
                     </div>
                     {addIdentifierForm.type === 'email' ? (
                         <div>
-                            <label className="text-slate-500 text-[11px] mb-1 block">Email</label>
+                            <label className="text-admin-muted text-[11px] mb-1 block">Email</label>
                             <input
-                                className="bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-white text-[13px] w-full outline-none focus:border-[#E2A049]"
+                                className="bg-admin-elevated/70 border border-admin-border rounded-lg px-3 py-2 text-admin-fg text-[13px] w-full outline-none focus:border-[#E2A049]"
                                 type="email"
                                 value={addIdentifierForm.value}
                                 onChange={(e) => setAddIdentifierForm((f) => ({ ...f, value: e.target.value }))}
@@ -867,9 +867,9 @@ export default function ClientDetailClient({
                         </div>
                     ) : (
                         <div>
-                            <label className="text-slate-500 text-[11px] mb-1 block">Celular</label>
+                            <label className="text-admin-muted text-[11px] mb-1 block">Celular</label>
                             <PhoneInput
-                                className="bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-white text-[13px] w-full outline-none focus:border-[#E2A049]"
+                                className="bg-admin-elevated/70 border border-admin-border rounded-lg px-3 py-2 text-admin-fg text-[13px] w-full outline-none focus:border-[#E2A049]"
                                 value={addIdentifierForm.value}
                                 onChange={(e164) => setAddIdentifierForm((f) => ({ ...f, value: e164 }))}
                             />
@@ -880,7 +880,7 @@ export default function ClientDetailClient({
                             type="button"
                             onClick={() => setShowAddIdentifierModal(false)}
                             disabled={isPending}
-                            className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold border border-white/10 text-slate-300 hover:bg-white/5 transition-colors disabled:opacity-50 cursor-pointer"
+                            className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold border border-admin-border text-admin-fg-secondary hover:bg-admin-elevated transition-colors disabled:opacity-50 cursor-pointer"
                         >
                             <X size={16} /> Cancelar
                         </button>
@@ -905,10 +905,10 @@ export default function ClientDetailClient({
             >
                 {identifierToDelete && (
                     <div className="flex flex-col gap-4">
-                        <p className="text-sm text-slate-300 m-0">
+                        <p className="text-sm text-admin-fg-secondary m-0">
                             ¿Eliminar este contacto adicional del cliente?
                         </p>
-                        <div className="px-4 py-3 rounded-xl border border-white/10 bg-white/5 text-sm text-slate-100 font-semibold break-all">
+                        <div className="px-4 py-3 rounded-xl border border-admin-border bg-admin-elevated text-sm text-admin-fg font-semibold break-all">
                             {identifierToDelete.type === 'phone'
                                 ? formatPhoneDisplay(identifierToDelete.value)
                                 : identifierToDelete.value}
@@ -918,7 +918,7 @@ export default function ClientDetailClient({
                                 type="button"
                                 onClick={() => setIdentifierToDelete(null)}
                                 disabled={isPending}
-                                className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold border border-white/10 text-slate-300 hover:bg-white/5 transition-colors disabled:opacity-50 cursor-pointer"
+                                className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold border border-admin-border text-admin-fg-secondary hover:bg-admin-elevated transition-colors disabled:opacity-50 cursor-pointer"
                             >
                                 <X size={16} /> Cancelar
                             </button>

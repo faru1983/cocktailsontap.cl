@@ -32,7 +32,7 @@ export default async function ClientDetailPage({ params }: { params: Params }) {
             .limit(20),
     ]);
 
-    if (!clientRes.data) return <div style={{ color: '#f1f5f9', padding: '20px' }}>Cliente no encontrado.</div>;
+    if (!clientRes.data) return <div style={{ color: 'var(--admin-fg)', padding: '20px' }}>Cliente no encontrado.</div>;
 
     return (
         <ClientDetailClient

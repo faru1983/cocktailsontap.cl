@@ -134,22 +134,22 @@ function AnticipationRuleEditor({
 
     const accentStyles = {
         sky: {
-            radioActive: 'bg-sky-500/15 border-sky-500/40 text-sky-300',
+            radioActive: 'bg-sky-500/15 border-sky-500/40 text-sky-700 admin-dark:text-sky-300',
             previewBox: 'bg-sky-500/10 border-sky-500/20 text-sky-200',
-            previewIcon: 'text-sky-400',
-            badge: 'text-sky-300',
+            previewIcon: 'text-sky-700 admin-dark:text-sky-300',
+            badge: 'text-sky-700 admin-dark:text-sky-300',
         },
         amber: {
-            radioActive: 'bg-amber-500/15 border-amber-500/40 text-amber-300',
+            radioActive: 'bg-amber-500/15 border-amber-500/40 text-amber-700 admin-dark:text-amber-300',
             previewBox: 'bg-amber-500/10 border-amber-500/20 text-amber-200',
-            previewIcon: 'text-amber-400',
-            badge: 'text-amber-300',
+            previewIcon: 'text-amber-700 admin-dark:text-amber-300',
+            badge: 'text-amber-700 admin-dark:text-amber-300',
         },
         violet: {
             radioActive: 'bg-violet-500/15 border-violet-500/40 text-violet-200',
             previewBox: 'bg-violet-500/10 border-violet-500/20 text-violet-200',
-            previewIcon: 'text-violet-300',
-            badge: 'text-violet-300',
+            previewIcon: 'text-violet-700 admin-dark:text-violet-300',
+            badge: 'text-violet-700 admin-dark:text-violet-300',
         },
     }[accent];
 
@@ -157,7 +157,7 @@ function AnticipationRuleEditor({
 
     return (
         <div className="space-y-3">
-            <label className="block text-slate-400 text-[10px] font-black uppercase tracking-widest">
+            <label className="block text-admin-fg-secondary text-[10px] font-black uppercase tracking-widest">
                 {title}
             </label>
 
@@ -184,7 +184,7 @@ function AnticipationRuleEditor({
                             className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border transition-all cursor-pointer select-none ${
                                 selected
                                     ? accentStyles.radioActive
-                                    : 'bg-black/30 border-white/5 text-slate-400 hover:border-white/15 hover:text-slate-200'
+                                    : 'bg-admin-elevated/70 border-admin-border text-admin-fg-secondary hover:border-admin-border hover:text-admin-fg'
                             }`}
                         >
                             <input
@@ -217,14 +217,14 @@ function AnticipationRuleEditor({
                             const nextVal = Number.isNaN(parsed) ? 0 : Math.min(maxDays, Math.max(0, parsed));
                             onUpdate({ minOffsetDays: nextVal });
                         }}
-                        className="w-20 bg-black/30 border border-white/10 rounded-xl px-3 py-2 text-white text-sm font-black text-center focus:border-[#E2A049] outline-none"
+                        className="w-20 bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-2 text-admin-fg text-sm font-black text-center focus:border-[#E2A049] outline-none"
                     />
-                    <span className="text-slate-300 text-xs font-bold">
+                    <span className="text-admin-fg-secondary text-xs font-bold">
                         {formatOffsetUnit(minOffsetDays, offsetMode)}
                     </span>
                 </div>
 
-                <div className="flex items-center gap-2 bg-black/25 border border-white/5 rounded-xl px-3 py-1.5">
+                <div className="flex items-center gap-2 bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-1.5">
                     <label className="flex items-center gap-2 cursor-pointer select-none">
                         <input
                             type="checkbox"
@@ -237,8 +237,8 @@ function AnticipationRuleEditor({
                             }
                             className="w-3.5 h-3.5 accent-[#E2A049] cursor-pointer"
                         />
-                        <Clock size={13} className={cutoffEnabled ? accentStyles.previewIcon : 'text-slate-500'} />
-                        <span className="text-[11px] font-bold text-slate-300">Hora de corte</span>
+                        <Clock size={13} className={cutoffEnabled ? accentStyles.previewIcon : 'text-admin-muted'} />
+                        <span className="text-[11px] font-bold text-admin-fg-secondary">Hora de corte</span>
                     </label>
                     {cutoffEnabled && (
                         <input
@@ -246,15 +246,15 @@ function AnticipationRuleEditor({
                             value={cutoffTime}
                             onChange={(e) => onUpdate({ cutoffTime: e.target.value || '18:00' })}
                             aria-label={`Hora de corte para ${method.name}`}
-                            className="bg-black/40 border border-white/10 rounded-lg px-2 py-1 text-white text-xs font-black outline-none focus:border-[#E2A049]"
+                            className="bg-admin-elevated/70 border border-admin-border rounded-lg px-2 py-1 text-admin-fg text-xs font-black outline-none focus:border-[#E2A049]"
                         />
                     )}
                 </div>
             </div>
 
             {cutoffEnabled && (
-                <p className="text-slate-400 text-[11px] leading-snug">
-                    Compras desde las <strong className="text-white">{cutoffTime} hrs</strong> (hora Chile) pasan a contar desde el día siguiente.
+                <p className="text-admin-fg-secondary text-[11px] leading-snug">
+                    Compras desde las <strong className="text-admin-fg">{cutoffTime} hrs</strong> (hora Chile) pasan a contar desde el día siguiente.
                 </p>
             )}
 
@@ -267,7 +267,7 @@ function AnticipationRuleEditor({
                         {preview.pastCutoff ? ' · pasó hora de corte' : ''}:
                     </span>{' '}
                     <span>{previewPrefix} </span>
-                    <strong className="text-white">{preview.firstAvailableShort}</strong>
+                    <strong className="text-admin-fg">{preview.firstAvailableShort}</strong>
                     {preview.skippedUnavailable && (
                         <span className="block text-[10px] opacity-80 mt-0.5">
                             El mínimo por anticipación era {preview.minDateShort}, pero se ajustó por día no habilitado o fecha bloqueada.
@@ -277,7 +277,7 @@ function AnticipationRuleEditor({
             </div>
 
             {helperNote && (
-                <p className="text-slate-400 text-[11px] leading-snug flex items-start gap-1.5">
+                <p className="text-admin-fg-secondary text-[11px] leading-snug flex items-start gap-1.5">
                     <Info size={13} className={`${accentStyles.badge} shrink-0 mt-0.5`} />
                     <span>{helperNote}</span>
                 </p>
@@ -416,19 +416,19 @@ export default function ShippingMethodsCards({
     return (
         <div className="space-y-8 animate-in fade-in duration-300">
             {/* ── Sticky/Top Bar: Guardar Cambios ──────────────────────────────── */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-[#1e2433] border border-white/5 shadow-xl">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-admin-surface border border-admin-border shadow-xl">
                 <div>
-                    <h3 className="text-white text-base font-black flex items-center gap-2">
-                        <Truck size={20} className="text-[#E2A049]" />
+                    <h3 className="text-admin-fg text-base font-black flex items-center gap-2">
+                        <Truck size={20} className="text-admin-accent" />
                         Centro de Métodos de Envío
                     </h3>
-                    <p className="text-slate-400 text-xs mt-0.5">
+                    <p className="text-admin-fg-secondary text-xs mt-0.5">
                         Define días operativos, anticipación en días hábiles o corridos, hora de corte, bloqueos y reglas de envío gratis.
                     </p>
                 </div>
                 <div className="flex items-center gap-3">
                     {hasSavedConfig && (
-                        <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-xl border border-emerald-500/20 flex items-center gap-1.5 animate-fade-in">
+                        <span className="text-xs font-bold text-emerald-700 admin-dark:text-emerald-300 bg-emerald-500/10 px-3 py-1.5 rounded-xl border border-emerald-500/20 flex items-center gap-1.5 animate-fade-in">
                             <Check size={14} /> Guardado exitoso
                         </span>
                     )}
@@ -445,7 +445,7 @@ export default function ShippingMethodsCards({
             </div>
 
             {bulkNotice && (
-                <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold flex items-center gap-2 animate-fade-in">
+                <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 admin-dark:text-emerald-300 text-xs font-bold flex items-center gap-2 animate-fade-in">
                     <Check size={16} /> {bulkNotice}
                 </div>
             )}
@@ -453,22 +453,22 @@ export default function ShippingMethodsCards({
             {/* ═══════════════════════════════════════════════════════════════════ */}
             {/* TARJETA 1: TRANSPORTE PROPIO (BARRILES DESECHABLES)               */}
             {/* ═══════════════════════════════════════════════════════════════════ */}
-            <div className="bg-[#1e2433] rounded-2xl border border-white/5 p-6 shadow-xl space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-white/5">
+            <div className="bg-admin-surface rounded-2xl border border-admin-border p-6 shadow-xl space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-admin-border">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-400 flex items-center justify-center font-black">
+                        <div className="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-700 admin-dark:text-sky-300 flex items-center justify-center font-black">
                             <Truck size={20} />
                         </div>
                         <div>
                             <div className="flex items-center gap-2">
-                                <h4 className="text-white font-black text-base">
+                                <h4 className="text-admin-fg font-black text-base">
                                     {config.own_direct.name}
                                 </h4>
-                                <span className="text-[9px] bg-sky-500/20 text-sky-300 px-2 py-0.5 rounded-md font-black tracking-widest uppercase">
+                                <span className="text-[9px] bg-sky-500/20 text-sky-700 admin-dark:text-sky-300 px-2 py-0.5 rounded-md font-black tracking-widest uppercase">
                                     Venta Directa
                                 </span>
                             </div>
-                            <p className="text-slate-400 text-xs mt-0.5">
+                            <p className="text-admin-fg-secondary text-xs mt-0.5">
                                 {config.own_direct.description}
                             </p>
                         </div>
@@ -478,9 +478,9 @@ export default function ShippingMethodsCards({
                             type="checkbox"
                             checked={config.own_direct.isActive}
                             onChange={(e) => updateMethod('own_direct', { isActive: e.target.checked })}
-                            className="w-5 h-5 accent-[#E2A049] cursor-pointer rounded-md bg-black/40"
+                            className="w-5 h-5 accent-[#E2A049] cursor-pointer rounded-md bg-admin-elevated/70"
                         />
-                        <span className="text-xs font-black text-slate-300 uppercase tracking-wider">
+                        <span className="text-xs font-black text-admin-fg-secondary uppercase tracking-wider">
                             {config.own_direct.isActive ? 'Habilitado' : 'Inactivo'}
                         </span>
                     </label>
@@ -490,7 +490,7 @@ export default function ShippingMethodsCards({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Días habituales */}
                     <div>
-                        <label className="block text-slate-400 text-[10px] font-black uppercase tracking-widest mb-2.5">
+                        <label className="block text-admin-fg-secondary text-[10px] font-black uppercase tracking-widest mb-2.5">
                             Días de entrega habilitados
                         </label>
                         <div className="flex flex-wrap gap-1.5">
@@ -503,8 +503,8 @@ export default function ShippingMethodsCards({
                                         onClick={() => toggleWeekday('own_direct', day)}
                                         className={`px-3 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
                                             active
-                                                ? 'bg-sky-500/20 text-sky-400 border border-sky-500/40 shadow-sm'
-                                                : 'bg-black/30 text-slate-500 border border-white/5 hover:text-slate-400'
+                                                ? 'bg-sky-500/20 text-sky-700 admin-dark:text-sky-300 border border-sky-500/40 shadow-sm'
+                                                : 'bg-admin-elevated/70 text-admin-muted border border-admin-border hover:text-admin-fg-secondary'
                                         }`}
                                     >
                                         {WEEKDAY_LABELS[day]}
@@ -512,7 +512,7 @@ export default function ShippingMethodsCards({
                                 );
                             })}
                         </div>
-                        <p className="text-slate-500 text-[11px] mt-2">
+                        <p className="text-admin-muted text-[11px] mt-2">
                             Los días desmarcados se bloquearán automáticamente en el calendario del cliente.
                         </p>
                     </div>
@@ -531,7 +531,7 @@ export default function ShippingMethodsCards({
 
                 {/* Franja de entrega */}
                 <div>
-                    <label className="block text-slate-400 text-[10px] font-black uppercase tracking-widest mb-2">
+                    <label className="block text-admin-fg-secondary text-[10px] font-black uppercase tracking-widest mb-2">
                         Indicación de horario para el cliente
                     </label>
                     <input
@@ -539,19 +539,19 @@ export default function ShippingMethodsCards({
                         value={config.own_direct.deliveryWindow || ''}
                         onChange={(e) => updateMethod('own_direct', { deliveryWindow: e.target.value })}
                         placeholder="Durante todo el día (09:00 a 20:00 hrs)"
-                        className="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-2.5 text-white text-xs font-bold focus:border-[#E2A049] outline-none"
+                        className="w-full bg-admin-elevated/70 border border-admin-border rounded-xl px-4 py-2.5 text-admin-fg text-xs font-bold focus:border-[#E2A049] outline-none"
                     />
                 </div>
 
                 {/* Fechas Bloqueadas (Blackout Dates) */}
-                <div className="bg-black/20 rounded-xl p-4 border border-white/5 space-y-3">
+                <div className="bg-admin-elevated/70 rounded-xl p-4 border border-admin-border space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
-                            <span className="text-white text-xs font-black flex items-center gap-1.5">
-                                <Lock size={14} className="text-rose-400" />
+                            <span className="text-admin-fg text-xs font-black flex items-center gap-1.5">
+                                <Lock size={14} className="text-rose-700 admin-dark:text-rose-300" />
                                 Fechas Bloqueadas / Sin Reparto
                             </span>
-                            <p className="text-slate-500 text-[11px] mt-0.5">
+                            <p className="text-admin-muted text-[11px] mt-0.5">
                                 Días puntuales (feriados, mantenciones o cupos llenos) donde no se podrán agendar entregas.
                             </p>
                         </div>
@@ -560,7 +560,7 @@ export default function ShippingMethodsCards({
                                 type="date"
                                 value={directNewBlockedDate}
                                 onChange={(e) => setDirectNewBlockedDate(e.target.value)}
-                                className="bg-black/40 border border-white/10 rounded-xl px-3 py-1.5 text-white text-xs font-bold outline-none focus:border-rose-400"
+                                className="bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-1.5 text-admin-fg text-xs font-bold outline-none focus:border-rose-400"
                             />
                             <button
                                 type="button"
@@ -569,7 +569,7 @@ export default function ShippingMethodsCards({
                                     setDirectNewBlockedDate('');
                                 }}
                                 disabled={!directNewBlockedDate}
-                                className="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-black uppercase hover:bg-rose-500/30 disabled:opacity-30 cursor-pointer"
+                                className="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-700 admin-dark:text-rose-300 border border-rose-500/30 text-xs font-black uppercase hover:bg-rose-500/30 disabled:opacity-30 cursor-pointer"
                             >
                                 + Bloquear
                             </button>
@@ -578,21 +578,21 @@ export default function ShippingMethodsCards({
 
                     <div className="flex flex-wrap gap-2 pt-2">
                         {(!config.own_direct.blockedDates || config.own_direct.blockedDates.length === 0) ? (
-                            <span className="text-slate-500 text-xs italic">
+                            <span className="text-admin-muted text-xs italic">
                                 No hay fechas bloqueadas actualmente. Todas las fechas según los días operativos están disponibles.
                             </span>
                         ) : (
                             config.own_direct.blockedDates.map((dateStr) => (
                                 <span
                                     key={dateStr}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs font-bold"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-700 admin-dark:text-rose-300 text-xs font-bold"
                                 >
                                     <Lock size={12} />
                                     {formatBlockedDateReadable(dateStr)}
                                     <button
                                         type="button"
                                         onClick={() => removeBlockedDate('own_direct', dateStr)}
-                                        className="text-rose-400 hover:text-rose-200 ml-1 p-0.5 rounded cursor-pointer"
+                                        className="text-rose-700 admin-dark:text-rose-300 hover:text-rose-200 ml-1 p-0.5 rounded cursor-pointer"
                                         title="Desbloquear fecha"
                                     >
                                         <X size={12} />
@@ -604,11 +604,11 @@ export default function ShippingMethodsCards({
                 </div>
 
                 {/* Envío Gratis */}
-                <div className="bg-black/20 rounded-xl p-4 border border-white/5 space-y-3">
+                <div className="bg-admin-elevated/70 rounded-xl p-4 border border-admin-border space-y-3">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                            <Sparkles size={16} className="text-amber-400" />
-                            <span className="text-white text-xs font-black">
+                            <Sparkles size={16} className="text-amber-700 admin-dark:text-amber-300" />
+                            <span className="text-admin-fg text-xs font-black">
                                 Envío Gratis en Venta Directa (Opcional)
                             </span>
                         </div>
@@ -621,14 +621,14 @@ export default function ShippingMethodsCards({
                                 }
                                 className="w-4 h-4 accent-[#E2A049] cursor-pointer"
                             />
-                            <span className="text-xs font-bold text-slate-400">Activar regla</span>
+                            <span className="text-xs font-bold text-admin-fg-secondary">Activar regla</span>
                         </label>
                     </div>
 
                     {config.own_direct.freeShippingEnabled && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-white/5">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-admin-border">
                             <div>
-                                <label className="block text-slate-400 text-[10px] font-black uppercase tracking-widest mb-1.5">
+                                <label className="block text-admin-fg-secondary text-[10px] font-black uppercase tracking-widest mb-1.5">
                                     Tipo de umbral
                                 </label>
                                 <select
@@ -638,21 +638,21 @@ export default function ShippingMethodsCards({
                                             freeShippingThresholdType: e.target.value as 'amount' | 'liters',
                                         })
                                     }
-                                    className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-white text-xs font-bold outline-none"
+                                    className="w-full bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-2 text-admin-fg text-xs font-bold outline-none"
                                 >
                                     <option value="amount">Por monto total del pedido ($ CLP)</option>
                                     <option value="liters">Por cantidad de litros (ej: ≥ 15L)</option>
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-slate-400 text-[10px] font-black uppercase tracking-widest mb-1.5">
+                                <label className="block text-admin-fg-secondary text-[10px] font-black uppercase tracking-widest mb-1.5">
                                     {config.own_direct.freeShippingThresholdType === 'liters'
                                         ? 'Litros mínimos para envío gratis'
                                         : 'Monto mínimo para envío gratis ($)'}
                                 </label>
-                                <div className="flex items-center gap-1 bg-black/40 border border-white/10 rounded-xl px-3 py-2">
+                                <div className="flex items-center gap-1 bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-2">
                                     {config.own_direct.freeShippingThresholdType !== 'liters' && (
-                                        <span className="text-slate-500 text-xs font-bold">$</span>
+                                        <span className="text-admin-muted text-xs font-bold">$</span>
                                     )}
                                     <input
                                         type="number"
@@ -663,10 +663,10 @@ export default function ShippingMethodsCards({
                                                 freeShippingThreshold: Math.max(0, parseInt(e.target.value, 10) || 0),
                                             })
                                         }
-                                        className="w-full bg-transparent border-none text-emerald-400 text-xs font-black outline-none"
+                                        className="w-full bg-transparent border-none text-emerald-700 admin-dark:text-emerald-300 text-xs font-black outline-none"
                                     />
                                     {config.own_direct.freeShippingThresholdType === 'liters' && (
-                                        <span className="text-slate-400 text-xs font-bold">L</span>
+                                        <span className="text-admin-fg-secondary text-xs font-bold">L</span>
                                     )}
                                 </div>
                             </div>
@@ -678,11 +678,11 @@ export default function ShippingMethodsCards({
                 <div className="bg-sky-500/5 rounded-xl p-4 border border-sky-500/15 space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                            <span className="text-sky-400 text-xs font-black flex items-center gap-1.5">
+                            <span className="text-sky-700 admin-dark:text-sky-300 text-xs font-black flex items-center gap-1.5">
                                 <Copy size={14} />
                                 Asignación Rápida de Tarifa por Región
                             </span>
-                            <p className="text-slate-400 text-[11px] mt-0.5">
+                            <p className="text-admin-fg-secondary text-[11px] mt-0.5">
                                 Escribe un valor base y aplícalo de golpe a todas las comunas de una región. Luego podrás modificar comunas puntuales en la matriz.
                             </p>
                         </div>
@@ -690,34 +690,34 @@ export default function ShippingMethodsCards({
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                         <div>
-                            <label className="block text-slate-400 text-[10px] font-black uppercase tracking-widest mb-1.5">
+                            <label className="block text-admin-fg-secondary text-[10px] font-black uppercase tracking-widest mb-1.5">
                                 Región destino
                             </label>
                             <select
                                 value={selectedBulkRegionId}
                                 onChange={(e) => setSelectedBulkRegionId(e.target.value)}
-                                className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-xs font-bold outline-none"
+                                className="w-full bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-2.5 text-admin-fg text-xs font-bold outline-none"
                             >
                                 {regions.map((r) => (
-                                    <option key={r.id} value={r.id} className="bg-[#1e2433]">
+                                    <option key={r.id} value={r.id} className="bg-admin-surface">
                                         {r.name} ({r.short_name})
                                     </option>
                                 ))}
                             </select>
                         </div>
                         <div>
-                            <label className="block text-slate-400 text-[10px] font-black uppercase tracking-widest mb-1.5">
+                            <label className="block text-admin-fg-secondary text-[10px] font-black uppercase tracking-widest mb-1.5">
                                 Tarifa de despacho a aplicar
                             </label>
-                            <div className="flex items-center gap-1 bg-black/40 border border-white/10 rounded-xl px-3 py-2">
-                                <span className="text-slate-500 text-xs font-bold">$</span>
+                            <div className="flex items-center gap-1 bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-2">
+                                <span className="text-admin-muted text-xs font-bold">$</span>
                                 <input
                                     type="number"
                                     min={0}
                                     step={500}
                                     value={bulkDirectRate}
                                     onChange={(e) => setBulkDirectRate(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                                    className="w-full bg-transparent border-none text-sky-400 text-sm font-black outline-none"
+                                    className="w-full bg-transparent border-none text-sky-700 admin-dark:text-sky-300 text-sm font-black outline-none"
                                 />
                             </div>
                         </div>
@@ -726,7 +726,7 @@ export default function ShippingMethodsCards({
                                 type="button"
                                 onClick={() => void handleApplyBulkDirect()}
                                 disabled={isApplyingBulk}
-                                className="w-full px-4 py-2.5 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-500/30 text-xs font-black uppercase tracking-wider hover:bg-sky-500/30 active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+                                className="w-full px-4 py-2.5 rounded-xl bg-sky-500/20 text-sky-700 admin-dark:text-sky-300 border border-sky-500/30 text-xs font-black uppercase tracking-wider hover:bg-sky-500/30 active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
                             >
                                 {isApplyingBulk ? <RefreshCw size={14} className="animate-spin" /> : <Copy size={14} />}
                                 Copiar a {bulkRegion?.short_name || 'Región'}
@@ -739,22 +739,22 @@ export default function ShippingMethodsCards({
             {/* ═══════════════════════════════════════════════════════════════════ */}
             {/* TARJETA 2: TRANSPORTE Y MONTAJE (EVENTOS)                         */}
             {/* ═══════════════════════════════════════════════════════════════════ */}
-            <div className="bg-[#1e2433] rounded-2xl border border-white/5 p-6 shadow-xl space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-white/5">
+            <div className="bg-admin-surface rounded-2xl border border-admin-border p-6 shadow-xl space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-admin-border">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center font-black">
+                        <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-700 admin-dark:text-amber-300 flex items-center justify-center font-black">
                             <Calendar size={20} />
                         </div>
                         <div>
                             <div className="flex items-center gap-2">
-                                <h4 className="text-white font-black text-base">
+                                <h4 className="text-admin-fg font-black text-base">
                                     {config.own_events.name}
                                 </h4>
-                                <span className="text-[9px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-md font-black tracking-widest uppercase">
+                                <span className="text-[9px] bg-amber-500/20 text-amber-700 admin-dark:text-amber-300 px-2 py-0.5 rounded-md font-black tracking-widest uppercase">
                                     Eventos y Barras
                                 </span>
                             </div>
-                            <p className="text-slate-400 text-xs mt-0.5">
+                            <p className="text-admin-fg-secondary text-xs mt-0.5">
                                 {config.own_events.description}
                             </p>
                         </div>
@@ -764,9 +764,9 @@ export default function ShippingMethodsCards({
                             type="checkbox"
                             checked={config.own_events.isActive}
                             onChange={(e) => updateMethod('own_events', { isActive: e.target.checked })}
-                            className="w-5 h-5 accent-[#E2A049] cursor-pointer rounded-md bg-black/40"
+                            className="w-5 h-5 accent-[#E2A049] cursor-pointer rounded-md bg-admin-elevated/70"
                         />
-                        <span className="text-xs font-black text-slate-300 uppercase tracking-wider">
+                        <span className="text-xs font-black text-admin-fg-secondary uppercase tracking-wider">
                             {config.own_events.isActive ? 'Habilitado' : 'Inactivo'}
                         </span>
                     </label>
@@ -775,7 +775,7 @@ export default function ShippingMethodsCards({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Días habituales */}
                     <div>
-                        <label className="block text-slate-400 text-[10px] font-black uppercase tracking-widest mb-2.5">
+                        <label className="block text-admin-fg-secondary text-[10px] font-black uppercase tracking-widest mb-2.5">
                             Días de servicio de eventos
                         </label>
                         <div className="flex flex-wrap gap-1.5">
@@ -788,8 +788,8 @@ export default function ShippingMethodsCards({
                                         onClick={() => toggleWeekday('own_events', day)}
                                         className={`px-3 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
                                             active
-                                                ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40 shadow-sm'
-                                                : 'bg-black/30 text-slate-500 border border-white/5 hover:text-slate-400'
+                                                ? 'bg-amber-500/20 text-amber-700 admin-dark:text-amber-300 border border-amber-500/40 shadow-sm'
+                                                : 'bg-admin-elevated/70 text-admin-muted border border-admin-border hover:text-admin-fg-secondary'
                                         }`}
                                     >
                                         {WEEKDAY_LABELS[day]}
@@ -797,7 +797,7 @@ export default function ShippingMethodsCards({
                                 );
                             })}
                         </div>
-                        <p className="text-slate-500 text-[11px] mt-2">
+                        <p className="text-admin-muted text-[11px] mt-2">
                             Permite asegurar personal y coordinación de barriles y dispensadores para cada fecha.
                         </p>
                     </div>
@@ -814,22 +814,22 @@ export default function ShippingMethodsCards({
                     />
                 </div>
 
-                <div className="bg-black/20 rounded-xl p-4 border border-white/5 text-slate-400 text-xs flex items-start gap-2">
-                    <Info size={15} className="text-amber-400 shrink-0 mt-0.5" />
+                <div className="bg-admin-elevated/70 rounded-xl p-4 border border-admin-border text-admin-fg-secondary text-xs flex items-start gap-2">
+                    <Info size={15} className="text-amber-700 admin-dark:text-amber-300 shrink-0 mt-0.5" />
                     <span>
-                        <strong className="text-white">Horarios de Reserva y Retiro:</strong> El cliente selecciona el horario de inicio y elige retiro el mismo día o día siguiente (12:00 a 14:00 hrs) en su reserva.
+                        <strong className="text-admin-fg">Horarios de Reserva y Retiro:</strong> El cliente selecciona el horario de inicio y elige retiro el mismo día o día siguiente (12:00 a 14:00 hrs) en su reserva.
                     </span>
                 </div>
 
                 {/* Fechas Bloqueadas Eventos */}
-                <div className="bg-black/20 rounded-xl p-4 border border-white/5 space-y-3">
+                <div className="bg-admin-elevated/70 rounded-xl p-4 border border-admin-border space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
-                            <span className="text-white text-xs font-black flex items-center gap-1.5">
-                                <Lock size={14} className="text-rose-400" />
+                            <span className="text-admin-fg text-xs font-black flex items-center gap-1.5">
+                                <Lock size={14} className="text-rose-700 admin-dark:text-rose-300" />
                                 Fechas Bloqueadas para Eventos (Sobredemanda)
                             </span>
-                            <p className="text-slate-500 text-[11px] mt-0.5">
+                            <p className="text-admin-muted text-[11px] mt-0.5">
                                 Si un fin de semana tienes la capacidad completa de dispensadores, bloquea la fecha aquí para que nadie más agende.
                             </p>
                         </div>
@@ -838,7 +838,7 @@ export default function ShippingMethodsCards({
                                 type="date"
                                 value={eventsNewBlockedDate}
                                 onChange={(e) => setEventsNewBlockedDate(e.target.value)}
-                                className="bg-black/40 border border-white/10 rounded-xl px-3 py-1.5 text-white text-xs font-bold outline-none focus:border-rose-400"
+                                className="bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-1.5 text-admin-fg text-xs font-bold outline-none focus:border-rose-400"
                             />
                             <button
                                 type="button"
@@ -847,7 +847,7 @@ export default function ShippingMethodsCards({
                                     setEventsNewBlockedDate('');
                                 }}
                                 disabled={!eventsNewBlockedDate}
-                                className="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-black uppercase hover:bg-rose-500/30 disabled:opacity-30 cursor-pointer"
+                                className="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-700 admin-dark:text-rose-300 border border-rose-500/30 text-xs font-black uppercase hover:bg-rose-500/30 disabled:opacity-30 cursor-pointer"
                             >
                                 + Bloquear
                             </button>
@@ -856,21 +856,21 @@ export default function ShippingMethodsCards({
 
                     <div className="flex flex-wrap gap-2 pt-2">
                         {(!config.own_events.blockedDates || config.own_events.blockedDates.length === 0) ? (
-                            <span className="text-slate-500 text-xs italic">
+                            <span className="text-admin-muted text-xs italic">
                                 No hay fechas bloqueadas para eventos. Todos los días están disponibles.
                             </span>
                         ) : (
                             config.own_events.blockedDates.map((dateStr) => (
                                 <span
                                     key={dateStr}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs font-bold"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-700 admin-dark:text-rose-300 text-xs font-bold"
                                 >
                                     <Lock size={12} />
                                     {formatBlockedDateReadable(dateStr)}
                                     <button
                                         type="button"
                                         onClick={() => removeBlockedDate('own_events', dateStr)}
-                                        className="text-rose-400 hover:text-rose-200 ml-1 p-0.5 rounded cursor-pointer"
+                                        className="text-rose-700 admin-dark:text-rose-300 hover:text-rose-200 ml-1 p-0.5 rounded cursor-pointer"
                                         title="Desbloquear fecha"
                                     >
                                         <X size={12} />
@@ -882,11 +882,11 @@ export default function ShippingMethodsCards({
                 </div>
 
                 {/* Envío Gratis Eventos */}
-                <div className="bg-black/20 rounded-xl p-4 border border-white/5 space-y-3">
+                <div className="bg-admin-elevated/70 rounded-xl p-4 border border-admin-border space-y-3">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                            <Sparkles size={16} className="text-emerald-400" />
-                            <span className="text-white text-xs font-black">
+                            <Sparkles size={16} className="text-emerald-700 admin-dark:text-emerald-300" />
+                            <span className="text-admin-fg text-xs font-black">
                                 Regla de Traslado Gratis en Eventos
                             </span>
                         </div>
@@ -899,14 +899,14 @@ export default function ShippingMethodsCards({
                                 }
                                 className="w-4 h-4 accent-[#E2A049] cursor-pointer"
                             />
-                            <span className="text-xs font-bold text-slate-400">Activar regla</span>
+                            <span className="text-xs font-bold text-admin-fg-secondary">Activar regla</span>
                         </label>
                     </div>
 
                     {config.own_events.freeShippingEnabled && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-white/5">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-admin-border">
                             <div>
-                                <label className="block text-slate-400 text-[10px] font-black uppercase tracking-widest mb-1.5">
+                                <label className="block text-admin-fg-secondary text-[10px] font-black uppercase tracking-widest mb-1.5">
                                     Tipo de umbral
                                 </label>
                                 <select
@@ -916,21 +916,21 @@ export default function ShippingMethodsCards({
                                             freeShippingThresholdType: e.target.value as 'amount' | 'liters',
                                         })
                                     }
-                                    className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-white text-xs font-bold outline-none"
+                                    className="w-full bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-2 text-admin-fg text-xs font-bold outline-none"
                                 >
                                     <option value="liters">Por cantidad de Litros (ej: ≥ 50L gratis)</option>
                                     <option value="amount">Por monto total del evento ($ CLP)</option>
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-slate-400 text-[10px] font-black uppercase tracking-widest mb-1.5">
+                                <label className="block text-admin-fg-secondary text-[10px] font-black uppercase tracking-widest mb-1.5">
                                     {config.own_events.freeShippingThresholdType === 'amount'
                                         ? 'Monto mínimo para traslado gratis ($)'
                                         : 'Litros mínimos para traslado gratis (L)'}
                                 </label>
-                                <div className="flex items-center gap-1 bg-black/40 border border-white/10 rounded-xl px-3 py-2">
+                                <div className="flex items-center gap-1 bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-2">
                                     {config.own_events.freeShippingThresholdType === 'amount' && (
-                                        <span className="text-slate-500 text-xs font-bold">$</span>
+                                        <span className="text-admin-muted text-xs font-bold">$</span>
                                     )}
                                     <input
                                         type="number"
@@ -941,10 +941,10 @@ export default function ShippingMethodsCards({
                                                 freeShippingThreshold: Math.max(0, parseInt(e.target.value, 10) || 0),
                                             })
                                         }
-                                        className="w-full bg-transparent border-none text-emerald-400 text-xs font-black outline-none"
+                                        className="w-full bg-transparent border-none text-emerald-700 admin-dark:text-emerald-300 text-xs font-black outline-none"
                                     />
                                     {config.own_events.freeShippingThresholdType === 'liters' && (
-                                        <span className="text-slate-400 text-xs font-bold">L</span>
+                                        <span className="text-admin-fg-secondary text-xs font-bold">L</span>
                                     )}
                                 </div>
                             </div>
@@ -956,31 +956,31 @@ export default function ShippingMethodsCards({
                 <div className="bg-amber-500/5 rounded-xl p-4 border border-amber-500/15 space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                            <span className="text-amber-400 text-xs font-black flex items-center gap-1.5">
+                            <span className="text-amber-700 admin-dark:text-amber-300 text-xs font-black flex items-center gap-1.5">
                                 <Copy size={14} />
                                 Tarifa Base de Traslado para RM
                             </span>
-                            <p className="text-slate-400 text-[11px] mt-0.5">
+                            <p className="text-admin-fg-secondary text-[11px] mt-0.5">
                                 Fija la misma tarifa de traslado para todas las comunas de eventos en la Región Metropolitana.
                             </p>
                         </div>
                         <div className="flex items-center gap-2">
-                            <div className="flex items-center gap-1 bg-black/40 border border-white/10 rounded-xl px-3 py-2">
-                                <span className="text-slate-500 text-xs font-bold">$</span>
+                            <div className="flex items-center gap-1 bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-2">
+                                <span className="text-admin-muted text-xs font-bold">$</span>
                                 <input
                                     type="number"
                                     min={0}
                                     step={1000}
                                     value={bulkEventRate}
                                     onChange={(e) => setBulkEventRate(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                                    className="w-28 bg-transparent border-none text-amber-400 text-sm font-black outline-none"
+                                    className="w-28 bg-transparent border-none text-amber-700 admin-dark:text-amber-300 text-sm font-black outline-none"
                                 />
                             </div>
                             <button
                                 type="button"
                                 onClick={() => void handleApplyBulkEvent()}
                                 disabled={isApplyingBulk}
-                                className="px-4 py-2.5 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-black uppercase hover:bg-amber-500/30 active:scale-95 transition-all disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
+                                className="px-4 py-2.5 rounded-xl bg-amber-500/20 text-amber-700 admin-dark:text-amber-300 border border-amber-500/30 text-xs font-black uppercase hover:bg-amber-500/30 active:scale-95 transition-all disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
                             >
                                 {isApplyingBulk ? <RefreshCw size={14} className="animate-spin" /> : <Copy size={14} />}
                                 Aplicar a Eventos RM
@@ -993,22 +993,22 @@ export default function ShippingMethodsCards({
             {/* ═══════════════════════════════════════════════════════════════════ */}
             {/* TARJETA 3: BLUE EXPRESS (COURIER NACIONAL)                        */}
             {/* ═══════════════════════════════════════════════════════════════════ */}
-            <div className="bg-[#1e2433] rounded-2xl border border-white/5 p-6 shadow-xl space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-white/5">
+            <div className="bg-admin-surface rounded-2xl border border-admin-border p-6 shadow-xl space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-admin-border">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-violet-500/10 text-violet-300 flex items-center justify-center font-black">
+                        <div className="w-10 h-10 rounded-xl bg-violet-500/10 text-violet-700 admin-dark:text-violet-300 flex items-center justify-center font-black">
                             <Package size={20} />
                         </div>
                         <div>
                             <div className="flex items-center gap-2">
-                                <h4 className="text-white font-black text-base">
+                                <h4 className="text-admin-fg font-black text-base">
                                     {config.blue_express.name}
                                 </h4>
-                                <span className="text-[9px] bg-violet-500/20 text-violet-300 px-2 py-0.5 rounded-md font-black tracking-widest uppercase">
+                                <span className="text-[9px] bg-violet-500/20 text-violet-700 admin-dark:text-violet-300 px-2 py-0.5 rounded-md font-black tracking-widest uppercase">
                                     Courier Encomiendas
                                 </span>
                             </div>
-                            <p className="text-slate-400 text-xs mt-0.5">
+                            <p className="text-admin-fg-secondary text-xs mt-0.5">
                                 {config.blue_express.description}
                             </p>
                         </div>
@@ -1018,9 +1018,9 @@ export default function ShippingMethodsCards({
                             type="checkbox"
                             checked={config.blue_express.isActive}
                             onChange={(e) => updateMethod('blue_express', { isActive: e.target.checked })}
-                            className="w-5 h-5 accent-[#E2A049] cursor-pointer rounded-md bg-black/40"
+                            className="w-5 h-5 accent-[#E2A049] cursor-pointer rounded-md bg-admin-elevated/70"
                         />
-                        <span className="text-xs font-black text-slate-300 uppercase tracking-wider">
+                        <span className="text-xs font-black text-admin-fg-secondary uppercase tracking-wider">
                             {config.blue_express.isActive ? 'Habilitado' : 'Inactivo'}
                         </span>
                     </label>
@@ -1029,7 +1029,7 @@ export default function ShippingMethodsCards({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Días entrega a BE */}
                     <div>
-                        <label className="block text-slate-400 text-[10px] font-black uppercase tracking-widest mb-2.5">
+                        <label className="block text-admin-fg-secondary text-[10px] font-black uppercase tracking-widest mb-2.5">
                             Días de entrega en oficina Blue Express
                         </label>
                         <div className="flex flex-wrap gap-1.5">
@@ -1042,8 +1042,8 @@ export default function ShippingMethodsCards({
                                         onClick={() => toggleWeekday('blue_express', day)}
                                         className={`px-3 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
                                             active
-                                                ? 'bg-violet-500/20 text-violet-300 border border-violet-500/40 shadow-sm'
-                                                : 'bg-black/30 text-slate-500 border border-white/5 hover:text-slate-400'
+                                                ? 'bg-violet-500/20 text-violet-700 admin-dark:text-violet-300 border border-violet-500/40 shadow-sm'
+                                                : 'bg-admin-elevated/70 text-admin-muted border border-admin-border hover:text-admin-fg-secondary'
                                         }`}
                                     >
                                         {WEEKDAY_LABELS[day]}
@@ -1051,7 +1051,7 @@ export default function ShippingMethodsCards({
                                 );
                             })}
                         </div>
-                        <p className="text-slate-500 text-[11px] mt-2">
+                        <p className="text-admin-muted text-[11px] mt-2">
                             Días en que llevas los paquetes a la sucursal de Blue Express (también agenda ese día en Google Calendar).
                         </p>
                     </div>
@@ -1070,14 +1070,14 @@ export default function ShippingMethodsCards({
                 </div>
 
                 {/* Fechas bloqueadas Blue Express */}
-                <div className="bg-black/20 rounded-xl p-4 border border-white/5 space-y-3">
+                <div className="bg-admin-elevated/70 rounded-xl p-4 border border-admin-border space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
-                            <span className="text-white text-xs font-black flex items-center gap-1.5">
-                                <Lock size={14} className="text-rose-400" />
+                            <span className="text-admin-fg text-xs font-black flex items-center gap-1.5">
+                                <Lock size={14} className="text-rose-700 admin-dark:text-rose-300" />
                                 Fechas Bloqueadas para Blue Express
                             </span>
-                            <p className="text-slate-500 text-[11px] mt-0.5">
+                            <p className="text-admin-muted text-[11px] mt-0.5">
                                 Días en que la sucursal de Blue Express esté cerrada o no puedas despachar bultos.
                             </p>
                         </div>
@@ -1086,7 +1086,7 @@ export default function ShippingMethodsCards({
                                 type="date"
                                 value={beNewBlockedDate}
                                 onChange={(e) => setBeNewBlockedDate(e.target.value)}
-                                className="bg-black/40 border border-white/10 rounded-xl px-3 py-1.5 text-white text-xs font-bold outline-none focus:border-rose-400"
+                                className="bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-1.5 text-admin-fg text-xs font-bold outline-none focus:border-rose-400"
                             />
                             <button
                                 type="button"
@@ -1095,7 +1095,7 @@ export default function ShippingMethodsCards({
                                     setBeNewBlockedDate('');
                                 }}
                                 disabled={!beNewBlockedDate}
-                                className="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-black uppercase hover:bg-rose-500/30 disabled:opacity-30 cursor-pointer"
+                                className="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-700 admin-dark:text-rose-300 border border-rose-500/30 text-xs font-black uppercase hover:bg-rose-500/30 disabled:opacity-30 cursor-pointer"
                             >
                                 + Bloquear
                             </button>
@@ -1104,21 +1104,21 @@ export default function ShippingMethodsCards({
 
                     <div className="flex flex-wrap gap-2 pt-2">
                         {(!config.blue_express.blockedDates || config.blue_express.blockedDates.length === 0) ? (
-                            <span className="text-slate-500 text-xs italic">
+                            <span className="text-admin-muted text-xs italic">
                                 No hay fechas bloqueadas para Blue Express.
                             </span>
                         ) : (
                             config.blue_express.blockedDates.map((dateStr) => (
                                 <span
                                     key={dateStr}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs font-bold"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-700 admin-dark:text-rose-300 text-xs font-bold"
                                 >
                                     <Lock size={12} />
                                     {formatBlockedDateReadable(dateStr)}
                                     <button
                                         type="button"
                                         onClick={() => removeBlockedDate('blue_express', dateStr)}
-                                        className="text-rose-400 hover:text-rose-200 ml-1 p-0.5 rounded cursor-pointer"
+                                        className="text-rose-700 admin-dark:text-rose-300 hover:text-rose-200 ml-1 p-0.5 rounded cursor-pointer"
                                         title="Desbloquear fecha"
                                     >
                                         <X size={12} />
@@ -1130,14 +1130,14 @@ export default function ShippingMethodsCards({
                 </div>
 
                 {/* Tarifas Oficiales Blue Express (Domicilio) */}
-                <div className="bg-black/20 rounded-xl p-5 border border-white/5 space-y-4">
+                <div className="bg-admin-elevated/70 rounded-xl p-5 border border-admin-border space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                            <span className="text-white text-xs font-black flex items-center gap-1.5">
-                                <DollarSign size={14} className="text-violet-300" />
+                            <span className="text-admin-fg text-xs font-black flex items-center gap-1.5">
+                                <DollarSign size={14} className="text-violet-700 admin-dark:text-violet-300" />
                                 Tarifario de Encomiendas Blue Express (A Domicilio)
                             </span>
-                            <p className="text-slate-400 text-[11px] mt-0.5">
+                            <p className="text-admin-fg-secondary text-[11px] mt-0.5">
                                 Paquete M (1 barril, hasta 6 kg) · Paquete L (2 a 4 barriles, hasta 20 kg).
                             </p>
                         </div>
@@ -1145,7 +1145,7 @@ export default function ShippingMethodsCards({
                             type="button"
                             onClick={() => void onSaveBeRates()}
                             disabled={isSavingBeRates}
-                            className="px-4 py-2 rounded-xl bg-violet-500/20 text-violet-300 border border-violet-500/30 text-xs font-black uppercase hover:bg-violet-500/30 disabled:opacity-50 flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
+                            className="px-4 py-2 rounded-xl bg-violet-500/20 text-violet-700 admin-dark:text-violet-300 border border-violet-500/30 text-xs font-black uppercase hover:bg-violet-500/30 disabled:opacity-50 flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
                         >
                             {isSavingBeRates ? <RefreshCw size={12} className="animate-spin" /> : <Check size={12} />}
                             Guardar Tarifas BE
@@ -1164,11 +1164,11 @@ export default function ShippingMethodsCards({
                             ] as const
                         ).map(([zone, size, label]) => (
                             <div key={`${zone}-${size}`}>
-                                <label className="block text-slate-500 text-[10px] font-black uppercase tracking-widest mb-1.5">
+                                <label className="block text-admin-muted text-[10px] font-black uppercase tracking-widest mb-1.5">
                                     {label}
                                 </label>
-                                <div className="flex items-center gap-1 bg-black/40 border border-white/10 rounded-xl px-3 py-2">
-                                    <span className="text-slate-500 text-xs font-bold">$</span>
+                                <div className="flex items-center gap-1 bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-2">
+                                    <span className="text-admin-muted text-xs font-bold">$</span>
                                     <input
                                         type="number"
                                         min={0}
@@ -1180,7 +1180,7 @@ export default function ShippingMethodsCards({
                                                 [zone]: { ...beRates[zone], [size]: val },
                                             });
                                         }}
-                                        className="w-full bg-transparent border-none text-violet-300 text-sm font-black outline-none"
+                                        className="w-full bg-transparent border-none text-violet-700 admin-dark:text-violet-300 text-sm font-black outline-none"
                                     />
                                 </div>
                             </div>
@@ -1189,14 +1189,14 @@ export default function ShippingMethodsCards({
                 </div>
 
                 {/* Plazos de Tránsito Blue Express por Zona + Días de reparto del courier */}
-                <div className="bg-black/20 rounded-xl p-5 border border-white/5 space-y-4">
+                <div className="bg-admin-elevated/70 rounded-xl p-5 border border-admin-border space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                            <span className="text-white text-xs font-black flex items-center gap-1.5">
-                                <Truck size={14} className="text-violet-300" />
+                            <span className="text-admin-fg text-xs font-black flex items-center gap-1.5">
+                                <Truck size={14} className="text-violet-700 admin-dark:text-violet-300" />
                                 Tiempos de Tránsito Courier Blue Express
                             </span>
-                            <p className="text-slate-400 text-[11px] mt-0.5">
+                            <p className="text-admin-fg-secondary text-[11px] mt-0.5">
                                 Tiempo estimado que demora el courier desde que dejas el paquete en sucursal hasta el domicilio del cliente.
                             </p>
                         </div>
@@ -1204,12 +1204,12 @@ export default function ShippingMethodsCards({
                             type="button"
                             onClick={() => void onSaveBeTransitDays()}
                             disabled={isSavingBeTransitDays}
-                            className="px-4 py-2 rounded-xl bg-violet-500/20 text-violet-300 border border-violet-500/30 text-xs font-black uppercase hover:bg-violet-500/30 disabled:opacity-50 flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
+                            className="px-4 py-2 rounded-xl bg-violet-500/20 text-violet-700 admin-dark:text-violet-300 border border-violet-500/30 text-xs font-black uppercase hover:bg-violet-500/30 disabled:opacity-50 flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
                         >
                             {isSavingBeTransitDays ? (
                                 <RefreshCw size={12} className="animate-spin" />
                             ) : hasSavedBeTransitDays ? (
-                                <Check size={12} className="text-emerald-400" />
+                                <Check size={12} className="text-emerald-700 admin-dark:text-emerald-300" />
                             ) : (
                                 <Check size={12} />
                             )}
@@ -1219,7 +1219,7 @@ export default function ShippingMethodsCards({
 
                     {/* Radio: días en que Blue Express reparte */}
                     <div className="space-y-2 pt-1">
-                        <label className="block text-slate-400 text-[10px] font-black uppercase tracking-widest">
+                        <label className="block text-admin-fg-secondary text-[10px] font-black uppercase tracking-widest">
                             Días de reparto considerados para el tránsito Blue Express
                         </label>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" role="radiogroup" aria-label="Días de reparto de Blue Express">
@@ -1244,7 +1244,7 @@ export default function ShippingMethodsCards({
                                         className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border transition-all cursor-pointer select-none ${
                                             selected
                                                 ? 'bg-violet-500/15 border-violet-500/40 text-violet-200'
-                                                : 'bg-black/30 border-white/5 text-slate-400 hover:border-white/15 hover:text-slate-200'
+                                                : 'bg-admin-elevated/70 border-admin-border text-admin-fg-secondary hover:border-admin-border hover:text-admin-fg'
                                         }`}
                                     >
                                         <input
@@ -1280,17 +1280,17 @@ export default function ShippingMethodsCards({
                         ).map(([zone, label, hint]) => {
                             const zonePreview = beZonesPreview[zone];
                             return (
-                                <div key={zone} className="bg-black/40 border border-white/10 rounded-xl p-3.5 space-y-2.5">
+                                <div key={zone} className="bg-admin-elevated/70 border border-admin-border rounded-xl p-3.5 space-y-2.5">
                                     <div className="flex items-center justify-between">
-                                        <span className="text-white text-xs font-black">{label}</span>
-                                        <span className="text-slate-400 text-[10px]">{hint}</span>
+                                        <span className="text-admin-fg text-xs font-black">{label}</span>
+                                        <span className="text-admin-fg-secondary text-[10px]">{hint}</span>
                                     </div>
                                     <div className="grid grid-cols-2 gap-2">
                                         <div>
-                                            <label className="block text-slate-500 text-[9px] font-black uppercase tracking-wider mb-1">
+                                            <label className="block text-admin-muted text-[9px] font-black uppercase tracking-wider mb-1">
                                                 Mínimo
                                             </label>
-                                            <div className="flex items-center gap-1 bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5">
+                                            <div className="flex items-center gap-1 bg-admin-elevated/70 border border-admin-border rounded-lg px-2.5 py-1.5">
                                                 <input
                                                     type="number"
                                                     min={1}
@@ -1304,16 +1304,16 @@ export default function ShippingMethodsCards({
                                                             [zone]: { minDays: minVal, maxDays: Math.max(minVal, currentMax) },
                                                         });
                                                     }}
-                                                    className="w-full bg-transparent border-none text-violet-300 text-sm font-black outline-none"
+                                                    className="w-full bg-transparent border-none text-violet-700 admin-dark:text-violet-300 text-sm font-black outline-none"
                                                 />
-                                                <span className="text-slate-500 text-[10px] font-bold">días</span>
+                                                <span className="text-admin-muted text-[10px] font-bold">días</span>
                                             </div>
                                         </div>
                                         <div>
-                                            <label className="block text-slate-500 text-[9px] font-black uppercase tracking-wider mb-1">
+                                            <label className="block text-admin-muted text-[9px] font-black uppercase tracking-wider mb-1">
                                                 Máximo
                                             </label>
-                                            <div className="flex items-center gap-1 bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5">
+                                            <div className="flex items-center gap-1 bg-admin-elevated/70 border border-admin-border rounded-lg px-2.5 py-1.5">
                                                 <input
                                                     type="number"
                                                     min={beTransitDays[zone]?.minDays ?? 1}
@@ -1327,16 +1327,16 @@ export default function ShippingMethodsCards({
                                                             [zone]: { minDays: Math.min(currentMin, maxVal), maxDays: maxVal },
                                                         });
                                                     }}
-                                                    className="w-full bg-transparent border-none text-violet-300 text-sm font-black outline-none"
+                                                    className="w-full bg-transparent border-none text-violet-700 admin-dark:text-violet-300 text-sm font-black outline-none"
                                                 />
-                                                <span className="text-slate-500 text-[10px] font-bold">días</span>
+                                                <span className="text-admin-muted text-[10px] font-bold">días</span>
                                             </div>
                                         </div>
                                     </div>
-                                    <div className="pt-1.5 border-t border-white/5 text-[10px] text-slate-300 leading-snug">
-                                        <span className="text-slate-400">Comprando hoy: </span>
+                                    <div className="pt-1.5 border-t border-admin-border text-[10px] text-admin-fg-secondary leading-snug">
+                                        <span className="text-admin-fg-secondary">Comprando hoy: </span>
                                         <strong className="text-violet-200">{zonePreview.dateRangeLabel}</strong>
-                                        <span className="block text-slate-500">
+                                        <span className="block text-admin-muted">
                                             Sucursal {formatShortDateCL(zonePreview.dispatchDate)} · {zonePreview.estimatedDaysLabel}
                                         </span>
                                     </div>

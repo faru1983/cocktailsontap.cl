@@ -106,7 +106,7 @@ function Switch({
             aria-pressed={checked}
             aria-label={ariaLabel}
             className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer border-none disabled:opacity-50 ${
-                checked ? activeBg : 'bg-slate-700'
+                checked ? activeBg : 'bg-admin-muted'
             }`}
         >
             <span
@@ -194,17 +194,17 @@ export default function RemindersConfigTab({
         <div className="space-y-6">
             {/* ── Card 1: Cron diario + Reglas de Borradores ── */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="bg-[#1e2433] rounded-2xl border border-white/5 p-6 space-y-5">
+                <div className="bg-admin-surface rounded-2xl border border-admin-border p-6 space-y-5">
                     <div className="flex flex-wrap items-start justify-between gap-4">
                         <div className="flex items-start gap-3">
-                            <div className="p-3 rounded-xl bg-[#E2A049]/10 text-[#E2A049]">
+                            <div className="p-3 rounded-xl bg-[#E2A049]/10 text-admin-accent">
                                 <Zap size={20} />
                             </div>
                             <div>
-                                <h3 className="text-white font-black text-base sm:text-lg">
+                                <h3 className="text-admin-fg font-black text-base sm:text-lg">
                                     Cron diario de recordatorios
                                 </h3>
-                                <p className="text-slate-400 text-xs sm:text-sm mt-0.5">
+                                <p className="text-admin-fg-secondary text-xs sm:text-sm mt-0.5">
                                     Disparo automático diario (Email, WhatsApp o Ambos según cada plantilla).
                                 </p>
                             </div>
@@ -212,8 +212,8 @@ export default function RemindersConfigTab({
                         <span
                             className={`text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full ${
                                 cron.enabled
-                                    ? 'bg-emerald-500/15 text-emerald-400'
-                                    : 'bg-slate-500/15 text-slate-400'
+                                    ? 'bg-emerald-500/15 text-emerald-700 admin-dark:text-emerald-300'
+                                    : 'bg-slate-500/15 text-admin-fg-secondary'
                             }`}
                         >
                             {cron.enabled ? 'Activo' : 'Pausado'}
@@ -221,48 +221,48 @@ export default function RemindersConfigTab({
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">
-                        <div className="bg-black/30 border border-white/5 rounded-xl px-4 py-3.5">
-                            <div className="flex items-center gap-1.5 text-slate-500 text-[10px] font-black uppercase tracking-widest mb-1">
+                        <div className="bg-admin-elevated/70 border border-admin-border rounded-xl px-4 py-3.5">
+                            <div className="flex items-center gap-1.5 text-admin-muted text-[10px] font-black uppercase tracking-widest mb-1">
                                 <Clock size={12} /> Hora Chile
                             </div>
-                            <div className="text-white font-black text-2xl">{cronChileTime}</div>
-                            <p className="text-slate-500 text-[11px] mt-0.5">Todos los días</p>
+                            <div className="text-admin-fg font-black text-2xl">{cronChileTime}</div>
+                            <p className="text-admin-muted text-[11px] mt-0.5">Todos los días</p>
                         </div>
-                        <div className="bg-black/30 border border-white/5 rounded-xl px-4 py-3.5">
-                            <div className="text-slate-500 text-[10px] font-black uppercase tracking-widest mb-1">
+                        <div className="bg-admin-elevated/70 border border-admin-border rounded-xl px-4 py-3.5">
+                            <div className="text-admin-muted text-[10px] font-black uppercase tracking-widest mb-1">
                                 Plantillas activas
                             </div>
-                            <div className="text-white font-black text-2xl">{autoTemplates.length}</div>
-                            <p className="text-slate-500 text-[11px] mt-0.5">
+                            <div className="text-admin-fg font-black text-2xl">{autoTemplates.length}</div>
+                            <p className="text-admin-muted text-[11px] mt-0.5">
                                 {autoTemplates.map((t) => CHANNEL_LABELS[(t.auto_channel === 'whatsapp' || t.auto_channel === 'both' ? t.auto_channel : 'email')]).join(' · ') || 'Ninguna'}
                             </p>
                         </div>
                     </div>
 
                     <div>
-                        <div className="text-slate-500 text-[10px] font-black uppercase tracking-widest mb-2">
+                        <div className="text-admin-muted text-[10px] font-black uppercase tracking-widest mb-2">
                             Última ejecución:{' '}
-                            <span className="text-slate-300">
+                            <span className="text-admin-fg-secondary">
                                 {cron.lastRunAt ? formatDateTimeCL(cron.lastRunAt) : 'Aún no corre'}
                             </span>
                         </div>
                         {lastRunSummary?.ran === false ? (
-                            <p className="text-amber-400/90 text-xs">{lastRunSummary.reason}</p>
+                            <p className="text-amber-700 admin-dark:text-amber-300/90 text-xs">{lastRunSummary.reason}</p>
                         ) : lastRunSummary ? (
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                 {(
                                     [
-                                        ['Enviados', lastRunSummary.sent ?? 0, 'text-emerald-400'],
-                                        ['Fallidos', lastRunSummary.failed ?? 0, 'text-rose-400'],
-                                        ['Omitidos', lastRunSummary.skipped ?? 0, 'text-slate-400'],
-                                        ['Revisados', lastRunSummary.processed ?? 0, 'text-[#E2A049]'],
+                                        ['Enviados', lastRunSummary.sent ?? 0, 'text-emerald-700 admin-dark:text-emerald-300'],
+                                        ['Fallidos', lastRunSummary.failed ?? 0, 'text-rose-700 admin-dark:text-rose-300'],
+                                        ['Omitidos', lastRunSummary.skipped ?? 0, 'text-admin-fg-secondary'],
+                                        ['Revisados', lastRunSummary.processed ?? 0, 'text-admin-accent'],
                                     ] as const
                                 ).map(([label, value, color]) => (
                                     <div
                                         key={label}
-                                        className="bg-black/30 border border-white/5 rounded-xl px-3 py-2.5"
+                                        className="bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-2.5"
                                     >
-                                        <div className="text-slate-500 text-[10px] font-bold uppercase">
+                                        <div className="text-admin-muted text-[10px] font-bold uppercase">
                                             {label}
                                         </div>
                                         <div className={`text-lg font-black ${color}`}>{value}</div>
@@ -270,12 +270,12 @@ export default function RemindersConfigTab({
                                 ))}
                             </div>
                         ) : (
-                            <p className="text-slate-500 text-xs">Sin resumen todavía.</p>
+                            <p className="text-admin-muted text-xs">Sin resumen todavía.</p>
                         )}
                         {Boolean(lastRunSummary?.cancelledExpired) && (
-                            <p className="text-xs text-slate-400 mt-2">
+                            <p className="text-xs text-admin-fg-secondary mt-2">
                                 Borradores vencidos auto-cancelados en la última corrida:{' '}
-                                <span className="text-white font-bold">
+                                <span className="text-admin-fg font-bold">
                                     {lastRunSummary?.cancelledExpired}
                                 </span>
                             </p>
@@ -283,7 +283,7 @@ export default function RemindersConfigTab({
                     </div>
 
                     {autoTemplates.length > 0 && (
-                        <ul className="space-y-1.5 pt-2 border-t border-white/5">
+                        <ul className="space-y-1.5 pt-2 border-t border-admin-border">
                             {autoTemplates.map((t) => {
                                 const ch =
                                     t.auto_channel === 'whatsapp' || t.auto_channel === 'both'
@@ -292,12 +292,12 @@ export default function RemindersConfigTab({
                                 return (
                                     <li
                                         key={t.id}
-                                        className="flex items-center justify-between gap-2 text-xs bg-black/20 rounded-xl px-3 py-2"
+                                        className="flex items-center justify-between gap-2 text-xs bg-admin-elevated/70 rounded-xl px-3 py-2"
                                     >
-                                        <span className="text-white font-bold truncate">{t.name}</span>
-                                        <span className="text-slate-400 shrink-0">
+                                        <span className="text-admin-fg font-bold truncate">{t.name}</span>
+                                        <span className="text-admin-fg-secondary shrink-0">
                                             {TRIGGER_LABELS[t.trigger || 'draft_event']} · {t.days_before ?? 0}d ·{' '}
-                                            <span className="text-emerald-400 font-semibold">
+                                            <span className="text-emerald-700 admin-dark:text-emerald-300 font-semibold">
                                                 {CHANNEL_LABELS[ch]}
                                             </span>
                                         </span>
@@ -307,14 +307,14 @@ export default function RemindersConfigTab({
                         </ul>
                     )}
 
-                    <div className="flex flex-wrap gap-3 pt-2 border-t border-white/5">
+                    <div className="flex flex-wrap gap-3 pt-2 border-t border-admin-border">
                         <button
                             type="button"
                             disabled={isPending}
                             onClick={() => onSaveCronPatch({ enabled: !cron.enabled })}
                             className={`px-5 py-2.5 rounded-xl font-black text-xs cursor-pointer border-none disabled:opacity-40 ${
                                 cron.enabled
-                                    ? 'bg-white/10 text-slate-200 hover:bg-white/15'
+                                    ? 'bg-admin-elevated text-admin-fg hover:bg-admin-elevated'
                                     : 'bg-[#E2A049] text-black'
                             }`}
                         >
@@ -324,7 +324,7 @@ export default function RemindersConfigTab({
                             type="button"
                             disabled={isPending}
                             onClick={onRunCronNow}
-                            className="bg-white/5 hover:bg-white/10 text-slate-200 px-5 py-2.5 rounded-xl font-black text-xs flex items-center gap-2 cursor-pointer border border-white/10 disabled:opacity-40"
+                            className="bg-admin-elevated hover:bg-admin-elevated text-admin-fg px-5 py-2.5 rounded-xl font-black text-xs flex items-center gap-2 cursor-pointer border border-admin-border disabled:opacity-40"
                         >
                             <Play size={14} /> Enviar ahora
                         </button>
@@ -334,20 +334,20 @@ export default function RemindersConfigTab({
                 {/* Reglas de borradores */}
                 <form
                     onSubmit={handleSaveRules}
-                    className="bg-[#1e2433] rounded-2xl border border-white/5 p-6 flex flex-col justify-between gap-5"
+                    className="bg-admin-surface rounded-2xl border border-admin-border p-6 flex flex-col justify-between gap-5"
                 >
                     <div className="space-y-5">
                         <div>
-                            <h3 className="text-white font-black text-base sm:text-lg">
+                            <h3 className="text-admin-fg font-black text-base sm:text-lg">
                                 Reglas de cotizaciones en borrador (Draft)
                             </h3>
-                            <p className="text-slate-400 text-xs sm:text-sm mt-0.5">
+                            <p className="text-admin-fg-secondary text-xs sm:text-sm mt-0.5">
                                 Controla el resguardo para cotizaciones recientes y la limpieza automática de fechas vencidas.
                             </p>
                         </div>
 
-                        <div className="bg-black/25 border border-white/5 rounded-2xl p-4 space-y-2.5">
-                            <label className="block text-xs font-bold text-white">
+                        <div className="bg-admin-elevated/70 border border-admin-border rounded-2xl p-4 space-y-2.5">
+                            <label className="block text-xs font-bold text-admin-fg">
                                 Resguardo para cotizaciones recién creadas (días)
                             </label>
                             <div className="flex items-center gap-3">
@@ -361,26 +361,26 @@ export default function RemindersConfigTab({
                                             Math.min(30, Math.max(0, Number(e.target.value) || 0))
                                         )
                                     }
-                                    className="w-24 bg-black/40 border border-white/10 rounded-xl px-3.5 py-2.5 text-white font-black text-sm outline-none focus:border-[#E2A049]"
+                                    className="w-24 bg-admin-elevated/70 border border-admin-border rounded-xl px-3.5 py-2.5 text-admin-fg font-black text-sm outline-none focus:border-[#E2A049]"
                                 />
-                                <span className="text-xs text-slate-400">
+                                <span className="text-xs text-admin-fg-secondary">
                                     días ({minDraftAgeDays * 24} horas desde creación)
                                 </span>
                             </div>
-                            <p className="text-[11px] text-slate-500 leading-relaxed">
+                            <p className="text-[11px] text-admin-muted leading-relaxed">
                                 No envía recordatorios automáticos si la cotización en borrador fue
-                                generada hace menos de {minDraftAgeDays} día(s). Pon <strong className="text-slate-300">0</strong> para desactivar este resguardo.
+                                generada hace menos de {minDraftAgeDays} día(s). Pon <strong className="text-admin-fg-secondary">0</strong> para desactivar este resguardo.
                             </p>
                         </div>
 
-                        <div className="bg-black/25 border border-white/5 rounded-2xl p-4 space-y-3">
+                        <div className="bg-admin-elevated/70 border border-admin-border rounded-2xl p-4 space-y-3">
                             <div className="flex items-start justify-between gap-4">
                                 <div>
-                                    <div className="text-xs font-bold text-white">
+                                    <div className="text-xs font-bold text-admin-fg">
                                         Auto-cancelar borradores vencidos
                                     </div>
-                                    <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
-                                        Si se activa, el cron diario cambia a estado <strong className="text-slate-300">Cancelada</strong> los borradores cuya fecha de evento ya venció (no afecta reservas confirmadas).
+                                    <p className="text-[11px] text-admin-muted mt-0.5 leading-relaxed">
+                                        Si se activa, el cron diario cambia a estado <strong className="text-admin-fg-secondary">Cancelada</strong> los borradores cuya fecha de evento ya venció (no afecta reservas confirmadas).
                                     </p>
                                 </div>
                                 <Switch
@@ -393,8 +393,8 @@ export default function RemindersConfigTab({
                             </div>
 
                             {autoCancelEnabled && (
-                                <div className="pt-2 border-t border-white/5 flex flex-wrap items-center gap-3">
-                                    <span className="text-xs text-slate-300 font-semibold">
+                                <div className="pt-2 border-t border-admin-border flex flex-wrap items-center gap-3">
+                                    <span className="text-xs text-admin-fg-secondary font-semibold">
                                         Cancelar después de
                                     </span>
                                     <input
@@ -407,9 +407,9 @@ export default function RemindersConfigTab({
                                                 Math.min(90, Math.max(1, Number(e.target.value) || 1))
                                             )
                                         }
-                                        className="w-20 bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-white font-black text-sm outline-none focus:border-[#E2A049]"
+                                        className="w-20 bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-2 text-admin-fg font-black text-sm outline-none focus:border-[#E2A049]"
                                     />
-                                    <span className="text-xs text-slate-400">
+                                    <span className="text-xs text-admin-fg-secondary">
                                         día(s) desde la fecha del evento
                                     </span>
                                 </div>
@@ -428,34 +428,34 @@ export default function RemindersConfigTab({
             </div>
 
             {/* ── Card 2: Notificaciones del Sistema (Correo + WhatsApp) ── */}
-            <div className="bg-[#1e2433] rounded-2xl border border-white/5 p-5 sm:p-6 space-y-5">
+            <div className="bg-admin-surface rounded-2xl border border-admin-border p-5 sm:p-6 space-y-5">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div>
-                        <h2 className="text-base sm:text-lg font-extrabold text-white">
+                        <h2 className="text-base sm:text-lg font-extrabold text-admin-fg">
                             Notificaciones automáticas del sistema (Correo + WhatsApp)
                         </h2>
-                        <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
+                        <p className="text-xs sm:text-sm text-admin-fg-secondary mt-0.5">
                             Activa o pausa cada aviso de forma individual por canal. El agente WhatsApp usa tu línea{' '}
-                            <span className="text-slate-200 font-semibold">{whatsappLabel}</span>.
+                            <span className="text-admin-fg font-semibold">{whatsappLabel}</span>.
                         </p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
                         {resendConfigured ? (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs font-bold">
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-700 admin-dark:text-sky-300 text-xs font-bold">
                                 <ShieldCheck size={14} /> Resend conectado
                             </span>
                         ) : (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-bold">
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-700 admin-dark:text-rose-300 text-xs font-bold">
                                 <AlertTriangle size={14} /> Resend sin API Key
                             </span>
                         )}
                         {deskcommConnection.configured ? (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 admin-dark:text-emerald-300 text-xs font-bold">
                                 <ShieldCheck size={14} /> DeskcommCRM conectado
                             </span>
                         ) : (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-bold">
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-700 admin-dark:text-rose-300 text-xs font-bold">
                                 <AlertTriangle size={14} /> DeskcommCRM sin configurar
                             </span>
                         )}
@@ -464,16 +464,16 @@ export default function RemindersConfigTab({
 
                 {/* Interruptores Maestros */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="bg-black/25 border border-white/5 rounded-2xl p-4 flex items-center justify-between gap-4">
+                    <div className="bg-admin-elevated/70 border border-admin-border rounded-2xl p-4 flex items-center justify-between gap-4">
                         <div className="flex items-start gap-3">
-                            <div className="p-2.5 rounded-xl bg-sky-500/15 text-sky-400 shrink-0">
+                            <div className="p-2.5 rounded-xl bg-sky-500/15 text-sky-700 admin-dark:text-sky-300 shrink-0">
                                 <Mail size={18} />
                             </div>
                             <div>
-                                <div className="text-sm font-extrabold text-white">
+                                <div className="text-sm font-extrabold text-admin-fg">
                                     Interruptor maestro Correo
                                 </div>
-                                <p className="text-xs text-slate-400 mt-0.5">
+                                <p className="text-xs text-admin-fg-secondary mt-0.5">
                                     {emailSettings.enabled
                                         ? 'Correos automáticos activos.'
                                         : 'Correos automáticos pausados (reenvío manual sigue activo).'}
@@ -489,16 +489,16 @@ export default function RemindersConfigTab({
                         />
                     </div>
 
-                    <div className="bg-black/25 border border-white/5 rounded-2xl p-4 flex items-center justify-between gap-4">
+                    <div className="bg-admin-elevated/70 border border-admin-border rounded-2xl p-4 flex items-center justify-between gap-4">
                         <div className="flex items-start gap-3">
-                            <div className="p-2.5 rounded-xl bg-emerald-500/15 text-emerald-400 shrink-0">
+                            <div className="p-2.5 rounded-xl bg-emerald-500/15 text-emerald-700 admin-dark:text-emerald-300 shrink-0">
                                 <WhatsappIcon className="w-[18px] h-[18px]" />
                             </div>
                             <div>
-                                <div className="text-sm font-extrabold text-white">
+                                <div className="text-sm font-extrabold text-admin-fg">
                                     Interruptor maestro WhatsApp
                                 </div>
-                                <p className="text-xs text-slate-400 mt-0.5">
+                                <p className="text-xs text-admin-fg-secondary mt-0.5">
                                     {waSettings.enabled
                                         ? 'WhatsApps automáticos activos (incluidos recordatorios).'
                                         : 'WhatsApps automáticos pausados (reenvío manual sigue activo).'}
@@ -516,8 +516,8 @@ export default function RemindersConfigTab({
                 </div>
 
                 {/* Matriz por evento */}
-                <div className="divide-y divide-white/5 border-t border-white/5">
-                    <div className="py-2.5 hidden sm:grid sm:grid-cols-[1fr_90px_90px] items-center text-[10px] font-black uppercase tracking-widest text-slate-500">
+                <div className="divide-y divide-admin-border border-t border-admin-border">
+                    <div className="py-2.5 hidden sm:grid sm:grid-cols-[1fr_90px_90px] items-center text-[10px] font-black uppercase tracking-widest text-admin-muted">
                         <span>Evento</span>
                         <span className="text-center">Correo</span>
                         <span className="text-center">WhatsApp</span>
@@ -529,14 +529,14 @@ export default function RemindersConfigTab({
                             className="py-4 flex flex-col sm:grid sm:grid-cols-[1fr_90px_90px] sm:items-center gap-3"
                         >
                             <div className="min-w-0 pr-2">
-                                <div className="text-sm font-bold text-white">{row.title}</div>
-                                <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
+                                <div className="text-sm font-bold text-admin-fg">{row.title}</div>
+                                <p className="text-xs text-admin-fg-secondary mt-0.5 leading-relaxed">
                                     {row.description}
                                 </p>
                             </div>
 
                             <div className="flex items-center justify-between sm:justify-center gap-2">
-                                <span className="text-xs text-sky-300 font-bold sm:hidden">Correo</span>
+                                <span className="text-xs text-sky-700 admin-dark:text-sky-300 font-bold sm:hidden">Correo</span>
                                 <div className={!emailSettings.enabled ? 'opacity-50' : ''}>
                                     <Switch
                                         checked={emailSettings[row.key]}
@@ -549,7 +549,7 @@ export default function RemindersConfigTab({
                             </div>
 
                             <div className="flex items-center justify-between sm:justify-center gap-2">
-                                <span className="text-xs text-emerald-300 font-bold sm:hidden">
+                                <span className="text-xs text-emerald-700 admin-dark:text-emerald-300 font-bold sm:hidden">
                                     WhatsApp
                                 </span>
                                 <div className={!waSettings.enabled ? 'opacity-50' : ''}>
@@ -568,19 +568,19 @@ export default function RemindersConfigTab({
                     {/* Sync CRM */}
                     <div className="py-4 flex flex-col sm:grid sm:grid-cols-[1fr_180px] sm:items-center gap-3">
                         <div className="min-w-0 pr-2">
-                            <div className="text-sm font-bold text-white flex items-center gap-2">
+                            <div className="text-sm font-bold text-admin-fg flex items-center gap-2">
                                 <span>Registrar oportunidades en DeskcommCRM</span>
-                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-slate-300 font-bold">
+                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-admin-elevated text-admin-fg-secondary font-bold">
                                     CRM
                                 </span>
                             </div>
-                            <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
+                            <p className="text-xs text-admin-fg-secondary mt-0.5 leading-relaxed">
                                 Crea o actualiza la tarjeta del cliente en el embudo &quot;Pedidos&quot;
                                 (Cotización enviada → Confirmado) sin activar respuestas automáticas del bot.
                             </p>
                         </div>
                         <div className="flex items-center justify-between sm:justify-end gap-2">
-                            <span className="text-xs text-slate-300 font-bold sm:hidden">Sincronizar</span>
+                            <span className="text-xs text-admin-fg-secondary font-bold sm:hidden">Sincronizar</span>
                             <Switch
                                 checked={waSettings.syncDeskcommLeads}
                                 disabled={isPending}
@@ -597,14 +597,14 @@ export default function RemindersConfigTab({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <form
                     onSubmit={handleEmailTestSubmit}
-                    className="bg-[#1e2433] border border-white/5 rounded-2xl p-5 flex flex-col justify-between gap-4"
+                    className="bg-admin-surface border border-admin-border rounded-2xl p-5 flex flex-col justify-between gap-4"
                 >
                     <div>
-                        <div className="text-[10px] font-black uppercase tracking-widest text-sky-400 mb-1">
+                        <div className="text-[10px] font-black uppercase tracking-widest text-sky-700 admin-dark:text-sky-300 mb-1">
                             Verificación rápida · Correo
                         </div>
-                        <h3 className="text-base font-extrabold text-white">Enviar Correo de prueba</h3>
-                        <p className="text-xs text-slate-400 mt-1">
+                        <h3 className="text-base font-extrabold text-admin-fg">Enviar Correo de prueba</h3>
+                        <p className="text-xs text-admin-fg-secondary mt-1">
                             Comprueba que Resend está enviando correos y registrando en Últimos envíos.
                         </p>
                     </div>
@@ -614,7 +614,7 @@ export default function RemindersConfigTab({
                             value={testEmail}
                             onChange={(e) => setTestEmail(e.target.value)}
                             placeholder="tu@email.com"
-                            className="flex-1 bg-black/30 border border-white/10 rounded-xl px-4 py-2.5 text-white outline-none focus:border-sky-500 text-sm"
+                            className="flex-1 bg-admin-elevated/70 border border-admin-border rounded-xl px-4 py-2.5 text-admin-fg outline-none focus:border-sky-500 text-sm"
                         />
                         <button
                             type="submit"
@@ -629,14 +629,14 @@ export default function RemindersConfigTab({
 
                 <form
                     onSubmit={handleWaTestSubmit}
-                    className="bg-[#1e2433] border border-white/5 rounded-2xl p-5 flex flex-col justify-between gap-4"
+                    className="bg-admin-surface border border-admin-border rounded-2xl p-5 flex flex-col justify-between gap-4"
                 >
                     <div>
-                        <div className="text-[10px] font-black uppercase tracking-widest text-emerald-400 mb-1">
+                        <div className="text-[10px] font-black uppercase tracking-widest text-emerald-700 admin-dark:text-emerald-300 mb-1">
                             Verificación rápida · WhatsApp
                         </div>
-                        <h3 className="text-base font-extrabold text-white">Enviar WhatsApp de prueba</h3>
-                        <p className="text-xs text-slate-400 mt-1">
+                        <h3 className="text-base font-extrabold text-admin-fg">Enviar WhatsApp de prueba</h3>
+                        <p className="text-xs text-admin-fg-secondary mt-1">
                             Comprueba al instante que tu agente ({whatsappLabel}) entrega mensajes vía DeskcommCRM.
                         </p>
                     </div>
@@ -645,7 +645,7 @@ export default function RemindersConfigTab({
                             value={testPhone}
                             onChange={setTestPhone}
                             placeholder="+56 9 1234 5678"
-                            className="flex-1 bg-black/30 border border-white/10 rounded-xl px-4 py-2.5 text-white outline-none focus:border-emerald-500 text-sm"
+                            className="flex-1 bg-admin-elevated/70 border border-admin-border rounded-xl px-4 py-2.5 text-admin-fg outline-none focus:border-emerald-500 text-sm"
                         />
                         <button
                             type="submit"

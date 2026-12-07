@@ -178,21 +178,21 @@ function ComunaRateCell({
 
     return (
         <div className="flex items-center gap-1 min-w-0" title={hint}>
-            {prefix && <span className="text-slate-500 text-xs font-bold shrink-0">{prefix}</span>}
+            {prefix && <span className="text-admin-muted text-xs font-bold shrink-0">{prefix}</span>}
             <input
                 type="number"
                 key={`c-${field}-${comunaId}-${value}`}
                 defaultValue={displayRate(value)}
                 placeholder={placeholder}
                 aria-label={hint ?? field}
-                className={`bg-transparent border-none p-0 min-w-[3.25rem] w-full max-w-[5.5rem] ${colorClass} text-sm font-black focus:ring-0 outline-none hover:bg-white/5 rounded px-1 placeholder:text-slate-400 placeholder:font-bold placeholder:opacity-100 ${
+                className={`bg-transparent border-none p-0 min-w-[3.25rem] w-full max-w-[5.5rem] ${colorClass} text-sm font-black focus:ring-0 outline-none hover:bg-admin-elevated rounded px-1 placeholder:text-admin-fg-secondary placeholder:font-bold placeholder:opacity-100 ${
                     saving ? 'opacity-40' : ''
                 }`}
                 onBlur={(e) => onBlur(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
             />
-            {suffix && <span className="text-slate-400 text-[10px] font-bold shrink-0">{suffix}</span>}
-            {saving && <RefreshCw size={12} className="text-[#E2A049] animate-spin shrink-0" />}
+            {suffix && <span className="text-admin-fg-secondary text-[10px] font-bold shrink-0">{suffix}</span>}
+            {saving && <RefreshCw size={12} className="text-admin-accent animate-spin shrink-0" />}
         </div>
     );
 }
@@ -450,7 +450,7 @@ export default function CoverageSettings({
         checked,
         onChange,
         saving,
-        accent = 'text-[#E2A049]',
+        accent = 'text-admin-accent',
     }: {
         label: string;
         icon: typeof CalendarDays;
@@ -465,18 +465,18 @@ export default function CoverageSettings({
             disabled={saving}
             className={`flex items-center gap-2 px-3 py-2 rounded-xl border transition-all text-left ${
                 checked
-                    ? 'bg-[#E2A049]/10 border-[#E2A049]/30 text-white'
-                    : 'bg-black/20 border-white/5 text-slate-500 hover:border-white/10'
+                    ? 'bg-admin-accent-soft border-[#E2A049]/30 text-admin-fg'
+                    : 'bg-admin-elevated/70 border-admin-border text-admin-muted hover:border-admin-border'
             } disabled:opacity-50`}
         >
-            <Icon size={14} className={checked ? accent : 'text-slate-600'} />
+            <Icon size={14} className={checked ? accent : 'text-admin-muted'} />
             <span className="text-xs font-bold flex-1">{label}</span>
             {saving ? (
-                <RefreshCw size={14} className="animate-spin text-[#E2A049]" />
+                <RefreshCw size={14} className="animate-spin text-admin-accent" />
             ) : checked ? (
                 <ToggleRight size={18} className={accent} />
             ) : (
-                <ToggleLeft size={18} className="text-slate-600" />
+                <ToggleLeft size={18} className="text-admin-muted" />
             )}
         </button>
     );
@@ -499,12 +499,12 @@ export default function CoverageSettings({
         unit?: 'clp' | 'liters';
     }) => (
         <div>
-            <label className="block text-slate-500 text-[10px] font-black uppercase tracking-widest mb-2">
+            <label className="block text-admin-muted text-[10px] font-black uppercase tracking-widest mb-2">
                 {label}
             </label>
-            <div className="flex items-center gap-1 bg-black/30 border border-white/10 rounded-xl px-3 py-2.5">
+            <div className="flex items-center gap-1 bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-2.5">
                 {unit === 'clp' && (
-                    <span className="text-slate-500 text-xs font-bold">$</span>
+                    <span className="text-admin-muted text-xs font-bold">$</span>
                 )}
                 <input
                     type="number"
@@ -516,34 +516,34 @@ export default function CoverageSettings({
                     onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
                 />
                 {unit === 'liters' && (
-                    <span className="text-slate-400 text-[10px] font-bold shrink-0">L</span>
+                    <span className="text-admin-fg-secondary text-[10px] font-bold shrink-0">L</span>
                 )}
-                {saving && <RefreshCw size={12} className="text-[#E2A049] animate-spin shrink-0" />}
+                {saving && <RefreshCw size={12} className="text-admin-accent animate-spin shrink-0" />}
             </div>
         </div>
     );
 
     return (
         <div className="flex flex-col gap-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-white/5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-admin-border">
                 <div>
-                    <h2 className="text-white text-xl font-black flex items-center gap-2.5">
-                        <Truck size={22} className="text-[#E2A049]" />
+                    <h2 className="text-admin-fg text-xl font-black flex items-center gap-2.5">
+                        <Truck size={22} className="text-admin-accent" />
                         Cobertura y Despacho
                     </h2>
-                    <p className="text-slate-400 text-xs mt-1">
+                    <p className="text-admin-fg-secondary text-xs mt-1">
                         Gestiona las reglas operativas de tus métodos de envío y administra la cobertura por comuna.
                     </p>
                 </div>
                 {/* Selector de Vistas / Sub-tabs */}
-                <div className="flex items-center gap-1.5 p-1 bg-black/40 rounded-2xl border border-white/10 self-start sm:self-auto shadow-inner">
+                <div className="flex items-center gap-1.5 p-1 bg-admin-elevated/70 rounded-2xl border border-admin-border self-start sm:self-auto shadow-inner">
                     <button
                         type="button"
                         onClick={() => setActiveSubTab('methods')}
                         className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
                             activeSubTab === 'methods'
                                 ? 'bg-[#E2A049] text-black shadow-lg shadow-[#E2A049]/20'
-                                : 'text-slate-400 hover:text-white'
+                                : 'text-admin-fg-secondary hover:text-admin-fg'
                         }`}
                     >
                         <Truck size={14} />
@@ -555,7 +555,7 @@ export default function CoverageSettings({
                         className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
                             activeSubTab === 'matrix'
                                 ? 'bg-[#E2A049] text-black shadow-lg shadow-[#E2A049]/20'
-                                : 'text-slate-400 hover:text-white'
+                                : 'text-admin-fg-secondary hover:text-admin-fg'
                         }`}
                     >
                         <MapPin size={14} />
@@ -590,33 +590,33 @@ export default function CoverageSettings({
             {/* ─── VISTA 2: MATRIZ DE COMUNAS Y COBERTURA ─── */}
             {activeSubTab === 'matrix' && (
                 <div className="space-y-6 animate-in fade-in duration-300">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-[#1e2433] border border-white/5">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-admin-surface border border-admin-border">
                         <div>
-                            <h3 className="text-white text-sm font-black flex items-center gap-2">
-                                <MapPin size={16} className="text-[#E2A049]" />
+                            <h3 className="text-admin-fg text-sm font-black flex items-center gap-2">
+                                <MapPin size={16} className="text-admin-accent" />
                                 Matriz Geográfica por Comuna
                             </h3>
-                            <p className="text-slate-400 text-xs mt-0.5">
+                            <p className="text-admin-fg-secondary text-xs mt-0.5">
                                 Consulta o personaliza el transporte asignado y las tarifas particulares de cada comuna.
                             </p>
                         </div>
                         <div className="relative w-full sm:w-72">
-                            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-admin-muted" />
                             <input
                                 type="text"
                                 value={searchQuery}
                                 onChange={(e) => handleSearch(e.target.value)}
                                 placeholder="Buscar comuna..."
-                                className="w-full bg-black/30 border border-white/10 rounded-xl pl-9 pr-4 py-2.5 text-white text-sm outline-none focus:border-[#E2A049] transition-colors"
+                                className="w-full bg-admin-elevated/70 border border-admin-border rounded-xl pl-9 pr-4 py-2.5 text-admin-fg text-sm outline-none focus:border-[#E2A049] transition-colors"
                             />
                         </div>
                     </div>
 
                     <div className="flex flex-col lg:flex-row lg:items-start gap-5 min-h-[520px]">
                 {/* Region list */}
-                <div className="lg:w-56 w-full shrink-0 bg-[#1e2433] rounded-2xl border border-white/5 overflow-hidden shadow-xl">
-                    <div className="px-4 py-3 border-b border-white/5">
-                        <span className="text-slate-500 text-[10px] font-black uppercase tracking-widest">
+                <div className="lg:w-56 w-full shrink-0 bg-admin-surface rounded-2xl border border-admin-border overflow-hidden shadow-xl">
+                    <div className="px-4 py-3 border-b border-admin-border">
+                        <span className="text-admin-muted text-[10px] font-black uppercase tracking-widest">
                             Regiones
                         </span>
                     </div>
@@ -640,20 +640,20 @@ export default function CoverageSettings({
                                     <div className="flex items-center justify-between gap-2">
                                         <span
                                             className={`text-sm font-black ${
-                                                isSelected ? 'text-[#E2A049]' : 'text-white'
+                                                isSelected ? 'text-admin-accent' : 'text-admin-fg'
                                             }`}
                                         >
                                             {region.short_name}
                                         </span>
                                         {!region.is_active && (
-                                            <span className="text-[8px] bg-rose-500/20 text-rose-400 px-1.5 py-0.5 rounded font-black uppercase">
+                                            <span className="text-[8px] bg-rose-500/20 text-rose-700 admin-dark:text-rose-300 px-1.5 py-0.5 rounded font-black uppercase">
                                                 Off
                                             </span>
                                         )}
                                     </div>
                                     <div className="flex flex-wrap gap-1 mt-1.5">
                                         {region.available_for_events && (
-                                            <span className="text-[8px] bg-emerald-500/15 text-emerald-400 px-1.5 py-0.5 rounded font-black uppercase flex items-center gap-0.5">
+                                            <span className="text-[8px] bg-emerald-500/15 text-emerald-700 admin-dark:text-emerald-300 px-1.5 py-0.5 rounded font-black uppercase flex items-center gap-0.5">
                                                 <CalendarDays size={8} />
                                                 Eventos
                                                 {region.event_min_portatil_liters
@@ -662,13 +662,13 @@ export default function CoverageSettings({
                                             </span>
                                         )}
                                         {region.available_for_direct && (
-                                            <span className="text-[8px] bg-sky-500/15 text-sky-400 px-1.5 py-0.5 rounded font-black uppercase flex items-center gap-0.5">
+                                            <span className="text-[8px] bg-sky-500/15 text-sky-700 admin-dark:text-sky-300 px-1.5 py-0.5 rounded font-black uppercase flex items-center gap-0.5">
                                                 <Beer size={8} />
                                                 Barriles
                                             </span>
                                         )}
                                         {region.shipping_carrier === 'blue_express' && (
-                                            <span className="text-[8px] bg-violet-500/15 text-violet-300 px-1.5 py-0.5 rounded font-black uppercase">
+                                            <span className="text-[8px] bg-violet-500/15 text-violet-700 admin-dark:text-violet-300 px-1.5 py-0.5 rounded font-black uppercase">
                                                 BE{' '}
                                                 {region.blue_express_zone === 'extremo'
                                                     ? 'Extremo'
@@ -685,21 +685,21 @@ export default function CoverageSettings({
                 </div>
 
                 {/* Region detail */}
-                <div className="flex-1 min-w-0 bg-[#1e2433] rounded-2xl border border-white/5 overflow-hidden shadow-xl">
+                <div className="flex-1 min-w-0 bg-admin-surface rounded-2xl border border-admin-border overflow-hidden shadow-xl">
                     {!selectedRegion ? (
-                        <div className="flex items-center justify-center h-full text-slate-500 text-sm p-8">
+                        <div className="flex items-center justify-center h-full text-admin-muted text-sm p-8">
                             Selecciona una región
                         </div>
                     ) : (
                         <div className="flex flex-col h-full">
-                            <div className="px-6 py-4 border-b border-white/5">
-                                <h3 className="text-white font-black text-base">{selectedRegion.name}</h3>
-                                <p className="text-slate-500 text-xs mt-0.5">
+                            <div className="px-6 py-4 border-b border-admin-border">
+                                <h3 className="text-admin-fg font-black text-base">{selectedRegion.name}</h3>
+                                <p className="text-admin-muted text-xs mt-0.5">
                                     Código {selectedRegion.code} · {regionComunas.length} comunas
                                 </p>
                             </div>
 
-                            <div className="px-6 py-5 border-b border-white/5 space-y-4">
+                            <div className="px-6 py-5 border-b border-admin-border space-y-4">
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                     <ToggleButton
                                         label="Región activa"
@@ -714,7 +714,7 @@ export default function CoverageSettings({
                                         checked={selectedRegion.available_for_events}
                                         saving={savingId === `${selectedRegion.id}-available_for_events`}
                                         onChange={(v) => handleRegionToggle('available_for_events', v)}
-                                        accent="text-emerald-400"
+                                        accent="text-emerald-700 admin-dark:text-emerald-300"
                                     />
                                     <ToggleButton
                                         label="Disponible barriles"
@@ -722,17 +722,17 @@ export default function CoverageSettings({
                                         checked={selectedRegion.available_for_direct}
                                         saving={savingId === `${selectedRegion.id}-available_for_direct`}
                                         onChange={(v) => handleRegionToggle('available_for_direct', v)}
-                                        accent="text-sky-400"
+                                        accent="text-sky-700 admin-dark:text-sky-300"
                                     />
                                 </div>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <div>
-                                        <label className="block text-slate-500 text-[10px] font-black uppercase tracking-widest mb-2">
+                                        <label className="block text-admin-muted text-[10px] font-black uppercase tracking-widest mb-2">
                                             Transporte desechable
                                         </label>
-                                        <div className="flex items-center gap-2 bg-black/30 border border-white/10 rounded-xl px-3 py-2.5">
-                                            <Truck size={14} className="text-slate-500 shrink-0" />
+                                        <div className="flex items-center gap-2 bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-2.5">
+                                            <Truck size={14} className="text-admin-muted shrink-0" />
                                             <select
                                                 value={selectedRegion.shipping_carrier === 'blue_express' ? 'blue_express' : 'own'}
                                                 disabled={savingId === `${selectedRegion.id}-carrier`}
@@ -744,12 +744,12 @@ export default function CoverageSettings({
                                                             : null;
                                                     void handleRegionCarrier(carrier, zone);
                                                 }}
-                                                className="bg-transparent border-none p-0 w-full text-white text-sm font-bold focus:ring-0 outline-none"
+                                                className="bg-transparent border-none p-0 w-full text-admin-fg text-sm font-bold focus:ring-0 outline-none"
                                             >
-                                                <option value="own" className="bg-[#1e2433] text-white">
+                                                <option value="own" className="bg-admin-surface text-admin-fg">
                                                     Traslado propio
                                                 </option>
-                                                <option value="blue_express" className="bg-[#1e2433] text-white">
+                                                <option value="blue_express" className="bg-admin-surface text-admin-fg">
                                                     Blue Express
                                                 </option>
                                             </select>
@@ -757,7 +757,7 @@ export default function CoverageSettings({
                                     </div>
                                     {selectedRegion.shipping_carrier === 'blue_express' && (
                                         <div>
-                                            <label className="block text-slate-500 text-[10px] font-black uppercase tracking-widest mb-2">
+                                            <label className="block text-admin-muted text-[10px] font-black uppercase tracking-widest mb-2">
                                                 Zona Blue Express
                                             </label>
                                             <select
@@ -769,10 +769,10 @@ export default function CoverageSettings({
                                                         e.target.value as BlueExpressZone
                                                     )
                                                 }
-                                                className="w-full bg-black/30 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm font-bold focus:ring-0 outline-none"
+                                                className="w-full bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-2.5 text-admin-fg text-sm font-bold focus:ring-0 outline-none"
                                             >
                                                 {BLUE_EXPRESS_ZONE_OPTIONS.map((opt) => (
-                                                    <option key={opt.value} value={opt.value} className="bg-[#1e2433]">
+                                                    <option key={opt.value} value={opt.value} className="bg-admin-surface">
                                                         {opt.label}
                                                     </option>
                                                 ))}
@@ -794,15 +794,15 @@ export default function CoverageSettings({
                                                 return (
                                                     <div
                                                         key={n}
-                                                        className="bg-black/30 border border-white/10 rounded-xl px-3 py-2.5"
+                                                        className="bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-2.5"
                                                     >
-                                                        <p className="text-slate-500 text-[10px] font-black uppercase tracking-widest mb-1">
+                                                        <p className="text-admin-muted text-[10px] font-black uppercase tracking-widest mb-1">
                                                             {n} barril{n > 1 ? 'es' : ''}
                                                         </p>
-                                                        <p className="text-sky-400 text-sm font-black">
+                                                        <p className="text-sky-700 admin-dark:text-sky-300 text-sm font-black">
                                                             {formatCurrency(quoted.cost)}
                                                         </p>
-                                                        <p className="text-slate-500 text-[10px] font-bold mt-0.5">
+                                                        <p className="text-admin-muted text-[10px] font-bold mt-0.5">
                                                             {formatBlueExpressPacks(quoted)}
                                                         </p>
                                                     </div>
@@ -813,7 +813,7 @@ export default function CoverageSettings({
                                         <RateInput
                                             label="Desechable"
                                             value={selectedRegion.direct_sale_delivery_cost}
-                                            colorClass="text-sky-400"
+                                            colorClass="text-sky-700 admin-dark:text-sky-300"
                                             saving={savingId === `${selectedRegion.id}-direct_sale_delivery_cost`}
                                             onBlur={(raw) =>
                                                 handleRegionRateBlur('direct_sale_delivery_cost', raw)
@@ -823,14 +823,14 @@ export default function CoverageSettings({
                                     <RateInput
                                         label="Evento"
                                         value={selectedRegion.cost}
-                                        colorClass="text-[#E2A049]"
+                                        colorClass="text-admin-accent"
                                         saving={savingId === `${selectedRegion.id}-cost`}
                                         onBlur={(raw) => handleRegionRateBlur('cost', raw)}
                                     />
                                     <RateInput
                                         label="Evento Gratis (L)"
                                         value={selectedRegion.free_from}
-                                        colorClass="text-emerald-400"
+                                        colorClass="text-emerald-700 admin-dark:text-emerald-300"
                                         saving={savingId === `${selectedRegion.id}-free_from`}
                                         onBlur={(raw) => handleRegionRateBlur('free_from', raw)}
                                         unit="liters"
@@ -842,7 +842,7 @@ export default function CoverageSettings({
                                         label="Pedido Mín. Portátil (L) · Vacío = 10L"
                                         value={selectedRegion.event_min_portatil_liters ?? null}
                                         placeholder="10 (default)"
-                                        colorClass="text-amber-300"
+                                        colorClass="text-amber-700 admin-dark:text-amber-300"
                                         saving={savingId === `${selectedRegion.id}-event_min_portatil_liters`}
                                         onBlur={(raw) =>
                                             handleRegionRateBlur('event_min_portatil_liters', raw)
@@ -853,7 +853,7 @@ export default function CoverageSettings({
                                         label="Pedido Mín. Muro (L) · Vacío = 60L"
                                         value={selectedRegion.event_min_muro_liters ?? null}
                                         placeholder="60 (default)"
-                                        colorClass="text-amber-300"
+                                        colorClass="text-amber-700 admin-dark:text-amber-300"
                                         saving={savingId === `${selectedRegion.id}-event_min_muro_liters`}
                                         onBlur={(raw) =>
                                             handleRegionRateBlur('event_min_muro_liters', raw)
@@ -865,24 +865,24 @@ export default function CoverageSettings({
 
                             <div className="flex-1 overflow-auto">
                                 <table className="w-full border-collapse text-left min-w-[640px]">
-                                    <thead className="sticky top-0 bg-[#1e2433] z-10">
+                                    <thead className="sticky top-0 bg-admin-surface z-10">
                                         <tr className="bg-white/[0.02]">
-                                            <th className="px-6 py-3 text-slate-500 text-[10px] font-black uppercase tracking-widest border-b border-white/5">
+                                            <th className="px-6 py-3 text-admin-muted text-[10px] font-black uppercase tracking-widest border-b border-admin-border">
                                                 Comuna
                                             </th>
-                                            <th className="px-4 py-3 text-slate-500 text-[10px] font-black uppercase tracking-widest border-b border-white/5">
+                                            <th className="px-4 py-3 text-admin-muted text-[10px] font-black uppercase tracking-widest border-b border-admin-border">
                                                 Transporte
                                             </th>
-                                            <th className="px-4 py-3 text-slate-500 text-[10px] font-black uppercase tracking-widest border-b border-white/5">
+                                            <th className="px-4 py-3 text-admin-muted text-[10px] font-black uppercase tracking-widest border-b border-admin-border">
                                                 Desechable
                                             </th>
-                                            <th className="px-4 py-3 text-slate-500 text-[10px] font-black uppercase tracking-widest border-b border-white/5">
+                                            <th className="px-4 py-3 text-admin-muted text-[10px] font-black uppercase tracking-widest border-b border-admin-border">
                                                 Evento
                                             </th>
-                                            <th className="px-4 py-3 text-slate-500 text-[10px] font-black uppercase tracking-widest border-b border-white/5">
+                                            <th className="px-4 py-3 text-admin-muted text-[10px] font-black uppercase tracking-widest border-b border-admin-border">
                                                 Evento Gratis
                                             </th>
-                                            <th className="px-4 py-3 text-slate-500 text-[10px] font-black uppercase tracking-widest border-b border-white/5 text-center">
+                                            <th className="px-4 py-3 text-admin-muted text-[10px] font-black uppercase tracking-widest border-b border-admin-border text-center">
                                                 Activa
                                             </th>
                                         </tr>
@@ -894,7 +894,7 @@ export default function CoverageSettings({
                                                     <tr className="bg-white/[0.04]">
                                                         <td
                                                             colSpan={6}
-                                                            className="px-6 py-2 text-slate-400 text-[10px] font-black uppercase tracking-widest"
+                                                            className="px-6 py-2 text-admin-fg-secondary text-[10px] font-black uppercase tracking-widest"
                                                         >
                                                             <div className="flex items-center justify-between gap-3">
                                                                 <span>Provincia {group.province}</span>
@@ -902,7 +902,7 @@ export default function CoverageSettings({
                                                                         <span className="flex gap-2 normal-case tracking-normal">
                                                                             <button
                                                                                 type="button"
-                                                                                className="text-[10px] font-black uppercase text-violet-300 hover:text-violet-200"
+                                                                                className="text-[10px] font-black uppercase text-violet-700 admin-dark:text-violet-300 hover:text-violet-200"
                                                                                 onClick={() =>
                                                                                     void applyComunaCarrier(
                                                                                         group.comunas.map((c) => c.id),
@@ -915,7 +915,7 @@ export default function CoverageSettings({
                                                                             </button>
                                                                             <button
                                                                                 type="button"
-                                                                                className="text-[10px] font-black uppercase text-slate-500 hover:text-slate-300"
+                                                                                className="text-[10px] font-black uppercase text-admin-muted hover:text-admin-fg-secondary"
                                                                                 onClick={() =>
                                                                                     void applyComunaCarrier(
                                                                                         group.comunas.map((c) => c.id),
@@ -945,7 +945,7 @@ export default function CoverageSettings({
                                                             : 'hover:bg-white/[0.01]'
                                                     } ${!comuna.is_active ? 'opacity-50' : ''}`}
                                                 >
-                                                    <td className="px-6 py-3 text-white font-bold text-sm">
+                                                    <td className="px-6 py-3 text-admin-fg font-bold text-sm">
                                                         {comuna.name}
                                                     </td>
                                                     <td className="px-4 py-3">
@@ -960,19 +960,19 @@ export default function CoverageSettings({
                                                                     next.blue_express_zone
                                                                 );
                                                             }}
-                                                            className="w-full max-w-[11rem] bg-black/30 border border-white/10 rounded-lg px-2 py-1.5 text-[11px] font-bold text-white outline-none"
+                                                            className="w-full max-w-[11rem] bg-admin-elevated/70 border border-admin-border rounded-lg px-2 py-1.5 text-[11px] font-bold text-admin-fg outline-none"
                                                         >
-                                                            <option value="inherit" className="bg-[#1e2433]">
+                                                            <option value="inherit" className="bg-admin-surface">
                                                                 Como la región
                                                             </option>
-                                                            <option value="own" className="bg-[#1e2433]">
+                                                            <option value="own" className="bg-admin-surface">
                                                                 Traslado propio
                                                             </option>
                                                             {BLUE_EXPRESS_ZONE_OPTIONS.map((opt) => (
                                                                 <option
                                                                     key={opt.value}
                                                                     value={`be:${opt.value}`}
-                                                                    className="bg-[#1e2433]"
+                                                                    className="bg-admin-surface"
                                                                 >
                                                                     BE {opt.label}
                                                                 </option>
@@ -983,7 +983,7 @@ export default function CoverageSettings({
                                                         {usesBlueExpress &&
                                                         comuna.direct_sale_delivery_cost == null ? (
                                                             <span
-                                                                className="text-slate-400 text-xs font-bold"
+                                                                className="text-admin-fg-secondary text-xs font-bold"
                                                                 title="Tarifa Blue Express según cantidad de barriles"
                                                             >
                                                                 Según barriles
@@ -999,7 +999,7 @@ export default function CoverageSettings({
                                                                         : selectedRegion.direct_sale_delivery_cost
                                                                 }
                                                                 prefix="$"
-                                                                colorClass="text-sky-400"
+                                                                colorClass="text-sky-700 admin-dark:text-sky-300"
                                                                 saving={
                                                                     savingId ===
                                                                     `${comuna.id}-direct_sale_delivery_cost`
@@ -1021,7 +1021,7 @@ export default function CoverageSettings({
                                                             value={comuna.cost}
                                                             inherited={selectedRegion.cost}
                                                             prefix="$"
-                                                            colorClass="text-[#E2A049]"
+                                                            colorClass="text-admin-accent"
                                                             saving={savingId === `${comuna.id}-cost`}
                                                             onBlur={(raw) =>
                                                                 handleComunaRateBlur(comuna, 'cost', raw)
@@ -1035,7 +1035,7 @@ export default function CoverageSettings({
                                                             value={comuna.free_from}
                                                             inherited={selectedRegion.free_from}
                                                             suffix="L"
-                                                            colorClass="text-emerald-400"
+                                                            colorClass="text-emerald-700 admin-dark:text-emerald-300"
                                                             saving={savingId === `${comuna.id}-free_from`}
                                                             onBlur={(raw) =>
                                                                 handleComunaRateBlur(comuna, 'free_from', raw)
@@ -1047,15 +1047,15 @@ export default function CoverageSettings({
                                                             type="button"
                                                             onClick={() => handleComunaToggle(comuna)}
                                                             disabled={savingId === `${comuna.id}-is_active`}
-                                                            className="inline-flex items-center justify-center p-1 rounded-lg hover:bg-white/5 transition-colors disabled:opacity-50"
+                                                            className="inline-flex items-center justify-center p-1 rounded-lg hover:bg-admin-elevated transition-colors disabled:opacity-50"
                                                             title={comuna.is_active ? 'Desactivar comuna' : 'Activar comuna'}
                                                         >
                                                             {savingId === `${comuna.id}-is_active` ? (
-                                                                <RefreshCw size={18} className="animate-spin text-[#E2A049]" />
+                                                                <RefreshCw size={18} className="animate-spin text-admin-accent" />
                                                             ) : comuna.is_active ? (
-                                                                <ToggleRight size={20} className="text-emerald-400" />
+                                                                <ToggleRight size={20} className="text-emerald-700 admin-dark:text-emerald-300" />
                                                             ) : (
-                                                                <ToggleLeft size={20} className="text-slate-600" />
+                                                                <ToggleLeft size={20} className="text-admin-muted" />
                                                             )}
                                                         </button>
                                                     </td>
@@ -1067,7 +1067,7 @@ export default function CoverageSettings({
                                     </tbody>
                                 </table>
                                 {regionComunas.length === 0 && (
-                                    <p className="text-slate-500 text-sm text-center py-12">
+                                    <p className="text-admin-muted text-sm text-center py-12">
                                         No hay comunas en esta región
                                     </p>
                                 )}

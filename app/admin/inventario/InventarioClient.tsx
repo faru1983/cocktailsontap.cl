@@ -66,9 +66,9 @@ const TAB_IDS = ['stock', 'toma', 'compras'] as const;
 const DEFAULT_TAB: Tab = 'stock';
 
 const fieldClass =
-    'bg-[#0d1117] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-slate-200 outline-none focus:border-[#E2A049]/50';
+    'bg-admin-bg border border-admin-border rounded-xl px-3 py-2.5 text-sm text-admin-fg outline-none focus:border-[#E2A049]/50';
 const inputClass = `w-full ${fieldClass}`;
-const labelClass = 'block text-[11px] font-bold uppercase tracking-widest text-slate-500 mb-1.5';
+const labelClass = 'block text-[11px] font-bold uppercase tracking-widest text-admin-muted mb-1.5';
 
 function formatEditableNumber(n: number): string {
     if (!n) return '';
@@ -454,13 +454,13 @@ export default function InventarioClient({
 
     if (migrationPending) {
         return (
-            <div className="bg-[#1e2433] border border-amber-500/30 rounded-2xl p-6 text-slate-200 max-w-2xl">
-                <div className="flex items-center gap-3 text-amber-400 font-black text-lg mb-2">
+            <div className="bg-admin-surface border border-amber-500/30 rounded-2xl p-6 text-admin-fg max-w-2xl">
+                <div className="flex items-center gap-3 text-amber-700 admin-dark:text-amber-300 font-black text-lg mb-2">
                     <AlertTriangle size={22} /> Migración de Inventario pendiente
                 </div>
-                <p className="text-sm text-slate-400 leading-relaxed">
+                <p className="text-sm text-admin-fg-secondary leading-relaxed">
                     Falta aplicar la migración SQL{' '}
-                    <code className="text-slate-200">20261130120000_inventory.sql</code> en Supabase para crear las
+                    <code className="text-admin-fg">20261130120000_inventory.sql</code> en Supabase para crear las
                     tablas de inventario y normalizar los insumos.
                 </p>
             </div>
@@ -474,11 +474,11 @@ export default function InventarioClient({
             {/* Header */}
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                 <div>
-                    <h1 className="text-white text-2xl font-black mb-1 flex items-center gap-2.5">
-                        <Boxes size={24} className="text-[#E2A049]" />
+                    <h1 className="text-admin-fg text-2xl font-black mb-1 flex items-center gap-2.5">
+                        <Boxes size={24} className="text-admin-accent" />
                         Inventario
                     </h1>
-                    <p className="text-slate-400 text-sm">
+                    <p className="text-admin-fg-secondary text-sm">
                         {activeCount} productos activos ·{' '}
                         {latestCompletedCount
                             ? `Última toma: ${formatShortDateEs(latestCompletedCount.count_date)} (${formatClp(
@@ -493,7 +493,7 @@ export default function InventarioClient({
                         <button
                             type="button"
                             onClick={() => openItemModal()}
-                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-sm font-bold cursor-pointer transition-colors"
+                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-admin-elevated hover:bg-admin-elevated border border-admin-border text-admin-fg text-sm font-bold cursor-pointer transition-colors"
                         >
                             <Plus size={16} /> Producto
                         </button>
@@ -501,7 +501,7 @@ export default function InventarioClient({
                     <button
                         type="button"
                         onClick={shareContextualWhatsApp}
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-sm font-bold cursor-pointer transition-colors"
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-700 admin-dark:text-emerald-300 text-sm font-bold cursor-pointer transition-colors"
                     >
                         <MessageCircle size={16} /> WhatsApp
                     </button>
@@ -523,8 +523,8 @@ export default function InventarioClient({
                 <div
                     className={`rounded-xl px-4 py-3 text-sm font-bold flex items-center gap-2 border ${
                         bannerMsg.type === 'ok'
-                            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                            : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+                            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 admin-dark:text-emerald-300'
+                            : 'bg-rose-500/10 border-rose-500/30 text-rose-700 admin-dark:text-rose-300'
                     }`}
                 >
                     {bannerMsg.type === 'ok' ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
@@ -533,7 +533,7 @@ export default function InventarioClient({
             )}
 
             {/* Tabs */}
-            <div className="flex flex-wrap gap-2 border-b border-white/10 pb-3">
+            <div className="flex flex-wrap gap-2 border-b border-admin-border pb-3">
                 {(
                     [
                         { id: 'stock' as const, label: 'Stock y Valorización', icon: Boxes },
@@ -563,8 +563,8 @@ export default function InventarioClient({
                             }}
                             className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold no-underline transition-all border ${
                                 active
-                                    ? 'bg-[#E2A049]/15 text-[#E2A049] border-[#E2A049]/40'
-                                    : 'bg-[#161c28] text-slate-400 border-white/5 hover:text-slate-200 hover:bg-white/5'
+                                    ? 'bg-[#E2A049]/15 text-admin-accent border-[#E2A049]/40'
+                                    : 'bg-admin-elevated text-admin-fg-secondary border-admin-border hover:text-admin-fg hover:bg-admin-elevated'
                             }`}
                         >
                             <Icon size={16} />
@@ -581,17 +581,17 @@ export default function InventarioClient({
                 <div className="space-y-6">
                     {/* KPI Cards */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                        <div className="bg-[#1e2433] border border-white/5 rounded-2xl p-5">
-                            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-500 mb-1">
+                        <div className="bg-admin-surface border border-admin-border rounded-2xl p-5">
+                            <div className="text-[11px] font-bold uppercase tracking-widest text-admin-muted mb-1">
                                 Plata en Mercadería
                             </div>
-                            <div className="text-2xl font-black text-white tabular-nums">
+                            <div className="text-2xl font-black text-admin-fg tabular-nums">
                                 {formatClp(stockSummary.totalValue)}
                             </div>
                             {stockSummary.valueDeltaVsPrev !== null ? (
                                 <div
                                     className={`mt-1.5 text-xs font-bold inline-flex items-center gap-1 ${
-                                        stockSummary.valueDeltaVsPrev >= 0 ? 'text-emerald-400' : 'text-amber-400'
+                                        stockSummary.valueDeltaVsPrev >= 0 ? 'text-emerald-700 admin-dark:text-emerald-300' : 'text-amber-700 admin-dark:text-amber-300'
                                     }`}
                                 >
                                     {stockSummary.valueDeltaVsPrev >= 0 ? (
@@ -603,47 +603,47 @@ export default function InventarioClient({
                                     {formatClp(stockSummary.valueDeltaVsPrev)} vs toma anterior
                                 </div>
                             ) : (
-                                <div className="mt-1.5 text-xs text-slate-500">
+                                <div className="mt-1.5 text-xs text-admin-muted">
                                     {latestCompletedCount ? 'Primera toma registrada' : 'Haz tu primera toma semanal'}
                                 </div>
                             )}
                         </div>
 
-                        <div className="bg-[#1e2433] border border-white/5 rounded-2xl p-5">
-                            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-500 mb-1">
+                        <div className="bg-admin-surface border border-admin-border rounded-2xl p-5">
+                            <div className="text-[11px] font-bold uppercase tracking-widest text-admin-muted mb-1">
                                 Stock Óptimo (Meta)
                             </div>
-                            <div className="text-2xl font-black text-[#E2A049] tabular-nums">
+                            <div className="text-2xl font-black text-admin-accent tabular-nums">
                                 {formatClp(stockSummary.optimalTotalValue)}
                             </div>
-                            <div className="mt-1.5 text-xs text-slate-500">
+                            <div className="mt-1.5 text-xs text-admin-muted">
                                 Valor ideal de bodega completa
                             </div>
                         </div>
 
-                        <div className="bg-[#1e2433] border border-white/5 rounded-2xl p-5">
-                            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-500 mb-1">
+                        <div className="bg-admin-surface border border-admin-border rounded-2xl p-5">
+                            <div className="text-[11px] font-bold uppercase tracking-widest text-admin-muted mb-1">
                                 Bajo Stock Óptimo
                             </div>
-                            <div className="text-2xl font-black text-white tabular-nums">
+                            <div className="text-2xl font-black text-admin-fg tabular-nums">
                                 {stockSummary.belowOptimalCount}{' '}
-                                <span className="text-sm font-bold text-slate-400">productos</span>
+                                <span className="text-sm font-bold text-admin-fg-secondary">productos</span>
                             </div>
-                            <div className="mt-1.5 text-xs text-amber-400 font-bold">
+                            <div className="mt-1.5 text-xs text-amber-700 admin-dark:text-amber-300 font-bold">
                                 Compra est.: {formatClp(stockSummary.estimatedRestockCost)}
                             </div>
                         </div>
 
-                        <div className="bg-[#1e2433] border border-white/5 rounded-2xl p-5">
-                            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-500 mb-1">
+                        <div className="bg-admin-surface border border-admin-border rounded-2xl p-5">
+                            <div className="text-[11px] font-bold uppercase tracking-widest text-admin-muted mb-1">
                                 Última Toma Cerrada
                             </div>
-                            <div className="text-lg font-black text-white">
+                            <div className="text-lg font-black text-admin-fg">
                                 {latestCompletedCount
                                     ? formatShortDateEs(latestCompletedCount.count_date)
                                     : 'Sin tomas'}
                             </div>
-                            <div className="mt-1.5 text-xs text-slate-500">
+                            <div className="mt-1.5 text-xs text-admin-muted">
                                 {counts.filter((c) => c.status === 'completed').length} toma(s) en historial
                             </div>
                         </div>
@@ -657,7 +657,7 @@ export default function InventarioClient({
                             className={`px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
                                 categoryFilter === 'Todas'
                                     ? 'bg-[#E2A049] text-black border-[#E2A049]'
-                                    : 'bg-[#161c28] text-slate-300 border-white/10 hover:bg-white/5'
+                                    : 'bg-admin-elevated text-admin-fg-secondary border-admin-border hover:bg-admin-elevated'
                             }`}
                         >
                             Todas ({formatClp(stockSummary.totalValue)})
@@ -672,7 +672,7 @@ export default function InventarioClient({
                                 className={`px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
                                     categoryFilter === cat.category
                                         ? 'bg-[#E2A049] text-black border-[#E2A049]'
-                                        : 'bg-[#161c28] text-slate-300 border-white/10 hover:bg-white/5'
+                                        : 'bg-admin-elevated text-admin-fg-secondary border-admin-border hover:bg-admin-elevated'
                                 }`}
                             >
                                 {cat.category} · {formatClp(cat.totalValue)}
@@ -680,8 +680,8 @@ export default function InventarioClient({
                                     <span
                                         className={`ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] ${
                                             categoryFilter === cat.category
-                                                ? 'bg-black/20 text-black'
-                                                : 'bg-amber-500/20 text-amber-300'
+                                                ? 'bg-admin-elevated/70 text-black'
+                                                : 'bg-amber-500/20 text-amber-700 admin-dark:text-amber-300'
                                         }`}
                                     >
                                         {cat.belowOptimalCount} bajos
@@ -696,7 +696,7 @@ export default function InventarioClient({
                         <div className="relative flex-1 max-w-md">
                             <Search
                                 size={15}
-                                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"
+                                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-admin-muted pointer-events-none"
                             />
                             <input
                                 value={searchQuery}
@@ -711,8 +711,8 @@ export default function InventarioClient({
                                 onClick={() => setShowInactive((v) => !v)}
                                 className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold border cursor-pointer ${
                                     showInactive
-                                        ? 'bg-[#E2A049]/15 border-[#E2A049]/40 text-[#E2A049]'
-                                        : 'bg-[#161c28] border-white/10 text-slate-400'
+                                        ? 'bg-[#E2A049]/15 border-[#E2A049]/40 text-admin-accent'
+                                        : 'bg-admin-elevated border-admin-border text-admin-fg-secondary'
                                 }`}
                             >
                                 {showInactive ? <Eye size={14} /> : <EyeOff size={14} />}
@@ -731,7 +731,7 @@ export default function InventarioClient({
                                         })
                                     )
                                 }
-                                className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-[#161c28] border border-white/10 text-slate-300 hover:text-white cursor-pointer"
+                                className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-admin-elevated border border-admin-border text-admin-fg-secondary hover:text-admin-fg cursor-pointer"
                             >
                                 {copiedKey === 'stock-wa' ? <Check size={14} /> : <Copy size={14} />}
                                 {copiedKey === 'stock-wa' ? 'Copiado' : 'Copiar resumen'}
@@ -749,30 +749,30 @@ export default function InventarioClient({
                             return (
                                 <div
                                     key={item.id}
-                                    className={`bg-[#1e2433] border rounded-2xl p-4 space-y-3 ${
+                                    className={`bg-admin-surface border rounded-2xl p-4 space-y-3 ${
                                         !item.is_active
-                                            ? 'opacity-50 border-white/5'
+                                            ? 'opacity-50 border-admin-border'
                                             : isLow
                                               ? 'border-amber-500/30'
-                                              : 'border-white/5'
+                                              : 'border-admin-border'
                                     }`}
                                 >
                                     <div className="flex items-start justify-between gap-2">
                                         <div className="min-w-0">
                                             <div className="flex items-center gap-1.5 flex-wrap">
-                                                <span className="text-white font-black text-base">
+                                                <span className="text-admin-fg font-black text-base">
                                                     {item.name}
                                                 </span>
                                                 {item.ingredient_id && (
                                                     <span
                                                         title="Precio y proveedor sincronizados con Recetario"
-                                                        className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300"
+                                                        className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-700 admin-dark:text-sky-300"
                                                     >
                                                         <Link2 size={10} /> Recetario
                                                     </span>
                                                 )}
                                             </div>
-                                            <div className="text-xs text-slate-400 mt-0.5">
+                                            <div className="text-xs text-admin-fg-secondary mt-0.5">
                                                 {item.category} · {item.supplier || 'Sin proveedor'}
                                             </div>
                                         </div>
@@ -787,7 +787,7 @@ export default function InventarioClient({
                                                                 is_active: !item.is_active,
                                                             })
                                                         }
-                                                        className="p-2 rounded-xl bg-white/5 text-slate-400 border-none cursor-pointer"
+                                                        className="p-2 rounded-xl bg-admin-elevated text-admin-fg-secondary border-none cursor-pointer"
                                                         title={item.is_active ? 'Desactivar' : 'Activar'}
                                                     >
                                                         {item.is_active ? <Eye size={15} /> : <EyeOff size={15} />}
@@ -795,7 +795,7 @@ export default function InventarioClient({
                                                     <button
                                                         type="button"
                                                         onClick={() => openItemModal(item)}
-                                                        className="p-2 rounded-xl bg-white/5 text-slate-400 hover:text-[#E2A049] border-none cursor-pointer"
+                                                        className="p-2 rounded-xl bg-admin-elevated text-admin-fg-secondary hover:text-admin-accent border-none cursor-pointer"
                                                     >
                                                         <Pencil size={15} />
                                                     </button>
@@ -804,30 +804,30 @@ export default function InventarioClient({
                                         </div>
                                     </div>
 
-                                    <div className="grid grid-cols-3 gap-2 text-xs bg-[#0d1117] rounded-xl p-3">
+                                    <div className="grid grid-cols-3 gap-2 text-xs bg-admin-bg rounded-xl p-3">
                                         <div>
-                                            <div className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">
+                                            <div className="text-[10px] uppercase tracking-wider text-admin-muted font-bold">
                                                 Stock hoy
                                             </div>
-                                            <div className="text-white font-black text-sm mt-0.5">
+                                            <div className="text-admin-fg font-black text-sm mt-0.5">
                                                 {formatInventoryQty(qty, item.unit_label)}
                                             </div>
                                         </div>
                                         <div>
-                                            <div className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">
+                                            <div className="text-[10px] uppercase tracking-wider text-admin-muted font-bold">
                                                 Valor
                                             </div>
-                                            <div className="text-emerald-400 font-black text-sm mt-0.5">
+                                            <div className="text-emerald-700 admin-dark:text-emerald-300 font-black text-sm mt-0.5">
                                                 {formatClp(val)}
                                             </div>
                                         </div>
                                         <div>
-                                            <div className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">
+                                            <div className="text-[10px] uppercase tracking-wider text-admin-muted font-bold">
                                                 Falta
                                             </div>
                                             <div
                                                 className={`font-black text-sm mt-0.5 ${
-                                                    missing > 0 ? 'text-amber-400' : 'text-slate-500'
+                                                    missing > 0 ? 'text-amber-700 admin-dark:text-amber-300' : 'text-admin-muted'
                                                 }`}
                                             >
                                                 {missing > 0 ? formatInventoryQty(missing, item.unit_label) : 'OK'}
@@ -837,7 +837,7 @@ export default function InventarioClient({
 
                                     <div className="grid grid-cols-2 gap-3 pt-1">
                                         <div>
-                                            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                                            <label className="block text-[10px] font-bold uppercase tracking-wider text-admin-muted mb-1">
                                                 Stock óptimo ({item.unit_label})
                                             </label>
                                             <input
@@ -853,11 +853,11 @@ export default function InventarioClient({
                                                     if (valNum === item.optimal_stock) return;
                                                     applyPatch(item.id, { id: item.id, optimal_stock: valNum });
                                                 }}
-                                                className="w-full bg-[#0d1117] border border-white/10 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-[#E2A049]/50 disabled:opacity-70"
+                                                className="w-full bg-admin-bg border border-admin-border rounded-xl px-3 py-2 text-sm text-admin-fg outline-none focus:border-[#E2A049]/50 disabled:opacity-70"
                                             />
                                         </div>
                                         <div>
-                                            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                                            <label className="block text-[10px] font-bold uppercase tracking-wider text-admin-muted mb-1">
                                                 Precio unit. ($)
                                             </label>
                                             <input
@@ -873,7 +873,7 @@ export default function InventarioClient({
                                                     if (valNum === item.unit_price) return;
                                                     applyPatch(item.id, { id: item.id, unit_price: valNum });
                                                 }}
-                                                className="w-full bg-[#0d1117] border border-white/10 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-[#E2A049]/50 disabled:opacity-70"
+                                                className="w-full bg-admin-bg border border-admin-border rounded-xl px-3 py-2 text-sm text-admin-fg outline-none focus:border-[#E2A049]/50 disabled:opacity-70"
                                             />
                                         </div>
                                     </div>
@@ -883,11 +883,11 @@ export default function InventarioClient({
                     </div>
 
                     {/* Vista Desktop (Tabla) */}
-                    <div className="hidden md:block bg-[#1e2433] rounded-2xl border border-white/5 overflow-hidden shadow-2xl">
+                    <div className="hidden md:block bg-admin-surface rounded-2xl border border-admin-border overflow-hidden shadow-2xl">
                         <div className="overflow-x-auto">
                             <table className="w-full border-collapse">
                                 <thead>
-                                    <tr className="bg-white/[0.02] text-left text-[11px] font-bold uppercase tracking-widest text-slate-500 border-b border-white/5">
+                                    <tr className="bg-white/[0.02] text-left text-[11px] font-bold uppercase tracking-widest text-admin-muted border-b border-admin-border">
                                         <th className="py-3.5 px-4">Producto</th>
                                         <th className="py-3.5 px-3">Categoría</th>
                                         <th className="py-3.5 px-3">Proveedor</th>
@@ -907,32 +907,32 @@ export default function InventarioClient({
                                         return (
                                             <tr
                                                 key={item.id}
-                                                className={`border-b border-white/5 hover:bg-white/[0.02] ${
+                                                className={`border-b border-admin-border hover:bg-white/[0.02] ${
                                                     !item.is_active ? 'opacity-45' : ''
                                                 }`}
                                             >
                                                 <td className="py-3 px-4">
                                                     <div className="flex items-center gap-2">
-                                                        <span className="font-bold text-white text-sm">
+                                                        <span className="font-bold text-admin-fg text-sm">
                                                             {item.name}
                                                         </span>
                                                         {item.ingredient_id && (
                                                             <span
                                                                 title="Sincronizado con Recetario"
-                                                                className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300"
+                                                                className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-700 admin-dark:text-sky-300"
                                                             >
                                                                 <Link2 size={10} /> Rec.
                                                             </span>
                                                         )}
                                                     </div>
-                                                    <div className="text-[11px] text-slate-500">
+                                                    <div className="text-[11px] text-admin-muted">
                                                         Unidad: {item.unit_label}
                                                     </div>
                                                 </td>
-                                                <td className="py-3 px-3 text-xs font-semibold text-slate-300">
+                                                <td className="py-3 px-3 text-xs font-semibold text-admin-fg-secondary">
                                                     {item.category}
                                                 </td>
-                                                <td className="py-3 px-3 text-xs text-slate-400">
+                                                <td className="py-3 px-3 text-xs text-admin-fg-secondary">
                                                     {item.supplier || '—'}
                                                 </td>
                                                 <td className="py-3 px-3 text-right">
@@ -955,13 +955,13 @@ export default function InventarioClient({
                                                                 unit_price: valNum,
                                                             });
                                                         }}
-                                                        className="w-24 text-right bg-[#0d1117] border border-white/10 rounded-lg px-2 py-1 text-xs font-bold text-slate-200 outline-none focus:border-[#E2A049]/50 tabular-nums disabled:opacity-70"
+                                                        className="w-24 text-right bg-admin-bg border border-admin-border rounded-lg px-2 py-1 text-xs font-bold text-admin-fg outline-none focus:border-[#E2A049]/50 tabular-nums disabled:opacity-70"
                                                     />
                                                 </td>
-                                                <td className="py-3 px-3 text-right text-sm font-black text-white tabular-nums">
+                                                <td className="py-3 px-3 text-right text-sm font-black text-admin-fg tabular-nums">
                                                     {formatInventoryQty(qty, item.unit_label)}
                                                 </td>
-                                                <td className="py-3 px-3 text-right text-sm font-bold text-emerald-400 tabular-nums">
+                                                <td className="py-3 px-3 text-right text-sm font-bold text-emerald-700 admin-dark:text-emerald-300 tabular-nums">
                                                     {formatClp(val)}
                                                 </td>
                                                 <td className="py-3 px-3 text-right">
@@ -981,18 +981,18 @@ export default function InventarioClient({
                                                                 optimal_stock: valNum,
                                                             });
                                                         }}
-                                                        className="w-20 text-right bg-[#0d1117] border border-white/10 rounded-lg px-2 py-1 text-xs font-bold text-[#E2A049] outline-none focus:border-[#E2A049]/50 tabular-nums disabled:opacity-70"
+                                                        className="w-20 text-right bg-admin-bg border border-admin-border rounded-lg px-2 py-1 text-xs font-bold text-admin-accent outline-none focus:border-[#E2A049]/50 tabular-nums disabled:opacity-70"
                                                     />
                                                 </td>
                                                 <td className="py-3 px-3 text-right text-xs font-black tabular-nums">
                                                     {missing > 0 ? (
-                                                        <span className="inline-flex items-center px-2 py-1 rounded-lg bg-amber-500/15 text-amber-300">
+                                                        <span className="inline-flex items-center px-2 py-1 rounded-lg bg-amber-500/15 text-amber-700 admin-dark:text-amber-300">
                                                             {formatInventoryQty(missing, item.unit_label)}
                                                         </span>
                                                     ) : item.optimal_stock > 0 ? (
-                                                        <span className="text-emerald-400">OK</span>
+                                                        <span className="text-emerald-700 admin-dark:text-emerald-300">OK</span>
                                                     ) : (
-                                                        <span className="text-slate-600">—</span>
+                                                        <span className="text-admin-muted">—</span>
                                                     )}
                                                 </td>
                                                 <td className="py-3 px-4 text-right">
@@ -1006,7 +1006,7 @@ export default function InventarioClient({
                                                                         is_active: !item.is_active,
                                                                     })
                                                                 }
-                                                                className="p-1.5 rounded-lg bg-white/5 text-slate-400 hover:text-white border-none cursor-pointer"
+                                                                className="p-1.5 rounded-lg bg-admin-elevated text-admin-fg-secondary hover:text-admin-fg border-none cursor-pointer"
                                                                 title={item.is_active ? 'Desactivar' : 'Activar'}
                                                             >
                                                                 {item.is_active ? (
@@ -1018,7 +1018,7 @@ export default function InventarioClient({
                                                             <button
                                                                 type="button"
                                                                 onClick={() => openItemModal(item)}
-                                                                className="p-1.5 rounded-lg bg-white/5 text-slate-400 hover:text-[#E2A049] border-none cursor-pointer"
+                                                                className="p-1.5 rounded-lg bg-admin-elevated text-admin-fg-secondary hover:text-admin-accent border-none cursor-pointer"
                                                                 title="Editar"
                                                             >
                                                                 <Pencil size={14} />
@@ -1037,7 +1037,7 @@ export default function InventarioClient({
                                                                         }
                                                                     })
                                                                 }
-                                                                className="p-1.5 rounded-lg bg-red-500/10 text-red-400/70 hover:text-red-400 border-none cursor-pointer"
+                                                                className="p-1.5 rounded-lg bg-red-500/10 text-rose-700 admin-dark:text-rose-300/70 hover:text-rose-700 admin-dark:text-rose-300 border-none cursor-pointer"
                                                                 title="Eliminar"
                                                             >
                                                                 <Trash2 size={14} />
@@ -1050,7 +1050,7 @@ export default function InventarioClient({
                                     })}
                                     {filteredItems.length === 0 && (
                                         <tr>
-                                            <td colSpan={9} className="py-10 text-center text-sm text-slate-500">
+                                            <td colSpan={9} className="py-10 text-center text-sm text-admin-muted">
                                                 No hay productos para mostrar con este filtro.
                                             </td>
                                         </tr>
@@ -1061,29 +1061,29 @@ export default function InventarioClient({
                     </div>
 
                     {/* Historial de Tomas */}
-                    <div className="bg-[#1e2433] border border-white/5 rounded-2xl p-5 space-y-4">
+                    <div className="bg-admin-surface border border-admin-border rounded-2xl p-5 space-y-4">
                         <div className="flex items-center justify-between">
-                            <h2 className="text-white font-black text-base flex items-center gap-2">
-                                <History size={18} className="text-[#E2A049]" />
+                            <h2 className="text-admin-fg font-black text-base flex items-center gap-2">
+                                <History size={18} className="text-admin-accent" />
                                 Historial de Tomas Semanales
                             </h2>
-                            <span className="text-xs text-slate-500">{counts.length} registro(s)</span>
+                            <span className="text-xs text-admin-muted">{counts.length} registro(s)</span>
                         </div>
 
                         {counts.length === 0 ? (
-                            <div className="text-sm text-slate-400 py-4">
+                            <div className="text-sm text-admin-fg-secondary py-4">
                                 Aún no has guardado tomas de inventario. Usa{' '}
                                 <button
                                     type="button"
                                     onClick={() => setTab('toma')}
-                                    className="text-[#E2A049] font-bold underline bg-transparent border-none cursor-pointer"
+                                    className="text-admin-accent font-bold underline bg-transparent border-none cursor-pointer"
                                 >
                                     Tomar Inventario
                                 </button>{' '}
                                 para registrar tu primer conteo semanal.
                             </div>
                         ) : (
-                            <div className="divide-y divide-white/5">
+                            <div className="divide-y divide-admin-border">
                                 {counts.map((c) => (
                                     <div
                                         key={c.id}
@@ -1091,25 +1091,25 @@ export default function InventarioClient({
                                     >
                                         <div>
                                             <div className="flex items-center gap-2">
-                                                <span className="text-sm font-bold text-white">
+                                                <span className="text-sm font-bold text-admin-fg">
                                                     {formatShortDateEs(c.count_date)}
                                                 </span>
                                                 <span
                                                     className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
                                                         c.status === 'completed'
-                                                            ? 'bg-emerald-500/15 text-emerald-300'
-                                                            : 'bg-amber-500/15 text-amber-300'
+                                                            ? 'bg-emerald-500/15 text-emerald-700 admin-dark:text-emerald-300'
+                                                            : 'bg-amber-500/15 text-amber-700 admin-dark:text-amber-300'
                                                     }`}
                                                 >
                                                     {c.status === 'completed' ? 'Cerrada' : 'Borrador'}
                                                 </span>
                                             </div>
                                             {c.notes && (
-                                                <p className="text-xs text-slate-400 mt-0.5">{c.notes}</p>
+                                                <p className="text-xs text-admin-fg-secondary mt-0.5">{c.notes}</p>
                                             )}
                                         </div>
                                         <div className="flex items-center gap-3">
-                                            <span className="text-sm font-black text-emerald-400 tabular-nums">
+                                            <span className="text-sm font-black text-emerald-700 admin-dark:text-emerald-300 tabular-nums">
                                                 {formatClp(c.total_value)}
                                             </span>
                                             {c.status === 'draft' ? (
@@ -1121,7 +1121,7 @@ export default function InventarioClient({
                                                         setCountNotes(c.notes || '');
                                                         setTab('toma');
                                                     }}
-                                                    className="px-3 py-1.5 rounded-lg bg-[#E2A049]/15 text-[#E2A049] text-xs font-bold border-none cursor-pointer"
+                                                    className="px-3 py-1.5 rounded-lg bg-[#E2A049]/15 text-admin-accent text-xs font-bold border-none cursor-pointer"
                                                 >
                                                     Continuar
                                                 </button>
@@ -1129,7 +1129,7 @@ export default function InventarioClient({
                                                 <button
                                                     type="button"
                                                     onClick={() => openHistoricalDetail(c)}
-                                                    className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-200 text-xs font-bold border-none cursor-pointer"
+                                                    className="px-3 py-1.5 rounded-lg bg-admin-elevated hover:bg-admin-elevated text-admin-fg text-xs font-bold border-none cursor-pointer"
                                                 >
                                                     Ver detalle
                                                 </button>
@@ -1150,7 +1150,7 @@ export default function InventarioClient({
                                                             }
                                                         })
                                                     }
-                                                    className="p-1.5 rounded-lg bg-red-500/10 text-red-400/70 hover:text-red-400 border-none cursor-pointer"
+                                                    className="p-1.5 rounded-lg bg-red-500/10 text-rose-700 admin-dark:text-rose-300/70 hover:text-rose-700 admin-dark:text-rose-300 border-none cursor-pointer"
                                                     title="Eliminar toma"
                                                 >
                                                     <Trash2 size={14} />
@@ -1171,7 +1171,7 @@ export default function InventarioClient({
             {tab === 'toma' && (
                 <div className="space-y-5 pb-24">
                     {/* Controles de la toma */}
-                    <div className="bg-[#1e2433] border border-white/5 rounded-2xl p-4 sm:p-5 space-y-4">
+                    <div className="bg-admin-surface border border-admin-border rounded-2xl p-4 sm:p-5 space-y-4">
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
                                 <div className="flex items-center justify-between mb-1.5">
@@ -1180,7 +1180,7 @@ export default function InventarioClient({
                                         <button
                                             type="button"
                                             onClick={() => setCountDate(initialToday)}
-                                            className="text-[11px] font-bold text-[#E2A049] bg-transparent border-none cursor-pointer p-0"
+                                            className="text-[11px] font-bold text-admin-accent bg-transparent border-none cursor-pointer p-0"
                                         >
                                             Poner hoy
                                         </button>
@@ -1205,17 +1205,17 @@ export default function InventarioClient({
                         </div>
 
                         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                            <div className="text-xs text-slate-400">
-                                Ingresa botellas/envases con decimales (ej. <strong className="text-slate-200">1</strong> completa,{' '}
-                                <strong className="text-slate-200">0,5</strong> mitad,{' '}
-                                <strong className="text-slate-200">0,25</strong> cuarto).
+                            <div className="text-xs text-admin-fg-secondary">
+                                Ingresa botellas/envases con decimales (ej. <strong className="text-admin-fg">1</strong> completa,{' '}
+                                <strong className="text-admin-fg">0,5</strong> mitad,{' '}
+                                <strong className="text-admin-fg">0,25</strong> cuarto).
                             </div>
                             <div className="flex items-center gap-2">
                                 {latestCompletedCount && (
                                     <button
                                         type="button"
                                         onClick={prefillFromLatest}
-                                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 text-xs font-bold border border-white/10 cursor-pointer"
+                                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-admin-elevated hover:bg-admin-elevated text-admin-fg text-xs font-bold border border-admin-border cursor-pointer"
                                     >
                                         <Copy size={13} /> Copiar última toma
                                     </button>
@@ -1223,7 +1223,7 @@ export default function InventarioClient({
                                 <button
                                     type="button"
                                     onClick={clearTakeToZero}
-                                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 text-xs font-bold border border-white/10 cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-admin-elevated hover:bg-admin-elevated text-admin-fg-secondary text-xs font-bold border border-admin-border cursor-pointer"
                                 >
                                     <RotateCcw size={13} /> Dejar en 0
                                 </button>
@@ -1236,7 +1236,7 @@ export default function InventarioClient({
                         <div className="relative flex-1 max-w-md">
                             <Search
                                 size={15}
-                                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"
+                                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-admin-muted pointer-events-none"
                             />
                             <input
                                 value={searchQuery}
@@ -1252,7 +1252,7 @@ export default function InventarioClient({
                                 className={`px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer ${
                                     categoryFilter === 'Todas'
                                         ? 'bg-[#E2A049] text-black border-[#E2A049]'
-                                        : 'bg-[#161c28] text-slate-300 border-white/10'
+                                        : 'bg-admin-elevated text-admin-fg-secondary border-admin-border'
                                 }`}
                             >
                                 Todas
@@ -1269,7 +1269,7 @@ export default function InventarioClient({
                                     className={`px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer ${
                                         categoryFilter === cat
                                             ? 'bg-[#E2A049] text-black border-[#E2A049]'
-                                            : 'bg-[#161c28] text-slate-300 border-white/10'
+                                            : 'bg-admin-elevated text-admin-fg-secondary border-admin-border'
                                     }`}
                                 >
                                     {cat}
@@ -1283,10 +1283,10 @@ export default function InventarioClient({
                         {activeItemsGrouped.map((group) => (
                             <div key={group.category} className="space-y-2.5">
                                 <div className="flex items-center justify-between px-1">
-                                    <h3 className="text-xs font-black uppercase tracking-widest text-[#E2A049]">
+                                    <h3 className="text-xs font-black uppercase tracking-widest text-admin-accent">
                                         {group.category} ({group.items.length})
                                     </h3>
-                                    <span className="text-xs font-bold text-slate-400 tabular-nums">
+                                    <span className="text-xs font-bold text-admin-fg-secondary tabular-nums">
                                         {formatClp(
                                             liveTakeSummary.byCategory.find((c) => c.category === group.category)
                                                 ?.totalValue ?? 0
@@ -1302,34 +1302,34 @@ export default function InventarioClient({
                                         return (
                                             <div
                                                 key={item.id}
-                                                className="bg-[#1e2433] border border-white/5 rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3"
+                                                className="bg-admin-surface border border-admin-border rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3"
                                             >
                                                 <div className="flex items-start justify-between gap-2">
                                                     <div className="min-w-0">
-                                                        <div className="font-black text-white text-sm sm:text-base truncate">
+                                                        <div className="font-black text-admin-fg text-sm sm:text-base truncate">
                                                             {item.name}
                                                         </div>
-                                                        <div className="text-xs text-slate-400 mt-0.5 flex flex-wrap gap-x-2">
+                                                        <div className="text-xs text-admin-fg-secondary mt-0.5 flex flex-wrap gap-x-2">
                                                             <span>
                                                                 {formatClp(item.unit_price)} / {item.unit_label}
                                                             </span>
                                                             {prevQty !== undefined && (
-                                                                <span className="text-slate-500">
+                                                                <span className="text-admin-muted">
                                                                     · Ant: {formatQtyNumber(prevQty)}
                                                                 </span>
                                                             )}
                                                             {item.optimal_stock > 0 && (
-                                                                <span className="text-slate-500">
+                                                                <span className="text-admin-muted">
                                                                     · Ópt: {formatQtyNumber(item.optimal_stock)}
                                                                 </span>
                                                             )}
                                                         </div>
                                                     </div>
                                                     <div className="text-right shrink-0">
-                                                        <div className="text-sm font-black text-emerald-400 tabular-nums">
+                                                        <div className="text-sm font-black text-emerald-700 admin-dark:text-emerald-300 tabular-nums">
                                                             {formatClp(lineVal)}
                                                         </div>
-                                                        <div className="text-[11px] text-slate-500">
+                                                        <div className="text-[11px] text-admin-muted">
                                                             {item.unit_label}
                                                         </div>
                                                     </div>
@@ -1340,14 +1340,14 @@ export default function InventarioClient({
                                                     <button
                                                         type="button"
                                                         onClick={() => adjustTakeQty(item.id, -0.5)}
-                                                        className="px-2.5 py-2 rounded-xl bg-[#0d1117] hover:bg-white/10 border border-white/10 text-slate-300 text-xs font-bold cursor-pointer"
+                                                        className="px-2.5 py-2 rounded-xl bg-admin-bg hover:bg-admin-elevated border border-admin-border text-admin-fg-secondary text-xs font-bold cursor-pointer"
                                                     >
                                                         -0.5
                                                     </button>
                                                     <button
                                                         type="button"
                                                         onClick={() => adjustTakeQty(item.id, -0.25)}
-                                                        className="px-2 py-2 rounded-xl bg-[#0d1117] hover:bg-white/10 border border-white/10 text-slate-300 text-xs font-bold cursor-pointer hidden sm:inline-flex"
+                                                        className="px-2 py-2 rounded-xl bg-admin-bg hover:bg-admin-elevated border border-admin-border text-admin-fg-secondary text-xs font-bold cursor-pointer hidden sm:inline-flex"
                                                     >
                                                         -0.25
                                                     </button>
@@ -1365,26 +1365,26 @@ export default function InventarioClient({
                                                                 }));
                                                             }
                                                         }}
-                                                        className="flex-1 min-w-[4.5rem] text-center bg-[#0d1117] border border-white/15 focus:border-[#E2A049] rounded-xl py-2 px-2 text-base font-black text-white outline-none tabular-nums"
+                                                        className="flex-1 min-w-[4.5rem] text-center bg-admin-bg border border-admin-border focus:border-[#E2A049] rounded-xl py-2 px-2 text-base font-black text-admin-fg outline-none tabular-nums"
                                                     />
                                                     <button
                                                         type="button"
                                                         onClick={() => adjustTakeQty(item.id, 0.25)}
-                                                        className="px-2 py-2 rounded-xl bg-[#0d1117] hover:bg-white/10 border border-white/10 text-slate-200 text-xs font-bold cursor-pointer hidden sm:inline-flex"
+                                                        className="px-2 py-2 rounded-xl bg-admin-bg hover:bg-admin-elevated border border-admin-border text-admin-fg text-xs font-bold cursor-pointer hidden sm:inline-flex"
                                                     >
                                                         +0.25
                                                     </button>
                                                     <button
                                                         type="button"
                                                         onClick={() => adjustTakeQty(item.id, 0.5)}
-                                                        className="px-2.5 py-2 rounded-xl bg-[#0d1117] hover:bg-white/10 border border-white/10 text-slate-200 text-xs font-bold cursor-pointer"
+                                                        className="px-2.5 py-2 rounded-xl bg-admin-bg hover:bg-admin-elevated border border-admin-border text-admin-fg text-xs font-bold cursor-pointer"
                                                     >
                                                         +0.5
                                                     </button>
                                                     <button
                                                         type="button"
                                                         onClick={() => adjustTakeQty(item.id, 1)}
-                                                        className="px-3 py-2 rounded-xl bg-[#E2A049]/15 hover:bg-[#E2A049]/25 border border-[#E2A049]/30 text-[#E2A049] text-xs font-black cursor-pointer"
+                                                        className="px-3 py-2 rounded-xl bg-[#E2A049]/15 hover:bg-[#E2A049]/25 border border-[#E2A049]/30 text-admin-accent text-xs font-black cursor-pointer"
                                                     >
                                                         +1
                                                     </button>
@@ -1398,18 +1398,18 @@ export default function InventarioClient({
                     </div>
 
                     {/* Barra fija inferior para guardar / finalizar */}
-                    <div className="fixed bottom-0 left-0 right-0 lg:left-60 z-30 bg-[#0d1117]/95 backdrop-blur-md border-t border-white/10 px-4 py-3 sm:px-6">
+                    <div className="fixed bottom-0 left-0 right-0 lg:left-60 z-30 bg-admin-bg backdrop-blur-md border-t border-admin-border px-4 py-3 sm:px-6">
                         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                             <div className="flex items-center justify-between sm:justify-start gap-4">
                                 <div>
-                                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                    <div className="text-[10px] font-bold uppercase tracking-wider text-admin-muted">
                                         Valor en vivo
                                     </div>
-                                    <div className="text-lg sm:text-xl font-black text-emerald-400 tabular-nums">
+                                    <div className="text-lg sm:text-xl font-black text-emerald-700 admin-dark:text-emerald-300 tabular-nums">
                                         {formatClp(liveTakeSummary.totalValue)}
                                     </div>
                                 </div>
-                                <div className="text-xs text-slate-400">
+                                <div className="text-xs text-admin-fg-secondary">
                                     {countedNonZeroCount} / {activeCount} con stock
                                 </div>
                             </div>
@@ -1418,7 +1418,7 @@ export default function InventarioClient({
                                     type="button"
                                     disabled={isPending}
                                     onClick={() => submitCount('draft')}
-                                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-sm font-bold cursor-pointer disabled:opacity-50"
+                                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-admin-elevated hover:bg-admin-elevated border border-admin-border text-admin-fg text-sm font-bold cursor-pointer disabled:opacity-50"
                                 >
                                     <Save size={15} /> Guardar borrador
                                 </button>
@@ -1443,18 +1443,18 @@ export default function InventarioClient({
             {tab === 'compras' && (
                 <div className="space-y-6">
                     {/* Controles superiores */}
-                    <div className="bg-[#1e2433] border border-white/5 rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div className="bg-admin-surface border border-admin-border rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <div>
-                            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-500">
+                            <div className="text-[11px] font-bold uppercase tracking-widest text-admin-muted">
                                 Presupuesto estimado de compra
                             </div>
-                            <div className="text-2xl font-black text-white tabular-nums mt-0.5">
+                            <div className="text-2xl font-black text-admin-fg tabular-nums mt-0.5">
                                 {formatClp(effectiveShoppingTotal)}
                             </div>
-                            <div className="text-xs text-slate-400 mt-1">
+                            <div className="text-xs text-admin-fg-secondary mt-1">
                                 Calculado comparando tu{' '}
-                                <strong className="text-slate-200">Stock Óptimo</strong> contra tu{' '}
-                                <strong className="text-slate-200">
+                                <strong className="text-admin-fg">Stock Óptimo</strong> contra tu{' '}
+                                <strong className="text-admin-fg">
                                     {latestCompletedCount
                                         ? `última toma (${formatShortDateEs(latestCompletedCount.count_date)})`
                                         : 'stock actual (0)'}
@@ -1464,7 +1464,7 @@ export default function InventarioClient({
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2.5">
-                            <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#0d1117] border border-white/10 text-xs font-bold text-slate-300 cursor-pointer">
+                            <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-admin-bg border border-admin-border text-xs font-bold text-admin-fg-secondary cursor-pointer">
                                 <input
                                     type="checkbox"
                                     checked={roundUpUnits}
@@ -1476,7 +1476,7 @@ export default function InventarioClient({
                                 />
                                 Redondear hacia arriba
                             </label>
-                            <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#0d1117] border border-white/10 text-xs font-bold text-slate-300 cursor-pointer">
+                            <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-admin-bg border border-admin-border text-xs font-bold text-admin-fg-secondary cursor-pointer">
                                 <input
                                     type="checkbox"
                                     checked={includePricesInWa}
@@ -1500,7 +1500,7 @@ export default function InventarioClient({
                                                 })
                                             )
                                         }
-                                        className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs font-bold cursor-pointer"
+                                        className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-admin-elevated hover:bg-admin-elevated border border-admin-border text-admin-fg text-xs font-bold cursor-pointer"
                                     >
                                         {copiedKey === 'buy-all' ? <Check size={14} /> : <Copy size={14} />}
                                         {copiedKey === 'buy-all' ? 'Copiado' : 'Copiar todo'}
@@ -1508,7 +1508,7 @@ export default function InventarioClient({
                                     <button
                                         type="button"
                                         onClick={shareContextualWhatsApp}
-                                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold cursor-pointer"
+                                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-700 admin-dark:text-emerald-300 text-xs font-bold cursor-pointer"
                                     >
                                         <MessageCircle size={14} /> WhatsApp Todo
                                     </button>
@@ -1518,14 +1518,14 @@ export default function InventarioClient({
                     </div>
 
                     {shopping.groups.length === 0 ? (
-                        <div className="bg-[#1e2433] border border-white/5 rounded-2xl p-8 text-center space-y-3">
-                            <ShoppingCart size={32} className="mx-auto text-slate-500" />
-                            <div className="text-white font-black text-base">
+                        <div className="bg-admin-surface border border-admin-border rounded-2xl p-8 text-center space-y-3">
+                            <ShoppingCart size={32} className="mx-auto text-admin-muted" />
+                            <div className="text-admin-fg font-black text-base">
                                 {items.some((i) => i.is_active && i.optimal_stock > 0)
                                     ? 'Todo tu stock está al día respecto al Stock Óptimo'
                                     : 'Aún no configuras el Stock Óptimo'}
                             </div>
-                            <p className="text-sm text-slate-400 max-w-md mx-auto">
+                            <p className="text-sm text-admin-fg-secondary max-w-md mx-auto">
                                 {items.some((i) => i.is_active && i.optimal_stock > 0)
                                     ? 'No tienes productos por debajo de su nivel óptimo.'
                                     : 'En la pestaña "Stock y Valorización", ingresa cuánto quieres tener siempre de cada producto en la columna Stock Óptimo.'}
@@ -1557,16 +1557,16 @@ export default function InventarioClient({
                                 return (
                                     <div
                                         key={group.supplier}
-                                        className="bg-[#1e2433] border border-white/5 rounded-2xl overflow-hidden flex flex-col"
+                                        className="bg-admin-surface border border-admin-border rounded-2xl overflow-hidden flex flex-col"
                                     >
-                                        <div className="px-5 py-4 bg-white/[0.02] border-b border-white/5 flex flex-wrap items-center justify-between gap-2">
+                                        <div className="px-5 py-4 bg-white/[0.02] border-b border-admin-border flex flex-wrap items-center justify-between gap-2">
                                             <div>
-                                                <h3 className="text-white font-black text-base">
+                                                <h3 className="text-admin-fg font-black text-base">
                                                     {group.supplier}
                                                 </h3>
-                                                <div className="text-xs text-slate-400">
+                                                <div className="text-xs text-admin-fg-secondary">
                                                     {group.items.length} producto(s) · Est.{' '}
-                                                    <span className="text-emerald-400 font-bold">
+                                                    <span className="text-emerald-700 admin-dark:text-emerald-300 font-bold">
                                                         {formatClp(groupTotal)}
                                                     </span>
                                                 </div>
@@ -1575,7 +1575,7 @@ export default function InventarioClient({
                                                 <button
                                                     type="button"
                                                     onClick={() => flashCopied(`sup-${group.supplier}`, supplierWaText)}
-                                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-bold border-none cursor-pointer"
+                                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-admin-elevated hover:bg-admin-elevated text-admin-fg-secondary text-xs font-bold border-none cursor-pointer"
                                                 >
                                                     {copiedKey === `sup-${group.supplier}` ? (
                                                         <Check size={13} />
@@ -1594,14 +1594,14 @@ export default function InventarioClient({
                                                             '_blank'
                                                         )
                                                     }
-                                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs font-bold border border-emerald-500/30 cursor-pointer"
+                                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 admin-dark:text-emerald-300 text-xs font-bold border border-emerald-500/30 cursor-pointer"
                                                 >
                                                     <MessageCircle size={13} /> WhatsApp
                                                 </button>
                                             </div>
                                         </div>
 
-                                        <div className="divide-y divide-white/5 px-5 py-1">
+                                        <div className="divide-y divide-admin-border px-5 py-1">
                                             {group.items.map((line) => {
                                                 const buyQty = customBuyQty[line.itemId] ?? line.suggestedQty;
                                                 const lineCost = Math.round(buyQty * line.unitPrice);
@@ -1611,10 +1611,10 @@ export default function InventarioClient({
                                                         className="py-3 flex items-center justify-between gap-3"
                                                     >
                                                         <div className="min-w-0">
-                                                            <div className="text-sm font-bold text-white truncate">
+                                                            <div className="text-sm font-bold text-admin-fg truncate">
                                                                 {line.name}
                                                             </div>
-                                                            <div className="text-[11px] text-slate-400">
+                                                            <div className="text-[11px] text-admin-fg-secondary">
                                                                 Tienes {formatQtyNumber(line.currentStock)} / Ópt.{' '}
                                                                 {formatQtyNumber(line.optimalStock)} {line.unitLabel} ·
                                                                 Falta {formatQtyNumber(line.exactMissing)}
@@ -1634,13 +1634,13 @@ export default function InventarioClient({
                                                                             [line.itemId]: v,
                                                                         }));
                                                                     }}
-                                                                    className="w-16 text-center bg-[#0d1117] border border-white/10 rounded-lg py-1.5 px-1 text-sm font-black text-[#E2A049] outline-none tabular-nums"
+                                                                    className="w-16 text-center bg-admin-bg border border-admin-border rounded-lg py-1.5 px-1 text-sm font-black text-admin-accent outline-none tabular-nums"
                                                                 />
-                                                                <span className="text-xs text-slate-400 w-12 truncate">
+                                                                <span className="text-xs text-admin-fg-secondary w-12 truncate">
                                                                     {line.unitLabel}
                                                                 </span>
                                                             </div>
-                                                            <div className="text-xs font-bold text-emerald-400 tabular-nums w-20 text-right">
+                                                            <div className="text-xs font-bold text-emerald-700 admin-dark:text-emerald-300 tabular-nums w-20 text-right">
                                                                 {formatClp(lineCost)}
                                                             </div>
                                                         </div>
@@ -1780,14 +1780,14 @@ export default function InventarioClient({
                     </div>
 
                     {itemModal.data.ingredient_id && (
-                        <div className="text-xs text-sky-300 bg-sky-500/10 border border-sky-500/20 rounded-xl px-3.5 py-2.5 flex items-center gap-2">
+                        <div className="text-xs text-sky-700 admin-dark:text-sky-300 bg-sky-500/10 border border-sky-500/20 rounded-xl px-3.5 py-2.5 flex items-center gap-2">
                             <Link2 size={14} className="shrink-0" />
                             Vinculado al Recetario: actualizar precio o proveedor aquí actualiza ambos módulos.
                         </div>
                     )}
 
                     {itemModalError && (
-                        <div className="text-xs text-rose-300 font-bold bg-rose-500/10 border border-rose-500/20 rounded-xl px-3.5 py-2.5">
+                        <div className="text-xs text-rose-700 admin-dark:text-rose-300 font-bold bg-rose-500/10 border border-rose-500/20 rounded-xl px-3.5 py-2.5">
                             {itemModalError}
                         </div>
                     )}
@@ -1803,7 +1803,7 @@ export default function InventarioClient({
                         <button
                             type="button"
                             onClick={() => setItemModal((p) => ({ ...p, open: false }))}
-                            className="px-5 py-3 rounded-xl bg-white/5 text-slate-300 font-bold text-sm border-none cursor-pointer"
+                            className="px-5 py-3 rounded-xl bg-admin-elevated text-admin-fg-secondary font-bold text-sm border-none cursor-pointer"
                         >
                             Cancelar
                         </button>
@@ -1825,15 +1825,15 @@ export default function InventarioClient({
                 maxWidth="720px"
             >
                 {detailModal.loading ? (
-                    <div className="py-8 text-center text-sm text-slate-400">Cargando detalle…</div>
+                    <div className="py-8 text-center text-sm text-admin-fg-secondary">Cargando detalle…</div>
                 ) : (
                     <div className="space-y-4">
-                        <div className="flex items-center justify-between bg-[#0d1117] rounded-xl p-4 border border-white/5">
+                        <div className="flex items-center justify-between bg-admin-bg rounded-xl p-4 border border-admin-border">
                             <div>
-                                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                <div className="text-[11px] font-bold uppercase tracking-wider text-admin-muted">
                                     Valor total contado
                                 </div>
-                                <div className="text-xl font-black text-emerald-400 tabular-nums">
+                                <div className="text-xl font-black text-emerald-700 admin-dark:text-emerald-300 tabular-nums">
                                     {formatClp(detailModal.count?.total_value ?? 0)}
                                 </div>
                             </div>
@@ -1868,19 +1868,19 @@ export default function InventarioClient({
                                         '_blank'
                                     );
                                 }}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-bold cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/15 text-emerald-700 admin-dark:text-emerald-300 border border-emerald-500/30 text-xs font-bold cursor-pointer"
                             >
                                 <MessageCircle size={14} /> WhatsApp
                             </button>
                         </div>
 
                         {detailModal.count?.notes && (
-                            <div className="text-xs text-slate-300 bg-white/5 rounded-xl px-3.5 py-2.5">
+                            <div className="text-xs text-admin-fg-secondary bg-admin-elevated rounded-xl px-3.5 py-2.5">
                                 {detailModal.count.notes}
                             </div>
                         )}
 
-                        <div className="max-h-96 overflow-y-auto divide-y divide-white/5">
+                        <div className="max-h-96 overflow-y-auto divide-y divide-admin-border">
                             {detailModal.items
                                 .filter((l) => l.quantity > 0)
                                 .map((line) => (
@@ -1889,23 +1889,23 @@ export default function InventarioClient({
                                         className="py-2.5 flex items-center justify-between gap-3 text-sm"
                                     >
                                         <div>
-                                            <div className="font-bold text-white">{line.name}</div>
-                                            <div className="text-xs text-slate-500">
+                                            <div className="font-bold text-admin-fg">{line.name}</div>
+                                            <div className="text-xs text-admin-muted">
                                                 {line.category} · {formatClp(line.unit_price_snapshot)}/{line.unit_label}
                                             </div>
                                         </div>
                                         <div className="text-right">
-                                            <div className="font-bold text-slate-200 tabular-nums">
+                                            <div className="font-bold text-admin-fg tabular-nums">
                                                 {formatInventoryQty(line.quantity, line.unit_label)}
                                             </div>
-                                            <div className="text-xs font-bold text-emerald-400 tabular-nums">
+                                            <div className="text-xs font-bold text-emerald-700 admin-dark:text-emerald-300 tabular-nums">
                                                 {formatClp(line.line_value)}
                                             </div>
                                         </div>
                                     </div>
                                 ))}
                             {detailModal.items.filter((l) => l.quantity > 0).length === 0 && (
-                                <div className="py-6 text-center text-sm text-slate-500">
+                                <div className="py-6 text-center text-sm text-admin-muted">
                                     No hubo productos con stock mayor a 0 en esta toma.
                                 </div>
                             )}

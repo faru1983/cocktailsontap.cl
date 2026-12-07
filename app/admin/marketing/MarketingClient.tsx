@@ -228,11 +228,11 @@ export default function MarketingClient({
             {/* Header + Selector de Canal Independiente (Opción 1) */}
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-black text-slate-100 flex items-center gap-2.5">
+                    <h1 className="text-2xl font-black text-admin-fg flex items-center gap-2.5">
                         <Megaphone size={24} className="text-primary" />
                         Marketing &amp; Boletines
                     </h1>
-                    <p className="text-sm text-slate-400 mt-1">
+                    <p className="text-sm text-admin-fg-secondary mt-1">
                         Dos canales independientes: Email masivo vía Mailrelay y WhatsApp por goteo
                         seguro vía DeskcommCRM.
                     </p>
@@ -246,10 +246,10 @@ export default function MarketingClient({
                             className={`px-3.5 py-2 rounded-lg text-xs font-black border-none cursor-pointer flex items-center gap-2 transition-all ${
                                 activeChannel === 'email'
                                     ? 'bg-primary text-slate-950 shadow'
-                                    : 'bg-transparent text-slate-400 hover:text-white'
+                                    : 'bg-transparent text-admin-fg-secondary hover:text-admin-fg'
                             }`}
                         >
-                            <Mail size={14} /> Email (Mailrelay)
+                            <Mail size={14} /> Email
                         </button>
                         <button
                             type="button"
@@ -257,12 +257,12 @@ export default function MarketingClient({
                             className={`px-3.5 py-2 rounded-lg text-xs font-black border-none cursor-pointer flex items-center gap-2 transition-all ${
                                 activeChannel === 'whatsapp'
                                     ? 'bg-emerald-500 text-slate-950 shadow'
-                                    : 'bg-transparent text-slate-400 hover:text-white'
+                                    : 'bg-transparent text-admin-fg-secondary hover:text-admin-fg'
                             }`}
                         >
-                            <WhatsappIcon className="w-3.5 h-3.5" /> WhatsApp (DeskcommCRM)
+                            <WhatsappIcon className="w-3.5 h-3.5" /> WhatsApp
                             {runningWaCount > 0 && (
-                                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-950/30 font-black">
+                                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-admin-elevated font-black">
                                     {runningWaCount}
                                 </span>
                             )}
@@ -273,7 +273,7 @@ export default function MarketingClient({
                         type="button"
                         disabled={isPending}
                         onClick={reloadAll}
-                        className="px-3.5 py-2 rounded-xl bg-admin-surface border border-admin-border text-slate-200 text-xs font-bold hover:border-white/25 cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                        className="px-3.5 py-2 rounded-xl bg-admin-surface border border-admin-border text-admin-fg text-xs font-bold hover:border-admin-border-strong cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                     >
                         <RefreshCw size={13} className={isPending && !syncingKey ? 'animate-spin' : ''} />
                         Recargar
@@ -287,7 +287,7 @@ export default function MarketingClient({
             {activeChannel === 'email' && (
                 <div className="space-y-5">
                     {connectionError && (
-                        <div className="rounded-xl bg-red-500/10 border border-red-500/30 px-4 py-3 text-sm text-red-300 flex items-start gap-2.5">
+                        <div className="rounded-xl bg-red-500/10 border border-red-500/30 px-4 py-3 text-sm text-rose-700 admin-dark:text-rose-300 flex items-start gap-2.5">
                             <AlertTriangle size={18} className="shrink-0 mt-0.5" />
                             <div>
                                 <div className="font-bold">Problema de conexión con Mailrelay</div>
@@ -300,8 +300,8 @@ export default function MarketingClient({
                         <div
                             className={`rounded-xl border px-4 py-3 text-sm flex items-start gap-2.5 ${
                                 bannerMsg.type === 'ok'
-                                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                                    : 'bg-red-500/10 border-red-500/30 text-red-300'
+                                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 admin-dark:text-emerald-300'
+                                    : 'bg-red-500/10 border-red-500/30 text-rose-700 admin-dark:text-rose-300'
                             }`}
                         >
                             {bannerMsg.type === 'ok' ? (
@@ -326,7 +326,7 @@ export default function MarketingClient({
                                         className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer border transition-all ${
                                             isActive
                                                 ? 'bg-primary/15 border-primary text-primary'
-                                                : 'bg-admin-surface border-admin-border text-slate-400 hover:text-slate-200'
+                                                : 'bg-admin-surface border-admin-border text-admin-fg-secondary hover:text-admin-fg'
                                         }`}
                                     >
                                         <Icon size={15} />
@@ -339,8 +339,8 @@ export default function MarketingClient({
                         <span
                             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border ${
                                 connected
-                                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                                    : 'bg-red-500/10 border-red-500/30 text-red-300'
+                                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 admin-dark:text-emerald-300'
+                                    : 'bg-red-500/10 border-red-500/30 text-rose-700 admin-dark:text-rose-300'
                             }`}
                         >
                             {connected ? <CheckCircle2 size={12} /> : <AlertTriangle size={12} />}
@@ -352,21 +352,21 @@ export default function MarketingClient({
                         <div className="space-y-5">
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div className="bg-admin-surface border border-admin-border rounded-2xl p-5 space-y-2">
-                                    <div className="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+                                    <div className="text-xs font-semibold text-admin-fg-secondary flex items-center gap-1.5">
                                         <Mail size={14} className="text-primary" /> Cupo mensual Mailrelay
                                     </div>
-                                    <div className="text-2xl font-black text-white tabular-nums">
+                                    <div className="text-2xl font-black text-admin-fg tabular-nums">
                                         {packageInfo
                                             ? `${packageInfo.usage.toLocaleString('es-CL')} / ${packageInfo.limit.toLocaleString('es-CL')}`
                                             : '—'}
                                     </div>
-                                    <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                                    <div className="w-full h-2 rounded-full bg-admin-elevated overflow-hidden">
                                         <div
                                             className="h-full bg-primary transition-all"
                                             style={{ width: `${quotaPercent}%` }}
                                         />
                                     </div>
-                                    <div className="text-[11px] text-slate-500">
+                                    <div className="text-[11px] text-admin-muted">
                                         Plan {packageInfo?.package_type || '—'} ·{' '}
                                         {packageInfo
                                             ? `${packageInfo.subscribers_usage.toLocaleString('es-CL')} / ${packageInfo.subscribers_limit.toLocaleString('es-CL')} suscriptores`
@@ -375,13 +375,13 @@ export default function MarketingClient({
                                 </div>
 
                                 <div className="bg-admin-surface border border-admin-border rounded-2xl p-5 space-y-2">
-                                    <div className="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
-                                        <Users size={14} className="text-emerald-400" /> Contactos propios (Supabase)
+                                    <div className="text-xs font-semibold text-admin-fg-secondary flex items-center gap-1.5">
+                                        <Users size={14} className="text-emerald-700 admin-dark:text-emerald-300" /> Contactos propios (Supabase)
                                     </div>
-                                    <div className="text-2xl font-black text-white tabular-nums">
+                                    <div className="text-2xl font-black text-admin-fg tabular-nums">
                                         {totalUniqueWithEmail.toLocaleString('es-CL')}
                                     </div>
-                                    <div className="text-xs text-slate-400">
+                                    <div className="text-xs text-admin-fg-secondary">
                                         Correos válidos activos en CRM ({suppressedCount} en omitidos)
                                     </div>
                                     <button
@@ -394,15 +394,15 @@ export default function MarketingClient({
                                 </div>
 
                                 <div className="bg-admin-surface border border-admin-border rounded-2xl p-5 space-y-2">
-                                    <div className="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
-                                        <ShieldCheck size={14} className="text-sky-400" /> Remitente verificado
+                                    <div className="text-xs font-semibold text-admin-fg-secondary flex items-center gap-1.5">
+                                        <ShieldCheck size={14} className="text-sky-700 admin-dark:text-sky-300" /> Remitente verificado
                                     </div>
-                                    <div className="text-sm font-bold text-white truncate">
+                                    <div className="text-sm font-bold text-admin-fg truncate">
                                         {defaultSender
                                             ? `${defaultSender.from_name} <${defaultSender.email}>`
                                             : 'No encontrado'}
                                     </div>
-                                    <div className="text-xs text-slate-400">
+                                    <div className="text-xs text-admin-fg-secondary">
                                         {defaultSender?.confirmed
                                             ? 'Dominio confirmado y listo para enviar.'
                                             : 'Pendiente de confirmación en Mailrelay.'}
@@ -419,14 +419,14 @@ export default function MarketingClient({
 
                             <div className="bg-admin-surface border border-admin-border rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                                 <div className="flex items-start gap-3">
-                                    <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 shrink-0">
+                                    <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-700 admin-dark:text-emerald-300 shrink-0">
                                         <Lock size={18} />
                                     </div>
                                     <div>
-                                        <div className="text-sm font-bold text-slate-100">
+                                        <div className="text-sm font-bold text-admin-fg">
                                             Protección activa del dominio cocktailsontap.cl
                                         </div>
-                                        <p className="text-xs text-slate-400 mt-0.5">
+                                        <p className="text-xs text-admin-fg-secondary mt-0.5">
                                             Las {protectedGroups.length} listas antiguas/externas de
                                             Mailrelay quedan bloqueadas en este módulo para evitar
                                             envíos fríos. Solo se trabaja con los 5 grupos COT
@@ -455,10 +455,10 @@ export default function MarketingClient({
                         <div className="space-y-6">
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 <div>
-                                    <h2 className="text-base font-bold text-slate-100">
+                                    <h2 className="text-base font-bold text-admin-fg">
                                         5 Grupos Oficiales COT (sincronización manual bajo demanda)
                                     </h2>
-                                    <p className="text-xs text-slate-400">
+                                    <p className="text-xs text-admin-fg-secondary">
                                         Actualiza altas, mueve contactos que cambiaron de etapa y
                                         respeta bajas/rebotes previos.
                                     </p>
@@ -492,36 +492,36 @@ export default function MarketingClient({
                                                     <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-primary/15 text-primary">
                                                         {seg.badgeLabel}
                                                     </span>
-                                                    <span className="text-[11px] text-slate-500">
+                                                    <span className="text-[11px] text-admin-muted">
                                                         {seg.mailrelayGroupId
                                                             ? `Grupo #${seg.mailrelayGroupId}`
                                                             : 'Se creará al sincronizar'}
                                                     </span>
                                                 </div>
 
-                                                <h3 className="text-base font-bold text-white">
+                                                <h3 className="text-base font-bold text-admin-fg">
                                                     {seg.groupName}
                                                 </h3>
-                                                <p className="text-xs text-slate-400 leading-relaxed">
+                                                <p className="text-xs text-admin-fg-secondary leading-relaxed">
                                                     {seg.helperText}
                                                 </p>
                                             </div>
 
                                             <div className="space-y-3">
-                                                <div className="grid grid-cols-2 gap-2 bg-slate-900/60 border border-white/5 rounded-xl p-3">
+                                                <div className="grid grid-cols-2 gap-2 bg-admin-elevated border border-admin-border rounded-xl p-3">
                                                     <div>
-                                                        <div className="text-[10px] uppercase text-slate-500 font-bold">
+                                                        <div className="text-[10px] uppercase text-admin-muted font-bold">
                                                             Supabase hoy
                                                         </div>
-                                                        <div className="text-lg font-black text-white tabular-nums">
+                                                        <div className="text-lg font-black text-admin-fg tabular-nums">
                                                             {seg.supabaseCount}
                                                         </div>
                                                     </div>
                                                     <div>
-                                                        <div className="text-[10px] uppercase text-slate-500 font-bold">
+                                                        <div className="text-[10px] uppercase text-admin-muted font-bold">
                                                             En Mailrelay
                                                         </div>
-                                                        <div className="text-lg font-black text-emerald-400 tabular-nums">
+                                                        <div className="text-lg font-black text-emerald-700 admin-dark:text-emerald-300 tabular-nums">
                                                             {seg.mailrelayCount !== null
                                                                 ? seg.mailrelayCount
                                                                 : '—'}
@@ -529,7 +529,7 @@ export default function MarketingClient({
                                                     </div>
                                                 </div>
 
-                                                <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                                                <div className="flex items-center justify-between gap-2 text-[11px] text-admin-muted">
                                                     <span>
                                                         Última sync:{' '}
                                                         {formatDateTimeCL(seg.lastSyncedAt)}
@@ -538,7 +538,7 @@ export default function MarketingClient({
                                                         type="button"
                                                         disabled={isPending}
                                                         onClick={() => handleSync(seg.key)}
-                                                        className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-white font-bold text-xs border border-white/10 cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                                                        className="px-3 py-1.5 rounded-lg bg-admin-elevated hover:bg-admin-elevated text-admin-fg font-bold text-xs border border-admin-border cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                                                     >
                                                         {isSyncing ? (
                                                             <Loader2
@@ -559,8 +559,8 @@ export default function MarketingClient({
 
                             {protectedGroups.length > 0 && (
                                 <div className="bg-admin-surface border border-admin-border rounded-2xl p-5 space-y-3">
-                                    <div className="flex items-center gap-2 text-sm font-bold text-slate-200">
-                                        <Lock size={15} className="text-slate-400" />
+                                    <div className="flex items-center gap-2 text-sm font-bold text-admin-fg">
+                                        <Lock size={15} className="text-admin-fg-secondary" />
                                         Grupos existentes protegidos en Mailrelay (solo lectura,
                                         bloqueados para envío)
                                     </div>
@@ -568,12 +568,12 @@ export default function MarketingClient({
                                         {protectedGroups.map((g) => (
                                             <div
                                                 key={g.id}
-                                                className="px-3.5 py-2.5 rounded-xl bg-slate-900/50 border border-white/5 flex items-center justify-between gap-2"
+                                                className="px-3.5 py-2.5 rounded-xl bg-admin-elevated border border-admin-border flex items-center justify-between gap-2"
                                             >
-                                                <span className="text-xs font-semibold text-slate-300 truncate">
+                                                <span className="text-xs font-semibold text-admin-fg-secondary truncate">
                                                     {g.name}
                                                 </span>
-                                                <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+                                                <span className="text-xs font-bold text-admin-muted tabular-nums shrink-0">
                                                     {g.subscribers_count.toLocaleString('es-CL')}
                                                 </span>
                                             </div>
@@ -647,8 +647,8 @@ export default function MarketingClient({
                                         onClick={() => setWaTab(tab.id)}
                                         className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer border transition-all ${
                                             isActive
-                                                ? 'bg-emerald-500/15 border-emerald-400 text-emerald-300'
-                                                : 'bg-admin-surface border-admin-border text-slate-400 hover:text-slate-200'
+                                                ? 'bg-emerald-500/15 border-emerald-400 text-emerald-700 admin-dark:text-emerald-300'
+                                                : 'bg-admin-surface border-admin-border text-admin-fg-secondary hover:text-admin-fg'
                                         }`}
                                     >
                                         <Icon size={15} />
@@ -658,7 +658,7 @@ export default function MarketingClient({
                             })}
                         </div>
 
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border bg-emerald-500/10 border-emerald-500/30 text-emerald-300">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border bg-emerald-500/10 border-emerald-500/30 text-emerald-700 admin-dark:text-emerald-300">
                             <ShieldCheck size={12} /> Goteo máx. {waSafetyConfig.dailyCampaignLimit}
                             /día
                         </span>

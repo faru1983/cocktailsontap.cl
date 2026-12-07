@@ -1,6 +1,22 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 
-@theme {
+@custom-variant admin-dark (&:where([data-admin-theme="dark"], [data-admin-theme="dark"] *));
+
+:root {
+  --admin-bg: #f5f5f2;
+  --admin-surface: #ffffff;
+  --admin-elevated: #ecece6;
+  --admin-sidebar: #ffffff;
+  --admin-border: #e4e4dd;
+  --admin-border-strong: #cfcfc5;
+  --admin-fg: #111318;
+  --admin-fg-secondary: #475467;
+  --admin-muted: #667085;
+  --admin-accent: #b5731b;
+  --admin-accent-soft: rgba(181, 115, 27, 0.12);
+}
+
+@theme inline {
   --color-primary: #e2a049;
   --color-primary-dark: #c88830;
   --color-brand-text: #1e293b;
@@ -10,15 +26,22 @@
   --color-brand-border: #e2e8f0;
   --color-brand-dark: #0f172a;
   --color-brand-light: #f1f5f9;
-  --color-admin-bg: #0d1117;
-  --color-admin-surface: #1e2433;
-  --color-admin-sidebar: #161b27;
-  --color-admin-border: rgba(255, 255, 255, 0.06);
-  --color-chart-event: #34d399;
-  --color-chart-direct: #fb923c;
+  --color-admin-bg: var(--admin-bg);
+  --color-admin-surface: var(--admin-surface);
+  --color-admin-elevated: var(--admin-elevated);
+  --color-admin-sidebar: var(--admin-sidebar);
+  --color-admin-border: var(--admin-border);
+  --color-admin-border-strong: var(--admin-border-strong);
+  --color-admin-fg: var(--admin-fg);
+  --color-admin-fg-secondary: var(--admin-fg-secondary);
+  --color-admin-muted: var(--admin-muted);
+  --color-admin-accent: var(--admin-accent);
+  --color-admin-accent-soft: var(--admin-accent-soft);
+  --color-chart-event: #10b981;
+  --color-chart-direct: #f97316;
   --color-chart-prev: #64748b;
-  --color-chart-expense: #fb7185;
-  --color-chart-profit: #38bdf8;
+  --color-chart-expense: #f43f5e;
+  --color-chart-profit: #0ea5e9;
   --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   --spacing-navbar: 70px;
 
@@ -116,25 +139,28 @@
     display: none;
   }
 }
-@utility admin-input {
-  width: 100%;
-  padding: 12px 18px;
-  border-radius: 16px;
-  font-size: 14px;
-  outline: none;
-  transition: all 0.2s;
-  font-family: inherit;
-  background-color: rgba(0, 0, 0, 0.2);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: white;
-
-  &:focus {
-    border-color: #E2A049;
-    background-color: rgba(0, 0, 0, 0.3);
+@layer components {
+  .admin-input {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    font-family: inherit;
+    background-color: var(--admin-elevated);
+    border: 1px solid var(--admin-border);
+    color: var(--admin-fg);
   }
 
-  &::placeholder {
-    color: rgba(148, 163, 184, 0.9);
+  .admin-input:focus {
+    border-color: var(--admin-accent);
+    background-color: var(--admin-surface);
+    box-shadow: 0 0 0 3px var(--admin-accent-soft);
+  }
+
+  .admin-input::placeholder {
+    color: var(--admin-muted);
   }
 }
 
@@ -145,4 +171,64 @@
   &::-webkit-scrollbar {
     display: none;
   }
+}
+
+.admin-root {
+  --admin-bg: #f5f5f2;
+  --admin-surface: #ffffff;
+  --admin-elevated: #ecece6;
+  --admin-sidebar: #ffffff;
+  --admin-border: #e4e4dd;
+  --admin-border-strong: #cfcfc5;
+  --admin-fg: #111318;
+  --admin-fg-secondary: #475467;
+  --admin-muted: #667085;
+  --admin-accent: #b5731b;
+  --admin-accent-soft: rgba(181, 115, 27, 0.12);
+  color-scheme: light;
+  accent-color: var(--admin-accent);
+  caret-color: var(--admin-accent);
+  scrollbar-color: var(--admin-border-strong) transparent;
+}
+
+:is(:root[data-admin-theme="dark"], .admin-root[data-admin-theme="dark"]) {
+  --admin-bg: #0b0c0e;
+  --admin-surface: #14161a;
+  --admin-elevated: #1d2026;
+  --admin-sidebar: #101216;
+  --admin-border: #262a33;
+  --admin-border-strong: #383e4b;
+  --admin-fg: #f4f5f7;
+  --admin-fg-secondary: #a1a7b5;
+  --admin-muted: #7c8496;
+  --admin-accent: #e2a049;
+  --admin-accent-soft: rgba(226, 160, 73, 0.15);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  .admin-root:not([data-admin-theme="light"]) {
+    --admin-bg: #0b0c0e;
+    --admin-surface: #14161a;
+    --admin-elevated: #1d2026;
+    --admin-sidebar: #101216;
+    --admin-border: #262a33;
+    --admin-border-strong: #383e4b;
+    --admin-fg: #f4f5f7;
+    --admin-fg-secondary: #a1a7b5;
+    --admin-muted: #7c8496;
+    --admin-accent: #e2a049;
+    --admin-accent-soft: rgba(226, 160, 73, 0.15);
+    color-scheme: dark;
+  }
+}
+
+.admin-root ::selection {
+  background-color: var(--admin-accent-soft);
+  color: var(--admin-fg);
+}
+
+.admin-root select option {
+  background-color: var(--admin-surface);
+  color: var(--admin-fg);
 }

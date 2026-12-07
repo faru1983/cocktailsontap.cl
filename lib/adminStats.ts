@@ -19,6 +19,7 @@ export type TrendPoint = {
     revenue: number;
     expenses: number;
     prevRevenue: number;
+    liters?: number;
 };
 
 export type PeriodMetrics = {
@@ -243,7 +244,8 @@ export function buildMonthlyTrendSeries(
     expenses: ExpenseRow[],
     prevQuotes: QuoteLaneRow[],
     prevExpenses: ExpenseRow[],
-    year: number
+    year: number,
+    litersByQuote?: Map<string, number>
 ): TrendPoint[] {
     const monthMap: Record<string, TrendPoint> = {};
     MONTH_OPTIONS.forEach((m) => {
@@ -255,6 +257,7 @@ export function buildMonthlyTrendSeries(
             revenue: 0,
             expenses: 0,
             prevRevenue: 0,
+            ...(litersByQuote ? { liters: 0 } : {}),
         };
     });
 
@@ -265,6 +268,9 @@ export function buildMonthlyTrendSeries(
         monthMap[month].revenue += amount;
         if (isDirectSaleQuote(q)) monthMap[month].direct += amount;
         else monthMap[month].event += amount;
+        if (litersByQuote && q.id) {
+            monthMap[month].liters = (monthMap[month].liters || 0) + (litersByQuote.get(q.id) || 0);
+        }
     });
 
     expenses.forEach((e) => {
@@ -290,12 +296,22 @@ export function buildMonthlyTrendSeries(
 export function buildWeeklyTrendSeries(
     quotes: QuoteLaneRow[],
     expenses: ExpenseRow[],
-    prevQuotes: QuoteLaneRow[]
+    prevQuotes: QuoteLaneRow[],
+    litersByQuote?: Map<string, number>
 ): TrendPoint[] {
     const weekMap: Record<string, TrendPoint> = {};
     const ensure = (key: string, label: string) => {
         if (!weekMap[key]) {
-            weekMap[key] = { key, label, event: 0, direct: 0, revenue: 0, expenses: 0, prevRevenue: 0 };
+            weekMap[key] = {
+                key,
+                label,
+                event: 0,
+                direct: 0,
+                revenue: 0,
+                expenses: 0,
+                prevRevenue: 0,
+                ...(litersByQuote ? { liters: 0 } : {}),
+            };
         }
         return weekMap[key];
     };
@@ -310,6 +326,9 @@ export function buildWeeklyTrendSeries(
         point.revenue += amount;
         if (isDirectSaleQuote(q)) point.direct += amount;
         else point.event += amount;
+        if (litersByQuote && q.id) {
+            point.liters = (point.liters || 0) + (litersByQuote.get(q.id) || 0);
+        }
     });
 
     expenses.forEach((e) => {
@@ -338,7 +357,8 @@ export function buildRollingMonthlySeries(
     prevQuotes: QuoteLaneRow[],
     anchorYear: number,
     anchorMonth: number,
-    count = 12
+    count = 12,
+    litersByQuote?: Map<string, number>
 ): TrendPoint[] {
     const points: TrendPoint[] = [];
     for (let i = count - 1; i >= 0; i--) {
@@ -356,6 +376,9 @@ export function buildRollingMonthlySeries(
             (q) => q.event_date && q.event_date >= prevBounds.startDate && q.event_date <= prevBounds.endDate
         );
         const split = splitByLane(monthQuotes);
+        const liters = litersByQuote
+            ? monthQuotes.reduce((s, q) => s + (q.id ? litersByQuote.get(q.id) || 0 : 0), 0)
+            : undefined;
 
         points.push({
             key: monthKey,
@@ -365,6 +388,7 @@ export function buildRollingMonthlySeries(
             revenue: split.total,
             expenses: sumExpenses(monthExpenses),
             prevRevenue: splitByLane(prevMonthQuotes).total,
+            ...(liters !== undefined ? { liters } : {}),
         });
     }
     return points;

@@ -153,16 +153,16 @@ export default function RemindersLogsTab({
     return (
         <div className="space-y-5">
             {/* Top summary & filters */}
-            <div className="bg-[#1e2433] rounded-2xl border border-white/5 p-5 space-y-4">
+            <div className="bg-admin-surface rounded-2xl border border-admin-border p-5 space-y-4">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div>
-                        <h2 className="text-base sm:text-lg font-extrabold text-white">
+                        <h2 className="text-base sm:text-lg font-extrabold text-admin-fg">
                             Últimos envíos (Correo + WhatsApp)
                         </h2>
-                        <p className="text-xs text-slate-400 mt-0.5">
+                        <p className="text-xs text-admin-fg-secondary mt-0.5">
                             Mostrando {filteredLogs.length} envíos en el período seleccionado.
                             {cronLastRunSummary && (
-                                <span className="ml-2 text-slate-500">
+                                <span className="ml-2 text-admin-muted">
                                     · Último cron: {cronLastRunAt ? formatDateTimeCL(cronLastRunAt) : '—'} (
                                     {cronLastRunSummary.ran === false
                                         ? cronLastRunSummary.reason || 'sin ejecución'
@@ -177,7 +177,7 @@ export default function RemindersLogsTab({
                         <div className="relative">
                             <Calendar
                                 size={13}
-                                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                                className="absolute left-3 top-1/2 -translate-y-1/2 text-admin-fg-secondary pointer-events-none"
                             />
                             <select
                                 value={periodFilter}
@@ -185,7 +185,7 @@ export default function RemindersLogsTab({
                                     setPeriodFilter(e.target.value as PeriodFilter);
                                     setPage(1);
                                 }}
-                                className="bg-black/30 border border-white/10 rounded-xl pl-8 pr-3 py-2 text-xs font-bold text-white outline-none focus:border-[#E2A049]"
+                                className="bg-admin-elevated/70 border border-admin-border rounded-xl pl-8 pr-3 py-2 text-xs font-bold text-admin-fg outline-none focus:border-[#E2A049]"
                             >
                                 <option value="this_month">Este mes</option>
                                 <option value="7d">Últimos 7 días</option>
@@ -197,7 +197,7 @@ export default function RemindersLogsTab({
                         <button
                             type="button"
                             onClick={onRefresh}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 text-xs font-bold cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-admin-elevated hover:bg-admin-elevated border border-admin-border text-admin-fg-secondary text-xs font-bold cursor-pointer"
                             title="Actualizar"
                         >
                             <RefreshCw size={13} /> Actualizar
@@ -207,7 +207,7 @@ export default function RemindersLogsTab({
                                 type="button"
                                 onClick={onClearLogs}
                                 disabled={isPending}
-                                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-300 text-xs font-bold cursor-pointer disabled:opacity-40"
+                                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-700 admin-dark:text-rose-300 text-xs font-bold cursor-pointer disabled:opacity-40"
                             >
                                 <Trash2 size={13} /> Limpiar
                             </button>
@@ -215,10 +215,10 @@ export default function RemindersLogsTab({
                     </div>
                 </div>
 
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-3 border-t border-white/5">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-3 border-t border-admin-border">
                     <div className="flex flex-wrap items-center gap-2">
                         {/* Channel pills */}
-                        <div className="inline-flex rounded-xl bg-black/30 p-1 border border-white/5">
+                        <div className="inline-flex rounded-xl bg-admin-elevated/70 p-1 border border-admin-border">
                             {(
                                 [
                                     ['all', 'Todos'],
@@ -236,7 +236,7 @@ export default function RemindersLogsTab({
                                     className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border-none transition-colors ${
                                         channelFilter === id
                                             ? 'bg-[#E2A049] text-slate-950'
-                                            : 'bg-transparent text-slate-400 hover:text-white'
+                                            : 'bg-transparent text-admin-fg-secondary hover:text-admin-fg'
                                     }`}
                                 >
                                     {label}
@@ -262,8 +262,8 @@ export default function RemindersLogsTab({
                                 }}
                                 className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border ${
                                     statusFilter === id
-                                        ? 'bg-white/15 text-white border-white/20'
-                                        : 'bg-white/5 text-slate-400 border-white/5 hover:bg-white/10'
+                                        ? 'bg-admin-elevated text-admin-fg border-admin-border'
+                                        : 'bg-admin-elevated text-admin-fg-secondary border-admin-border hover:bg-admin-elevated'
                                 }`}
                             >
                                 {label}
@@ -273,7 +273,7 @@ export default function RemindersLogsTab({
 
                     <div className="relative min-w-[220px]">
                         <Search
-                            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"
+                            className="absolute left-3 top-1/2 -translate-y-1/2 text-admin-muted"
                             size={14}
                         />
                         <input
@@ -284,17 +284,17 @@ export default function RemindersLogsTab({
                                 setPage(1);
                             }}
                             placeholder="Buscar cliente, contacto o texto..."
-                            className="w-full bg-black/30 border border-white/10 rounded-xl pl-9 pr-3 py-2 text-white text-xs outline-none focus:border-[#E2A049]"
+                            className="w-full bg-admin-elevated/70 border border-admin-border rounded-xl pl-9 pr-3 py-2 text-admin-fg text-xs outline-none focus:border-[#E2A049]"
                         />
                     </div>
                 </div>
             </div>
 
             {/* Table */}
-            <div className="bg-[#1e2433] rounded-2xl border border-white/5 overflow-x-auto">
+            <div className="bg-admin-surface rounded-2xl border border-admin-border overflow-x-auto">
                 <table className="w-full text-left border-collapse min-w-[920px]">
                     <thead>
-                        <tr className="bg-white/[0.02] border-b border-white/10 text-[11px] uppercase tracking-wider text-slate-400">
+                        <tr className="bg-white/[0.02] border-b border-admin-border text-[11px] uppercase tracking-wider text-admin-fg-secondary">
                             <th className="py-3.5 px-4">Fecha</th>
                             <th className="py-3.5 px-4">Canal</th>
                             <th className="py-3.5 px-4">Cliente</th>
@@ -304,10 +304,10 @@ export default function RemindersLogsTab({
                             <th className="py-3.5 px-4 text-right">Acciones</th>
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/5 text-xs">
+                    <tbody className="divide-y divide-admin-border text-xs">
                         {pagedLogs.length === 0 ? (
                             <tr>
-                                <td colSpan={7} className="py-14 text-center text-slate-500 text-sm">
+                                <td colSpan={7} className="py-14 text-center text-admin-muted text-sm">
                                     Sin registros para este filtro.
                                 </td>
                             </tr>
@@ -315,7 +315,7 @@ export default function RemindersLogsTab({
                             pagedLogs.map((log) => {
                                 const eventBadge = EVENT_TYPE_BADGES[log.event_type || ''] || {
                                     label: log.event_type || 'Notificación',
-                                    color: 'bg-white/10 text-slate-300',
+                                    color: 'bg-admin-elevated text-admin-fg-secondary',
                                 };
                                 const tplName =
                                     log.template_name || log.reminder_templates?.name || null;
@@ -336,9 +336,9 @@ export default function RemindersLogsTab({
 
                                 return (
                                     <tr key={log.id} className="hover:bg-white/[0.02]">
-                                        <td className="py-3 px-4 whitespace-nowrap text-slate-400">
+                                        <td className="py-3 px-4 whitespace-nowrap text-admin-fg-secondary">
                                             <div>{formatDateTimeCL(log.sent_at)}</div>
-                                            <div className="text-[10px] text-slate-500 uppercase">
+                                            <div className="text-[10px] text-admin-muted uppercase">
                                                 {log.source === 'cron'
                                                     ? 'Cron'
                                                     : log.source === 'auto'
@@ -348,18 +348,18 @@ export default function RemindersLogsTab({
                                         </td>
                                         <td className="py-3 px-4 whitespace-nowrap">
                                             {log.channel === 'whatsapp' ? (
-                                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[11px] font-bold">
+                                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 admin-dark:text-emerald-300 text-[11px] font-bold">
                                                     <WhatsappIcon className="w-3 h-3" /> WhatsApp
                                                 </span>
                                             ) : (
-                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 text-[11px] font-bold">
+                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-700 admin-dark:text-sky-300 text-[11px] font-bold">
                                                     <Mail size={11} /> Email
                                                 </span>
                                             )}
                                         </td>
                                         <td className="py-3 px-4">
-                                            <div className="font-bold text-white">{clientLabel}</div>
-                                            <div className="text-[11px] text-slate-400">{contactLabel}</div>
+                                            <div className="font-bold text-admin-fg">{clientLabel}</div>
+                                            <div className="text-[11px] text-admin-fg-secondary">{contactLabel}</div>
                                         </td>
                                         <td className="py-3 px-4">
                                             <span
@@ -368,36 +368,36 @@ export default function RemindersLogsTab({
                                                 {eventBadge.label}
                                             </span>
                                             {tplName && (
-                                                <div className="text-[10px] text-slate-400 mt-1 truncate max-w-[160px]">
+                                                <div className="text-[10px] text-admin-fg-secondary mt-1 truncate max-w-[160px]">
                                                     {tplName}
                                                 </div>
                                             )}
                                         </td>
                                         <td className="py-3 px-4 whitespace-nowrap">
                                             {log.status === 'sent' ? (
-                                                <span className="inline-flex items-center gap-1 text-emerald-400 font-bold">
+                                                <span className="inline-flex items-center gap-1 text-emerald-700 admin-dark:text-emerald-300 font-bold">
                                                     <CheckCircle2 size={14} /> Enviado
                                                 </span>
                                             ) : log.status === 'failed' ? (
-                                                <span className="inline-flex items-center gap-1 text-rose-400 font-bold">
+                                                <span className="inline-flex items-center gap-1 text-rose-700 admin-dark:text-rose-300 font-bold">
                                                     <XCircle size={14} /> Falló
                                                 </span>
                                             ) : (
-                                                <span className="inline-flex items-center gap-1 text-slate-400 font-bold">
+                                                <span className="inline-flex items-center gap-1 text-admin-fg-secondary font-bold">
                                                     <PauseCircle size={14} /> Omitido
                                                 </span>
                                             )}
                                         </td>
                                         <td className="py-3 px-4 max-w-xs">
                                             {log.error ? (
-                                                <div className="text-rose-300/90 line-clamp-2">{log.error}</div>
+                                                <div className="text-rose-700 admin-dark:text-rose-300/90 line-clamp-2">{log.error}</div>
                                             ) : (
                                                 <button
                                                     type="button"
                                                     onClick={() =>
                                                         setExpandedId(isExpanded ? null : log.id)
                                                     }
-                                                    className={`text-left text-slate-300 bg-transparent border-none p-0 cursor-pointer hover:text-white ${
+                                                    className={`text-left text-admin-fg-secondary bg-transparent border-none p-0 cursor-pointer hover:text-admin-fg ${
                                                         isExpanded ? 'whitespace-pre-wrap' : 'line-clamp-2'
                                                     }`}
                                                     title="Clic para ver completo"
@@ -413,7 +413,7 @@ export default function RemindersLogsTab({
                                                         type="button"
                                                         disabled={resendingId === log.id}
                                                         onClick={() => onResendRow(log)}
-                                                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                                                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-700 admin-dark:text-emerald-300 text-[11px] font-bold cursor-pointer disabled:opacity-50"
                                                     >
                                                         <Send size={11} />
                                                         {resendingId === log.id ? 'Enviando...' : 'Reenviar'}
@@ -422,7 +422,7 @@ export default function RemindersLogsTab({
                                                 {log.quote_id && (
                                                     <Link
                                                         href={`/admin/quotes/${log.quote_id}`}
-                                                        className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300"
+                                                        className="p-1.5 rounded-lg bg-admin-elevated hover:bg-admin-elevated text-admin-fg-secondary"
                                                         title="Ver cotización"
                                                     >
                                                         <ExternalLink size={12} />
@@ -440,28 +440,28 @@ export default function RemindersLogsTab({
 
             {/* Pagination */}
             {filteredLogs.length > PAGE_SIZE && (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#1e2433] rounded-2xl border border-white/5 px-5 py-3.5 text-xs">
-                    <span className="text-slate-400">
-                        Mostrando <strong className="text-white">{startIdx}–{endIdx}</strong> de{' '}
-                        <strong className="text-white">{filteredLogs.length}</strong> envíos
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-admin-surface rounded-2xl border border-admin-border px-5 py-3.5 text-xs">
+                    <span className="text-admin-fg-secondary">
+                        Mostrando <strong className="text-admin-fg">{startIdx}–{endIdx}</strong> de{' '}
+                        <strong className="text-admin-fg">{filteredLogs.length}</strong> envíos
                     </span>
                     <div className="flex items-center gap-2">
                         <button
                             type="button"
                             disabled={safePage <= 1}
                             onClick={() => setPage((p) => Math.max(1, p - 1))}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 font-bold cursor-pointer disabled:opacity-30"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-admin-elevated hover:bg-admin-elevated border border-admin-border text-admin-fg-secondary font-bold cursor-pointer disabled:opacity-30"
                         >
                             <ChevronLeft size={14} /> Anterior
                         </button>
-                        <span className="text-slate-300 font-bold px-2">
+                        <span className="text-admin-fg-secondary font-bold px-2">
                             Página {safePage} de {totalPages}
                         </span>
                         <button
                             type="button"
                             disabled={safePage >= totalPages}
                             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 font-bold cursor-pointer disabled:opacity-30"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-admin-elevated hover:bg-admin-elevated border border-admin-border text-admin-fg-secondary font-bold cursor-pointer disabled:opacity-30"
                         >
                             Siguiente <ChevronRight size={14} />
                         </button>

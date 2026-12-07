@@ -90,9 +90,9 @@ function resolveTotalLiters(quote: {
     return sum > 0 ? sum : null;
 }
 
-const MUTED = '#64748b';
-const TEXT = '#f1f5f9';
-const SOFT = '#94a3b8';
+const MUTED = 'var(--admin-muted)';
+const TEXT = 'var(--admin-fg)';
+const SOFT = 'var(--admin-fg-secondary)';
 const GOLD = '#E2A049';
 
 const inputStyle: React.CSSProperties = {
@@ -195,8 +195,8 @@ function CopyBtn({ text, label, onCopied }: { text: string; label: string; onCop
             style={{
                 ...chipLinkStyle(
                     copied ? '#34d399' : SOFT,
-                    copied ? 'rgba(52,211,153,0.12)' : 'rgba(255,255,255,0.05)',
-                    copied ? 'rgba(52,211,153,0.25)' : 'rgba(255,255,255,0.08)'
+                    copied ? 'rgba(52,211,153,0.12)' : 'var(--admin-border)',
+                    copied ? 'rgba(52,211,153,0.25)' : 'var(--admin-border)'
                 ),
             }}
         >
@@ -222,7 +222,7 @@ function SectionCard({
             style={{
                 padding: '16px 18px',
                 borderRadius: '14px',
-                background: 'rgba(255,255,255,0.03)',
+                background: 'var(--admin-border)',
                 border: '1px solid rgba(255,255,255,0.07)',
                 display: 'flex',
                 flexDirection: 'column',
@@ -616,7 +616,7 @@ export default function QuoteOperationalSummary({
                                 type="button"
                                 onClick={onEditCancel}
                                 disabled={isPending}
-                                style={chipLinkStyle(SOFT, 'rgba(255,255,255,0.05)', 'rgba(255,255,255,0.1)')}
+                                style={chipLinkStyle(SOFT, 'var(--admin-border)', 'var(--admin-border-strong)')}
                             >
                                 <X size={13} />
                                 Cancelar
@@ -1048,7 +1048,7 @@ export default function QuoteOperationalSummary({
                                         top: '100%',
                                         left: 0,
                                         right: 0,
-                                        background: '#1e2433',
+                                        background: 'var(--admin-surface)',
                                         border: '1px solid rgba(255,255,255,0.1)',
                                         borderRadius: '12px',
                                         zIndex: 20,
@@ -1184,7 +1184,7 @@ export default function QuoteOperationalSummary({
                                             setCustomSize('Servicio');
                                             setCustomQty(1);
                                         }}
-                                        style={chipLinkStyle(SOFT, 'rgba(255,255,255,0.05)', 'rgba(255,255,255,0.1)')}
+                                        style={chipLinkStyle(SOFT, 'var(--admin-border)', 'var(--admin-border-strong)')}
                                     >
                                         Cancelar
                                     </button>
@@ -1238,7 +1238,7 @@ export default function QuoteOperationalSummary({
                                             gap: '10px',
                                             padding: '10px 12px',
                                             borderRadius: '10px',
-                                            background: 'rgba(255,255,255,0.04)',
+                                            background: 'var(--admin-border)',
                                             border: '1px solid rgba(255,255,255,0.05)',
                                             flexWrap: 'wrap',
                                         }}
@@ -1293,7 +1293,7 @@ export default function QuoteOperationalSummary({
                                                                     }}
                                                                 >
                                                                     {variantOptions.map((opt) => (
-                                                                        <option key={opt} value={opt} style={{ background: '#1e2433', color: TEXT }}>
+                                                                        <option key={opt} value={opt} style={{ background: 'var(--admin-surface)', color: TEXT }}>
                                                                             {opt}
                                                                         </option>
                                                                     ))}
@@ -1408,7 +1408,7 @@ export default function QuoteOperationalSummary({
                                                 style={{ ...inputStyle, width: '120px', textAlign: 'right' }}
                                             />
                                         )}
-                                        <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '11px', color: '#94a3b8' }}>
+                                        <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '11px', color: 'var(--admin-fg-secondary)' }}>
                                             <input
                                                 type="checkbox"
                                                 checked={editShippingPorPagar}
@@ -1564,7 +1564,7 @@ export default function QuoteOperationalSummary({
                                                 alignItems: 'center',
                                                 padding: '10px 12px',
                                                 borderRadius: '10px',
-                                                background: 'rgba(255,255,255,0.04)',
+                                                background: 'var(--admin-border)',
                                                 border: '1px solid rgba(255,255,255,0.05)',
                                             }}
                                         >
@@ -1633,7 +1633,7 @@ export default function QuoteOperationalSummary({
                                 style={{ ...inputStyle, resize: 'vertical' }}
                             />
                         ) : (
-                            <div style={{ color: '#e2e8f0', fontSize: '13px', lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>
+                            <div style={{ color: 'var(--admin-fg)', fontSize: '13px', lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>
                                 {q.comments}
                             </div>
                         )}

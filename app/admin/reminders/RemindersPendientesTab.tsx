@@ -214,9 +214,9 @@ export default function RemindersPendientesTab({
         <div>
             <div className="flex flex-wrap items-center gap-3 mb-6">
                 <div className="flex-1 min-w-[200px] relative">
-                    <Filter className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={16} />
+                    <Filter className="absolute left-3 top-1/2 -translate-y-1/2 text-admin-muted" size={16} />
                     <select
-                        className="w-full bg-black/20 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-white outline-none focus:border-[#E2A049] text-sm appearance-none"
+                        className="w-full bg-admin-elevated/70 border border-admin-border rounded-xl pl-10 pr-4 py-2.5 text-admin-fg outline-none focus:border-[#E2A049] text-sm appearance-none"
                         value={filterType}
                         onChange={(e) => {
                             setFilterType(e.target.value as FilterRange);
@@ -235,17 +235,17 @@ export default function RemindersPendientesTab({
                 </div>
 
                 <div className="relative min-w-[190px] flex-1 sm:flex-none">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={15} />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-admin-muted" size={15} />
                     <input
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Buscar cliente, comuna..."
-                        className="w-full bg-black/20 border border-white/10 rounded-xl pl-9 pr-3 py-2.5 text-white outline-none focus:border-[#E2A049] text-sm"
+                        className="w-full bg-admin-elevated/70 border border-admin-border rounded-xl pl-9 pr-3 py-2.5 text-admin-fg outline-none focus:border-[#E2A049] text-sm"
                     />
                 </div>
 
-                <span className="text-slate-500 text-xs font-bold uppercase tracking-tight">
+                <span className="text-admin-muted text-xs font-bold uppercase tracking-tight">
                     {filteredQuotes.length} {isAnniversaryFilter ? 'aniversarios' : 'borradores'}
                 </span>
 
@@ -260,10 +260,10 @@ export default function RemindersPendientesTab({
                     </button>
                 )}
 
-                <label className="flex items-center gap-2 text-slate-500 text-xs font-bold cursor-pointer hover:text-slate-300 ml-auto md:ml-0">
+                <label className="flex items-center gap-2 text-admin-muted text-xs font-bold cursor-pointer hover:text-admin-fg-secondary ml-auto md:ml-0">
                     <input
                         type="checkbox"
-                        className="w-4 h-4 rounded border-white/10 bg-black/20 accent-[#E2A049]"
+                        className="w-4 h-4 rounded border-admin-border bg-admin-elevated/70 accent-[#E2A049]"
                         checked={
                             selectedIds.length === filteredQuotes.length && filteredQuotes.length > 0
                         }
@@ -274,11 +274,11 @@ export default function RemindersPendientesTab({
             </div>
 
             {/* Desktop table */}
-            <div className="hidden md:block bg-[#1e2433] rounded-2xl border border-white/5 overflow-hidden">
+            <div className="hidden md:block bg-admin-surface rounded-2xl border border-admin-border overflow-hidden">
                 <table className="w-full border-collapse">
                     <thead>
                         <tr className="bg-white/[0.02]">
-                            <th className="py-4 px-5 text-left border-b border-white/5">
+                            <th className="py-4 px-5 text-left border-b border-admin-border">
                                 <input
                                     type="checkbox"
                                     className="w-4 h-4 rounded accent-[#E2A049]"
@@ -289,28 +289,28 @@ export default function RemindersPendientesTab({
                                     onChange={toggleSelectAll}
                                 />
                             </th>
-                            <th className="text-left py-4 px-5 text-slate-500 text-[11px] font-bold uppercase tracking-widest border-b border-white/5">
+                            <th className="text-left py-4 px-5 text-admin-muted text-[11px] font-bold uppercase tracking-widest border-b border-admin-border">
                                 Cliente
                             </th>
-                            <th className="text-left py-4 px-5 text-slate-500 text-[11px] font-bold uppercase tracking-widest border-b border-white/5">
+                            <th className="text-left py-4 px-5 text-admin-muted text-[11px] font-bold uppercase tracking-widest border-b border-admin-border">
                                 {isAnniversaryFilter ? 'Aniversario' : 'Fecha Evento'}
                             </th>
-                            <th className="text-left py-4 px-5 text-slate-500 text-[11px] font-bold uppercase tracking-widest border-b border-white/5">
+                            <th className="text-left py-4 px-5 text-admin-muted text-[11px] font-bold uppercase tracking-widest border-b border-admin-border">
                                 Comuna
                             </th>
-                            <th className="text-left py-4 px-5 text-slate-500 text-[11px] font-bold uppercase tracking-widest border-b border-white/5">
+                            <th className="text-left py-4 px-5 text-admin-muted text-[11px] font-bold uppercase tracking-widest border-b border-admin-border">
                                 Total
                             </th>
-                            <th className="text-left py-4 px-5 text-slate-500 text-[11px] font-bold uppercase tracking-widest border-b border-white/5">
+                            <th className="text-left py-4 px-5 text-admin-muted text-[11px] font-bold uppercase tracking-widest border-b border-admin-border">
                                 Último Envío
                             </th>
-                            <th className="text-right py-4 px-5 border-b border-white/5" />
+                            <th className="text-right py-4 px-5 border-b border-admin-border" />
                         </tr>
                     </thead>
                     <tbody>
                         {filteredQuotes.length === 0 ? (
                             <tr>
-                                <td colSpan={7} className="py-16 text-center text-slate-500 text-sm italic">
+                                <td colSpan={7} className="py-16 text-center text-admin-muted text-sm italic">
                                     {isAnniversaryFilter
                                         ? 'No hay aniversarios para este filtro.'
                                         : 'No hay borradores para este filtro.'}
@@ -342,35 +342,35 @@ export default function RemindersPendientesTab({
                                         <td className="py-4 px-5">
                                             <Link
                                                 href={`/admin/quotes/${q.id}`}
-                                                className="text-white font-bold text-sm hover:text-[#E2A049] no-underline block"
+                                                className="text-admin-fg font-bold text-sm hover:text-admin-accent no-underline block"
                                             >
                                                 {q.client_name} {q.client_lastname}
                                             </Link>
                                             <div className="flex flex-wrap items-center gap-1.5 mt-1">
                                                 {inGuard && (
                                                     <span
-                                                        className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-300"
+                                                        className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-700 admin-dark:text-sky-300"
                                                         title={`Creada hace menos de ${minDraftAgeDays} día(s). El cron esperará para enviar recordatorios.`}
                                                     >
                                                         <Clock size={10} /> Resguardo {minDraftAgeDays}d
                                                     </span>
                                                 )}
                                                 {isExpired && (
-                                                    <span className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-300">
+                                                    <span className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-700 admin-dark:text-rose-300">
                                                         Vencida
                                                     </span>
                                                 )}
                                             </div>
                                         </td>
-                                        <td className="py-4 px-5 text-slate-400 text-sm">
+                                        <td className="py-4 px-5 text-admin-fg-secondary text-sm">
                                             {isAnniversaryFilter ? (
                                                 <div>
-                                                    <div className="text-slate-200 font-bold">
+                                                    <div className="text-admin-fg font-bold">
                                                         {formatDateCL(
                                                             (q.anniversary_date || q.event_date) + 'T12:00:00'
                                                         )}
                                                     </div>
-                                                    <div className="text-[10px] text-slate-500 mt-0.5">
+                                                    <div className="text-[10px] text-admin-muted mt-0.5">
                                                         Última: {formatDateCL(q.event_date + 'T12:00:00')}
                                                         {q.anniversary_kind === 'direct'
                                                             ? ' · barriles'
@@ -381,35 +381,35 @@ export default function RemindersPendientesTab({
                                                 formatDateCL(q.event_date + 'T12:00:00')
                                             )}
                                         </td>
-                                        <td className="py-4 px-5 text-slate-400 text-sm">
+                                        <td className="py-4 px-5 text-admin-fg-secondary text-sm">
                                             {q.comuna_name === 'Otra' && q.comuna_other
                                                 ? q.comuna_other
                                                 : q.comuna_name || '—'}
                                         </td>
-                                        <td className="py-4 px-5 text-[#E2A049] font-black text-sm">
+                                        <td className="py-4 px-5 text-admin-accent font-black text-sm">
                                             {formatCurrency(q.total_price)}
                                         </td>
                                         <td className="py-4 px-5">
                                             {latest ? (
                                                 <div className="flex flex-col">
                                                     <span
-                                                        className="text-emerald-400 text-xs font-bold flex items-center gap-1.5"
+                                                        className="text-emerald-700 admin-dark:text-emerald-300 text-xs font-bold flex items-center gap-1.5"
                                                         title={`Enviado por ${latest.channels.map((c) => (c === 'email' ? 'Correo' : 'WhatsApp')).join(' y ')}`}
                                                     >
                                                         {formatDateCL(latest.sentAt)}
                                                         {latest.channels.includes('email') && (
-                                                            <Mail size={12} className="text-sky-400" />
+                                                            <Mail size={12} className="text-sky-700 admin-dark:text-sky-300" />
                                                         )}
                                                         {latest.channels.includes('whatsapp') && (
-                                                            <WhatsappIcon className="w-3 h-3 text-emerald-400" />
+                                                            <WhatsappIcon className="w-3 h-3 text-emerald-700 admin-dark:text-emerald-300" />
                                                         )}
                                                     </span>
-                                                    <span className="text-[10px] text-slate-500 truncate max-w-[140px]">
+                                                    <span className="text-[10px] text-admin-muted truncate max-w-[140px]">
                                                         {latest.templateName}
                                                     </span>
                                                 </div>
                                             ) : (
-                                                <span className="text-slate-600 text-xs italic">Nunca</span>
+                                                <span className="text-admin-muted text-xs italic">Nunca</span>
                                             )}
                                         </td>
                                         <td className="py-4 px-5 text-right">
@@ -418,7 +418,7 @@ export default function RemindersPendientesTab({
                                                     type="button"
                                                     disabled={!canContact || templates.length === 0}
                                                     onClick={() => openSingleSendModal(q)}
-                                                    className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#E2A049]/15 text-[#E2A049] hover:bg-[#E2A049]/25 rounded-xl font-bold text-xs disabled:opacity-30 cursor-pointer border-none"
+                                                    className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#E2A049]/15 text-admin-accent hover:bg-[#E2A049]/25 rounded-xl font-bold text-xs disabled:opacity-30 cursor-pointer border-none"
                                                     title="Enviar recordatorio (Correo / WhatsApp)"
                                                 >
                                                     <Send size={13} /> Enviar
@@ -428,7 +428,7 @@ export default function RemindersPendientesTab({
                                                         href={`${SITE_URL}/cotizar/${q.token}`}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
-                                                        className="p-2.5 bg-white/5 text-slate-400 hover:text-white rounded-xl"
+                                                        className="p-2.5 bg-admin-elevated text-admin-fg-secondary hover:text-admin-fg rounded-xl"
                                                         title="Enlace público"
                                                     >
                                                         <ExternalLink size={15} />
@@ -457,7 +457,7 @@ export default function RemindersPendientesTab({
                     return (
                         <div
                             key={q.id}
-                            className="bg-[#1e2433] rounded-2xl border border-white/5 p-5 relative overflow-hidden"
+                            className="bg-admin-surface rounded-2xl border border-admin-border p-5 relative overflow-hidden"
                         >
                             <div className="flex justify-between items-start mb-4">
                                 <div className="flex gap-3">
@@ -470,15 +470,15 @@ export default function RemindersPendientesTab({
                                     <div>
                                         <Link
                                             href={`/admin/quotes/${q.id}`}
-                                            className="text-white font-black text-base hover:text-[#E2A049] no-underline block"
+                                            className="text-admin-fg font-black text-base hover:text-admin-accent no-underline block"
                                         >
                                             {q.client_name} {q.client_lastname}
                                         </Link>
-                                        <div className="text-[#E2A049] font-black text-sm mt-1">
+                                        <div className="text-admin-accent font-black text-sm mt-1">
                                             {formatCurrency(q.total_price)}
                                         </div>
                                         {inGuard && (
-                                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-300 mt-1">
+                                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-700 admin-dark:text-sky-300 mt-1">
                                                 <Clock size={10} /> Resguardo {minDraftAgeDays}d
                                             </span>
                                         )}
@@ -489,18 +489,18 @@ export default function RemindersPendientesTab({
                                         href={`${SITE_URL}/cotizar/${q.token}`}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="p-2.5 bg-white/5 text-slate-400 rounded-xl"
+                                        className="p-2.5 bg-admin-elevated text-admin-fg-secondary rounded-xl"
                                     >
                                         <ExternalLink size={16} />
                                     </a>
                                 )}
                             </div>
-                            <div className="grid grid-cols-3 gap-4 pt-4 border-t border-white/5">
+                            <div className="grid grid-cols-3 gap-4 pt-4 border-t border-admin-border">
                                 <div>
-                                    <span className="block text-[9px] text-slate-500 font-black uppercase tracking-widest mb-1">
+                                    <span className="block text-[9px] text-admin-muted font-black uppercase tracking-widest mb-1">
                                         {isAnniversaryFilter ? 'Aniversario' : 'Evento'}
                                     </span>
-                                    <span className="text-slate-300 text-xs font-bold flex items-center gap-1.5">
+                                    <span className="text-admin-fg-secondary text-xs font-bold flex items-center gap-1.5">
                                         <Calendar size={12} className="text-emerald-500" />
                                         {formatDateCL(
                                             (isAnniversaryFilter
@@ -510,20 +510,20 @@ export default function RemindersPendientesTab({
                                     </span>
                                 </div>
                                 <div className="text-center">
-                                    <span className="block text-[9px] text-slate-500 font-black uppercase tracking-widest mb-1">
+                                    <span className="block text-[9px] text-admin-muted font-black uppercase tracking-widest mb-1">
                                         Comuna
                                     </span>
-                                    <span className="text-slate-300 text-xs font-bold truncate block">
+                                    <span className="text-admin-fg-secondary text-xs font-bold truncate block">
                                         {q.comuna_name === 'Otra' && q.comuna_other
                                             ? q.comuna_other
                                             : q.comuna_name || '—'}
                                     </span>
                                 </div>
                                 <div className="text-right">
-                                    <span className="block text-[9px] text-slate-500 font-black uppercase tracking-widest mb-1">
+                                    <span className="block text-[9px] text-admin-muted font-black uppercase tracking-widest mb-1">
                                         Envío
                                     </span>
-                                    <span className="text-slate-300 text-xs font-bold">
+                                    <span className="text-admin-fg-secondary text-xs font-bold">
                                         {latest ? formatDateCL(latest.sentAt) : '—'}
                                     </span>
                                 </div>
@@ -548,32 +548,32 @@ export default function RemindersPendientesTab({
                         className="absolute inset-0 bg-black/80 backdrop-blur-md"
                         onClick={closeSendModal}
                     />
-                    <div className="relative w-full max-w-lg bg-[#1e2433] border border-white/10 rounded-3xl p-7 shadow-2xl max-h-[90vh] overflow-y-auto">
+                    <div className="relative w-full max-w-lg bg-admin-surface border border-admin-border rounded-3xl p-7 shadow-2xl max-h-[90vh] overflow-y-auto">
                         <div className="flex justify-between items-center mb-1.5">
-                            <h2 className="text-white text-xl font-black flex items-center gap-2.5">
-                                <Send className="text-[#E2A049]" size={20} /> Enviar Recordatorio
+                            <h2 className="text-admin-fg text-xl font-black flex items-center gap-2.5">
+                                <Send className="text-admin-accent" size={20} /> Enviar Recordatorio
                             </h2>
                             <button
                                 type="button"
                                 onClick={closeSendModal}
-                                className="text-slate-500 hover:text-white p-1.5 rounded-full hover:bg-white/5 cursor-pointer bg-transparent border-none"
+                                className="text-admin-muted hover:text-admin-fg p-1.5 rounded-full hover:bg-admin-elevated cursor-pointer bg-transparent border-none"
                             >
                                 <X size={18} />
                             </button>
                         </div>
 
                         {sendModal.targetQuote ? (
-                            <p className="text-slate-400 text-sm mb-5">
+                            <p className="text-admin-fg-secondary text-sm mb-5">
                                 Para{' '}
-                                <span className="text-white font-bold">
+                                <span className="text-admin-fg font-bold">
                                     {sendModal.targetQuote.client_name}{' '}
                                     {sendModal.targetQuote.client_lastname || ''}
                                 </span>
                             </p>
                         ) : (
-                            <p className="text-slate-400 text-sm mb-5">
+                            <p className="text-admin-fg-secondary text-sm mb-5">
                                 Enviar a{' '}
-                                <span className="text-white font-black">
+                                <span className="text-admin-fg font-black">
                                     {sendModal.targetIds.length}
                                 </span>{' '}
                                 cotizaciones seleccionadas (contactos en Omitidos se saltan).
@@ -582,11 +582,11 @@ export default function RemindersPendientesTab({
 
                         <div className="space-y-4 mb-5">
                             <div>
-                                <label className="block text-slate-500 text-[10px] font-black uppercase tracking-widest mb-2 ml-1">
+                                <label className="block text-admin-muted text-[10px] font-black uppercase tracking-widest mb-2 ml-1">
                                     Plantilla
                                 </label>
                                 <select
-                                    className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-[#E2A049] text-sm font-bold"
+                                    className="w-full bg-admin-elevated/70 border border-admin-border rounded-xl px-4 py-3 text-admin-fg outline-none focus:border-[#E2A049] text-sm font-bold"
                                     value={sendModal.templateId}
                                     onChange={(e) =>
                                         setSendModal((m) => ({ ...m, templateId: e.target.value }))
@@ -601,7 +601,7 @@ export default function RemindersPendientesTab({
                             </div>
 
                             <div>
-                                <label className="block text-slate-500 text-[10px] font-black uppercase tracking-widest mb-2 ml-1">
+                                <label className="block text-admin-muted text-[10px] font-black uppercase tracking-widest mb-2 ml-1">
                                     Canales de envío
                                 </label>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -613,8 +613,8 @@ export default function RemindersPendientesTab({
                                         }
                                         className={`flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-left transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                                             sendModal.sendEmail && !singleMissingEmail
-                                                ? 'bg-sky-500/15 border-sky-500/40 text-white'
-                                                : 'bg-black/25 border-white/10 text-slate-400'
+                                                ? 'bg-sky-500/15 border-sky-500/40 text-admin-fg'
+                                                : 'bg-admin-elevated/70 border-admin-border text-admin-fg-secondary'
                                         }`}
                                     >
                                         <div className="flex items-center gap-2.5 min-w-0">
@@ -622,13 +622,13 @@ export default function RemindersPendientesTab({
                                                 size={16}
                                                 className={
                                                     sendModal.sendEmail && !singleMissingEmail
-                                                        ? 'text-sky-400 shrink-0'
-                                                        : 'text-slate-500 shrink-0'
+                                                        ? 'text-sky-700 admin-dark:text-sky-300 shrink-0'
+                                                        : 'text-admin-muted shrink-0'
                                                 }
                                             />
                                             <div className="min-w-0">
                                                 <div className="text-xs font-extrabold">Correo</div>
-                                                <div className="text-[10px] text-slate-400 truncate">
+                                                <div className="text-[10px] text-admin-fg-secondary truncate">
                                                     {sendModal.targetQuote
                                                         ? sendModal.targetQuote.client_email ||
                                                           'Sin correo'
@@ -640,7 +640,7 @@ export default function RemindersPendientesTab({
                                             className={`w-5 h-5 rounded-md flex items-center justify-center border shrink-0 ${
                                                 sendModal.sendEmail && !singleMissingEmail
                                                     ? 'bg-sky-500 border-sky-500 text-slate-950'
-                                                    : 'border-white/20 bg-black/30'
+                                                    : 'border-admin-border bg-admin-elevated/70'
                                             }`}
                                         >
                                             {sendModal.sendEmail && !singleMissingEmail && (
@@ -660,21 +660,21 @@ export default function RemindersPendientesTab({
                                         }
                                         className={`flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-left transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                                             sendModal.sendWhatsapp && !singleMissingPhone
-                                                ? 'bg-emerald-500/15 border-emerald-500/40 text-white'
-                                                : 'bg-black/25 border-white/10 text-slate-400'
+                                                ? 'bg-emerald-500/15 border-emerald-500/40 text-admin-fg'
+                                                : 'bg-admin-elevated/70 border-admin-border text-admin-fg-secondary'
                                         }`}
                                     >
                                         <div className="flex items-center gap-2.5 min-w-0">
                                             <WhatsappIcon
                                                 className={`w-4 h-4 shrink-0 ${
                                                     sendModal.sendWhatsapp && !singleMissingPhone
-                                                        ? 'text-emerald-400'
-                                                        : 'text-slate-500'
+                                                        ? 'text-emerald-700 admin-dark:text-emerald-300'
+                                                        : 'text-admin-muted'
                                                 }`}
                                             />
                                             <div className="min-w-0">
                                                 <div className="text-xs font-extrabold">WhatsApp</div>
-                                                <div className="text-[10px] text-slate-400 truncate">
+                                                <div className="text-[10px] text-admin-fg-secondary truncate">
                                                     {sendModal.targetQuote
                                                         ? sendModal.targetQuote.client_phone ||
                                                           'Sin teléfono'
@@ -686,7 +686,7 @@ export default function RemindersPendientesTab({
                                             className={`w-5 h-5 rounded-md flex items-center justify-center border shrink-0 ${
                                                 sendModal.sendWhatsapp && !singleMissingPhone
                                                     ? 'bg-emerald-500 border-emerald-500 text-slate-950'
-                                                    : 'border-white/20 bg-black/30'
+                                                    : 'border-admin-border bg-admin-elevated/70'
                                             }`}
                                         >
                                             {sendModal.sendWhatsapp && !singleMissingPhone && (
@@ -699,12 +699,12 @@ export default function RemindersPendientesTab({
 
                             {modalPreviewText && (
                                 <div>
-                                    <label className="block text-slate-500 text-[10px] font-black uppercase tracking-widest mb-1.5 ml-1">
+                                    <label className="block text-admin-muted text-[10px] font-black uppercase tracking-widest mb-1.5 ml-1">
                                         {sendModal.targetQuote
                                             ? 'Vista previa del mensaje'
                                             : 'Contenido de la plantilla'}
                                     </label>
-                                    <div className="bg-black/30 border border-white/5 rounded-xl p-3.5 text-xs text-slate-300 whitespace-pre-wrap max-h-40 overflow-y-auto leading-relaxed">
+                                    <div className="bg-admin-elevated/70 border border-admin-border rounded-xl p-3.5 text-xs text-admin-fg-secondary whitespace-pre-wrap max-h-40 overflow-y-auto leading-relaxed">
                                         {modalPreviewText}
                                     </div>
                                 </div>

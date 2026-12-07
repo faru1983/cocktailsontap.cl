@@ -189,7 +189,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Sear
 
             <div className="flex justify-between items-start flex-wrap gap-3 mb-4">
                 <div>
-                    <h1 style={{ color: '#f1f5f9', fontSize: '24px', fontWeight: 900, margin: '0 0 3px' }}>
+                    <h1 style={{ color: 'var(--admin-fg)', fontSize: '24px', fontWeight: 900, margin: '0 0 3px' }}>
                         Clientes
                     </h1>
                     <p style={{ color: '#475569', fontSize: '13px', margin: 0 }}>
@@ -205,7 +205,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Sear
                         stage: stage && stage !== 'all' ? stage : undefined,
                     }}
                 >
-                    <SortSelect name="sort_order" className="px-3 py-2 bg-[#1e2433] border border-white/10 rounded-[10px] text-slate-100 text-[13px] outline-none cursor-pointer" defaultValue={`${sort}-${order}`}>
+                    <SortSelect name="sort_order" className="px-3 py-2 bg-admin-surface border border-admin-border rounded-[10px] text-admin-fg text-[13px] outline-none cursor-pointer" defaultValue={`${sort}-${order}`}>
                         <option value="created_at-desc">Recientes primero</option>
                         <option value="last_activity_at-desc">Última actividad</option>
                         <option value="first_name-asc">Nombre (A-Z)</option>
@@ -226,7 +226,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Sear
                         <Link
                             key={tab.key}
                             href={getStageLink(tab.key)}
-                            className={`px-3 py-1.5 rounded-full border text-xs font-bold no-underline transition-colors ${active ? 'border-amber-500/45 text-[#E2A049] bg-[#E2A049]/10' : 'border-white/[0.08] bg-[#1e2433] text-slate-400 hover:text-slate-200'}`}
+                            className={`px-3 py-1.5 rounded-full border text-xs font-bold no-underline transition-colors ${active ? 'border-amber-500/45 text-admin-accent bg-[#E2A049]/10' : 'border-white/[0.08] bg-admin-surface text-admin-fg-secondary hover:text-admin-fg'}`}
                         >
                             {tab.label} ({count})
                         </Link>
@@ -241,13 +241,13 @@ export default async function ClientsPage({ searchParams }: { searchParams: Sear
                     </div>
                 ) : (
                     clients.map((c: any) => (
-                        <Link key={c.id} href={`/admin/clients/${c.id}`} className="bg-[#1e2433] border border-white/[0.06] rounded-[14px] p-3.5 sm:p-4 no-underline flex items-center gap-3.5 transition-colors hover:border-[#E2A049]/35">
+                        <Link key={c.id} href={`/admin/clients/${c.id}`} className="bg-admin-surface border border-white/[0.06] rounded-[14px] p-3.5 sm:p-4 no-underline flex items-center gap-3.5 transition-colors hover:border-[#E2A049]/35">
                             <div className="w-11 h-11 rounded-full shrink-0 bg-gradient-to-br from-[#E2A049] to-[#c8872e] flex items-center justify-center text-[#1a1a2e] font-black text-base">{getAvatarInitial(c.first_name)}</div>
                             <div className="flex-1 min-w-0">
-                                <div className="text-slate-100 text-[15px] font-bold mb-0.5">
+                                <div className="text-admin-fg text-[15px] font-bold mb-0.5">
                                     {c.first_name} {c.last_name || ''}
                                 </div>
-                                <div className="text-slate-500 text-[13px] truncate mb-1">{c.email || 'Sin email'}</div>
+                                <div className="text-admin-muted text-[13px] truncate mb-1">{c.email || 'Sin email'}</div>
                                 <div className="flex gap-3 items-center flex-wrap">
                                     <StageBadge stage={c.lifecycle_stage || 'curious'} />
                                     <span
@@ -257,17 +257,17 @@ export default async function ClientsPage({ searchParams }: { searchParams: Sear
                                         {c.google_contact_id ? 'Sync' : 'Sin sync'}
                                     </span>
                                     {c.phone && (
-                                        <span className="text-slate-600 text-xs">{formatPhoneDisplay(c.phone)}</span>
+                                        <span className="text-admin-muted text-xs">{formatPhoneDisplay(c.phone)}</span>
                                     )}
                                 </div>
                             </div>
-                            <span className="text-[#E2A049] text-lg shrink-0">›</span>
+                            <span className="text-admin-accent text-lg shrink-0">›</span>
                         </Link>
                     ))
                 )}
             </div>
 
-            <div className="hidden md:block bg-[#1e2433] rounded-2xl border border-white/[0.06] overflow-hidden">
+            <div className="hidden md:block bg-admin-surface rounded-2xl border border-white/[0.06] overflow-hidden">
                 <div style={{ overflowX: 'auto' }}>
                     <table>
                         <thead>
@@ -328,7 +328,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Sear
                                     <td
                                         style={{
                                             padding: '14px 20px',
-                                            color: '#f1f5f9',
+                                            color: 'var(--admin-fg)',
                                             fontSize: '14px',
                                             fontWeight: 600,
                                             whiteSpace: 'nowrap',
@@ -345,7 +345,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Sear
                                     <td
                                         style={{
                                             padding: '14px 20px',
-                                            color: '#f1f5f9',
+                                            color: 'var(--admin-fg)',
                                             fontSize: '14px',
                                             fontWeight: 600,
                                             whiteSpace: 'nowrap',
@@ -353,7 +353,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Sear
                                     >
                                         {c.last_name || '—'}
                                     </td>
-                                    <td style={{ padding: '14px 20px', color: '#64748b', fontSize: '13px' }}>
+                                    <td style={{ padding: '14px 20px', color: 'var(--admin-muted)', fontSize: '13px' }}>
                                         {c.email || '—'}
                                         {c.possible_duplicate && (
                                             <span
@@ -371,7 +371,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Sear
                                     <td
                                         style={{
                                             padding: '14px 20px',
-                                            color: '#64748b',
+                                            color: 'var(--admin-muted)',
                                             fontSize: '13px',
                                             whiteSpace: 'nowrap',
                                         }}
@@ -385,7 +385,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Sear
                                         <span
                                             style={{
                                                 fontSize: '12px',
-                                                color: c.google_contact_id ? '#34d399' : '#94a3b8',
+                                                color: c.google_contact_id ? '#34d399' : 'var(--admin-fg-secondary)',
                                             }}
                                         >
                                             {c.google_contact_id ? 'Sincronizado' : '— Sin sync'}
@@ -394,7 +394,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Sear
                                     <td
                                         style={{
                                             padding: '14px 20px',
-                                            color: '#64748b',
+                                            color: 'var(--admin-muted)',
                                             fontSize: '12px',
                                             whiteSpace: 'nowrap',
                                         }}
@@ -412,7 +412,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Sear
                 <div className="flex justify-center items-center gap-2 mt-6">
                     <Link
                         href={getPageLink(currentPage - 1)}
-                        className={`px-4 py-2 rounded-[10px] bg-[#1e2433] border border-white/[0.06] text-slate-400 no-underline text-[13px] font-bold transition-all hover:border-[#E2A049] hover:text-[#E2A049] ${currentPage <= 1 ? 'opacity-40 pointer-events-none' : ''}`}
+                        className={`px-4 py-2 rounded-[10px] bg-admin-surface border border-white/[0.06] text-admin-fg-secondary no-underline text-[13px] font-bold transition-all hover:border-[#E2A049] hover:text-admin-accent ${currentPage <= 1 ? 'opacity-40 pointer-events-none' : ''}`}
                     >
                         Anterior
                     </Link>
@@ -421,7 +421,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Sear
                     </div>
                     <Link
                         href={getPageLink(currentPage + 1)}
-                        className={`px-4 py-2 rounded-[10px] bg-[#1e2433] border border-white/[0.06] text-slate-400 no-underline text-[13px] font-bold transition-all hover:border-[#E2A049] hover:text-[#E2A049] ${currentPage >= totalPages ? 'opacity-40 pointer-events-none' : ''}`}
+                        className={`px-4 py-2 rounded-[10px] bg-admin-surface border border-white/[0.06] text-admin-fg-secondary no-underline text-[13px] font-bold transition-all hover:border-[#E2A049] hover:text-admin-accent ${currentPage >= totalPages ? 'opacity-40 pointer-events-none' : ''}`}
                     >
                         Siguiente
                     </Link>

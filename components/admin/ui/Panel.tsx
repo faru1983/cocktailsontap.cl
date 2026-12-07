@@ -11,19 +11,9 @@ type PanelProps = {
     scroll?: boolean;
 };
 
-const accentMap = {
-    primary: 'bg-primary',
-    event: 'bg-chart-event',
-    direct: 'bg-chart-direct',
-    profit: 'bg-chart-profit',
-    expense: 'bg-chart-expense',
-    neutral: 'bg-slate-500',
-};
-
 export function Panel({
     title,
     subtitle,
-    accent = 'neutral',
     actions,
     children,
     className = '',
@@ -31,14 +21,17 @@ export function Panel({
     scroll = false,
 }: PanelProps) {
     return (
-        <section className={`@container bg-admin-surface rounded-2xl border border-admin-border shadow-xl shadow-black/20 overflow-hidden ${className}`}>
-            <div className="flex flex-col @sm:flex-row @sm:items-start @sm:justify-between gap-3 px-4 py-4 @md:px-6 border-b border-admin-border">
-                <div className="flex items-start gap-3 min-w-0">
-                    <div className={`w-1 h-5 rounded-full shrink-0 mt-1 ${accentMap[accent]}`} />
-                    <div className="min-w-0">
-                        <h2 className="text-white text-base @md:text-lg font-extrabold capitalize truncate">{title}</h2>
-                        {subtitle && <p className="text-slate-500 text-xs @md:text-sm mt-0.5">{subtitle}</p>}
-                    </div>
+        <section
+            className={`@container bg-admin-surface rounded-2xl border border-admin-border overflow-hidden ${className}`}
+        >
+            <div className="flex flex-col @sm:flex-row @sm:items-center @sm:justify-between gap-2.5 px-4 py-3.5 @md:px-6 @md:py-4 border-b border-admin-border">
+                <div className="min-w-0">
+                    <h2 className="text-admin-fg text-base @md:text-[17px] font-bold tracking-tight text-balance">
+                        {title}
+                    </h2>
+                    {subtitle && (
+                        <p className="text-admin-muted text-xs mt-0.5 text-pretty">{subtitle}</p>
+                    )}
                 </div>
                 {actions && <div className="shrink-0">{actions}</div>}
             </div>

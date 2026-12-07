@@ -476,8 +476,8 @@ export default function RemindersClient({
                 <div
                     className={`fixed top-6 right-6 z-[9999] px-5 py-3.5 rounded-xl border shadow-2xl backdrop-blur-md flex items-center gap-3 ${
                         toast.ok
-                            ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
-                            : 'bg-rose-500/15 border-rose-500/30 text-rose-300'
+                            ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-700 admin-dark:text-emerald-300'
+                            : 'bg-rose-500/15 border-rose-500/30 text-rose-700 admin-dark:text-rose-300'
                     }`}
                 >
                     {toast.ok ? <Check size={18} /> : <Info size={18} />}
@@ -487,14 +487,14 @@ export default function RemindersClient({
 
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
                 <div className="flex items-center gap-3">
-                    <div className="p-2.5 rounded-xl bg-[#E2A049]/15 text-[#E2A049]">
+                    <div className="p-2.5 rounded-xl bg-[#E2A049]/15 text-admin-accent">
                         <Bell size={22} />
                     </div>
                     <div>
-                        <h1 className="text-white text-2xl font-black mb-0.5">
+                        <h1 className="text-admin-fg text-2xl font-black mb-0.5">
                             Recordatorios y Notificaciones
                         </h1>
-                        <p className="text-slate-400 text-sm">
+                        <p className="text-admin-fg-secondary text-sm">
                             Seguimiento de cotizaciones, avisos automáticos de Correo + WhatsApp ({whatsappLabel}) e historial unificado
                         </p>
                     </div>
@@ -510,7 +510,7 @@ export default function RemindersClient({
                 )}
             </div>
 
-            <div className="flex gap-1.5 border-b border-white/5 mb-8 pb-3 overflow-x-auto">
+            <div className="flex gap-1.5 border-b border-admin-border mb-8 pb-3 overflow-x-auto">
                 {tabs.map((t) => (
                     <Link
                         key={t.id}
@@ -524,8 +524,8 @@ export default function RemindersClient({
                         }}
                         className={`px-4 py-2 rounded-lg text-sm font-bold transition-all whitespace-nowrap cursor-pointer flex items-center gap-2 no-underline ${
                             tab === t.id
-                                ? 'bg-[#E2A049]/10 text-[#E2A049]'
-                                : 'text-slate-500 hover:text-slate-300'
+                                ? 'bg-[#E2A049]/10 text-admin-accent'
+                                : 'text-admin-muted hover:text-admin-fg-secondary'
                         }`}
                     >
                         {t.icon} {t.label}

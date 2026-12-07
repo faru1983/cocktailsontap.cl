@@ -24,8 +24,8 @@ export default async function ExportarPage() {
     return (
         <div className="pb-16 w-full space-y-6">
             <div>
-                <h1 className="text-white text-2xl md:text-3xl font-black mb-1">Exportar datos</h1>
-                <p className="text-slate-500 text-sm">
+                <h1 className="text-admin-fg text-2xl md:text-3xl font-black mb-1">Exportar datos</h1>
+                <p className="text-admin-muted text-sm">
                     Clientes y cotizaciones con campos, filtros y formatos configurables (Meta Ads, Mailchimp, Excel).
                 </p>
             </div>

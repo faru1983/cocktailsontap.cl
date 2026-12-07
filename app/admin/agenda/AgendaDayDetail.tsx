@@ -80,7 +80,7 @@ export default function AgendaDayDetail({
     if (orders.length === 0) {
         return (
             <div className="bg-admin-surface border border-admin-border rounded-2xl p-6 shadow-xl shadow-black/20">
-                <div className="mb-2 text-sm font-black uppercase tracking-wider text-slate-400">
+                <div className="mb-2 text-sm font-black uppercase tracking-wider text-admin-fg-secondary">
                     {dateLabel}
                 </div>
                 <EmptyState message="No hay instalaciones ni despachos activos para este día con los filtros seleccionados." />
@@ -93,8 +93,8 @@ export default function AgendaDayDetail({
             {/* Cabecera del día + pestañas móviles */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                    <h2 className="text-lg md:text-xl font-black text-white capitalize">{dateLabel}</h2>
-                    <p className="text-sm text-slate-400">
+                    <h2 className="text-lg md:text-xl font-black text-admin-fg capitalize">{dateLabel}</h2>
+                    <p className="text-sm text-admin-fg-secondary">
                         {[
                             totals.eventCount > 0 && `${totals.eventCount} ${totals.eventCount === 1 ? 'evento' : 'eventos'}`,
                             totals.directCount > 0 && `${totals.directCount} ${totals.directCount === 1 ? 'desechable' : 'desechables'}`,
@@ -122,7 +122,7 @@ export default function AgendaDayDetail({
                                 className={`px-3 py-2.5 rounded-lg text-xs sm:text-sm font-black transition-colors ${
                                     active
                                         ? 'bg-primary text-black'
-                                        : 'text-slate-300 hover:text-white hover:bg-white/5'
+                                        : 'text-admin-fg-secondary hover:text-admin-fg hover:bg-admin-elevated'
                                 }`}
                             >
                                 {t.label}
@@ -145,18 +145,18 @@ export default function AgendaDayDetail({
                             <ul className="divide-y divide-admin-border/60">
                                 {totals.eventKegs.map((k) => (
                                     <li key={k.key} className="py-2.5 flex items-center justify-between gap-2 text-sm">
-                                        <span className="font-semibold text-slate-200">
+                                        <span className="font-semibold text-admin-fg">
                                             {k.productName}
                                             {k.variant && (
-                                                <span className="text-slate-400 font-normal"> ({k.variant})</span>
+                                                <span className="text-admin-fg-secondary font-normal"> ({k.variant})</span>
                                             )}
                                             {k.isDisposable && (
-                                                <span className="ml-2 inline-block px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-[10px] font-black text-sky-400 uppercase align-middle">
+                                                <span className="ml-2 inline-block px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-[10px] font-black text-sky-700 admin-dark:text-sky-300 uppercase align-middle">
                                                     Desechable
                                                 </span>
                                             )}
                                         </span>
-                                        <span className="font-black text-white whitespace-nowrap">
+                                        <span className="font-black text-admin-fg whitespace-nowrap">
                                             {k.quantity} × {k.sizeLabel}
                                         </span>
                                     </li>
@@ -168,20 +168,20 @@ export default function AgendaDayDetail({
                     {/* Barriles Desechables (si filtro activo) */}
                     {totals.directKegs.length > 0 && (
                         <div className="bg-admin-surface border border-admin-border rounded-2xl p-5 space-y-3 shadow-xl shadow-black/20">
-                            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-amber-400">
+                            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-amber-700 admin-dark:text-amber-300">
                                 <Package size={15} />
                                 Barriles Desechables 5L
                             </div>
                             <ul className="divide-y divide-admin-border/60">
                                 {totals.directKegs.map((k) => (
                                     <li key={k.key} className="py-2.5 flex items-center justify-between gap-2 text-sm">
-                                        <span className="font-semibold text-slate-200">
+                                        <span className="font-semibold text-admin-fg">
                                             {k.productName}
                                             {k.variant && (
-                                                <span className="text-slate-400 font-normal"> ({k.variant})</span>
+                                                <span className="text-admin-fg-secondary font-normal"> ({k.variant})</span>
                                             )}
                                         </span>
-                                        <span className="font-black text-white whitespace-nowrap">
+                                        <span className="font-black text-admin-fg whitespace-nowrap">
                                             {k.quantity} × {k.sizeLabel}
                                         </span>
                                     </li>
@@ -193,31 +193,31 @@ export default function AgendaDayDetail({
                     {/* Hielo */}
                     {(totals.iceCuboKg > 0 || totals.iceFrappeKg > 0 || totals.iceDispenserKg > 0 || totals.iceBins > 0) && (
                         <div className="bg-admin-surface border border-admin-border rounded-2xl p-5 space-y-3 shadow-xl shadow-black/20">
-                            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-sky-400">
+                            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-sky-700 admin-dark:text-sky-300">
                                 <Snowflake size={15} />
                                 Hielo y Frío
                             </div>
                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                                <div className="bg-black/25 border border-admin-border rounded-xl p-3">
-                                    <div className="text-[11px] font-bold text-slate-400">Hielo Cubo</div>
-                                    <div className="text-lg font-black text-white">{totals.iceCuboKg} kg</div>
+                                <div className="bg-admin-elevated/70 border border-admin-border rounded-xl p-3">
+                                    <div className="text-[11px] font-bold text-admin-fg-secondary">Hielo Cubo</div>
+                                    <div className="text-lg font-black text-admin-fg">{totals.iceCuboKg} kg</div>
                                 </div>
-                                <div className="bg-black/25 border border-admin-border rounded-xl p-3">
-                                    <div className="text-[11px] font-bold text-slate-400">Hielo Frappé</div>
-                                    <div className="text-lg font-black text-white">{totals.iceFrappeKg} kg</div>
+                                <div className="bg-admin-elevated/70 border border-admin-border rounded-xl p-3">
+                                    <div className="text-[11px] font-bold text-admin-fg-secondary">Hielo Frappé</div>
+                                    <div className="text-lg font-black text-admin-fg">{totals.iceFrappeKg} kg</div>
                                 </div>
-                                <div className="bg-black/25 border border-sky-500/30 rounded-xl p-3 col-span-2 sm:col-span-1">
-                                    <div className="text-[11px] font-bold text-sky-300">Hielo Dispensador</div>
-                                    <div className="text-lg font-black text-white">{totals.iceDispenserKg} kg</div>
+                                <div className="bg-admin-elevated/70 border border-sky-500/30 rounded-xl p-3 col-span-2 sm:col-span-1">
+                                    <div className="text-[11px] font-bold text-sky-700 admin-dark:text-sky-300">Hielo Dispensador</div>
+                                    <div className="text-lg font-black text-admin-fg">{totals.iceDispenserKg} kg</div>
                                 </div>
                             </div>
-                            <div className="flex items-center justify-between text-sm pt-1 text-slate-300">
+                            <div className="flex items-center justify-between text-sm pt-1 text-admin-fg-secondary">
                                 <span>Depósitos de hielo</span>
-                                <span className="font-black text-white">{totals.iceBins} u</span>
+                                <span className="font-black text-admin-fg">{totals.iceBins} u</span>
                             </div>
-                            <div className="flex items-center justify-between text-sm text-slate-300">
+                            <div className="flex items-center justify-between text-sm text-admin-fg-secondary">
                                 <span>Palas de hielo</span>
-                                <span className="font-black text-white">{totals.shovels} u</span>
+                                <span className="font-black text-admin-fg">{totals.shovels} u</span>
                             </div>
                         </div>
                     )}
@@ -225,39 +225,39 @@ export default function AgendaDayDetail({
                     {/* Vasos y Copas */}
                     {(totals.pet360 > 0 || totals.vaso450 > 0 || totals.copa480 > 0 || totals.sour200 > 0) && (
                         <div className="bg-admin-surface border border-admin-border rounded-2xl p-5 space-y-3 shadow-xl shadow-black/20">
-                            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-emerald-400">
+                            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-emerald-700 admin-dark:text-emerald-300">
                                 <GlassWater size={15} />
                                 Vasos, Copas y Bombillas
                             </div>
                             <ul className="space-y-2.5 text-sm">
                                 {totals.pet360 > 0 && (
                                     <li className="flex justify-between">
-                                        <span className="text-slate-300">Vasos PET 360 ml (desechables)</span>
-                                        <span className="font-black text-white">{totals.pet360} u</span>
+                                        <span className="text-admin-fg-secondary">Vasos PET 360 ml (desechables)</span>
+                                        <span className="font-black text-admin-fg">{totals.pet360} u</span>
                                     </li>
                                 )}
                                 {totals.vaso450 > 0 && (
                                     <li className="flex justify-between">
-                                        <span className="text-slate-300">Vasos Reutilizables 450 ml</span>
-                                        <span className="font-black text-white">{totals.vaso450} u</span>
+                                        <span className="text-admin-fg-secondary">Vasos Reutilizables 450 ml</span>
+                                        <span className="font-black text-admin-fg">{totals.vaso450} u</span>
                                     </li>
                                 )}
                                 {totals.copa480 > 0 && (
                                     <li className="flex justify-between">
-                                        <span className="text-slate-300">Copas Reutilizables 480 ml</span>
-                                        <span className="font-black text-white">{totals.copa480} u</span>
+                                        <span className="text-admin-fg-secondary">Copas Reutilizables 480 ml</span>
+                                        <span className="font-black text-admin-fg">{totals.copa480} u</span>
                                     </li>
                                 )}
                                 {totals.sour200 > 0 && (
                                     <li className="flex justify-between">
-                                        <span className="text-slate-300">Vasos Pisco Sour 200 ml</span>
-                                        <span className="font-black text-white">{totals.sour200} u</span>
+                                        <span className="text-admin-fg-secondary">Vasos Pisco Sour 200 ml</span>
+                                        <span className="font-black text-admin-fg">{totals.sour200} u</span>
                                     </li>
                                 )}
                                 {totals.straws > 0 && (
                                     <li className="flex justify-between pt-2 border-t border-admin-border/60">
-                                        <span className="text-slate-300">Bombillas</span>
-                                        <span className="font-black text-white">{totals.straws} u</span>
+                                        <span className="text-admin-fg-secondary">Bombillas</span>
+                                        <span className="font-black text-admin-fg">{totals.straws} u</span>
                                     </li>
                                 )}
                             </ul>
@@ -267,63 +267,63 @@ export default function AgendaDayDetail({
                     {/* Equipos y Mobiliario */}
                     {(totals.dispensers > 0 || totals.muros > 0 || totals.tables > 0) && (
                         <div className="bg-admin-surface border border-admin-border rounded-2xl p-5 space-y-3 shadow-xl shadow-black/20">
-                            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-purple-400">
+                            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-purple-700 admin-dark:text-purple-300">
                                 <Wrench size={15} />
                                 Equipos y Mobiliario
                             </div>
                             <ul className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
                                 {totals.dispensers > 0 && (
                                     <li className="flex justify-between">
-                                        <span className="text-slate-300">Dispensadores</span>
-                                        <span className="font-black text-white">{totals.dispensers}</span>
+                                        <span className="text-admin-fg-secondary">Dispensadores</span>
+                                        <span className="font-black text-admin-fg">{totals.dispensers}</span>
                                     </li>
                                 )}
                                 {totals.muros > 0 && (
                                     <li className="flex justify-between">
-                                        <span className="text-slate-300">Muros</span>
-                                        <span className="font-black text-white">{totals.muros}</span>
+                                        <span className="text-admin-fg-secondary">Muros</span>
+                                        <span className="font-black text-admin-fg">{totals.muros}</span>
                                     </li>
                                 )}
                                 {totals.inoxTrays > 0 && (
                                     <li className="flex justify-between">
-                                        <span className="text-slate-300">Bandejas Inox</span>
-                                        <span className="font-black text-white">{totals.inoxTrays}</span>
+                                        <span className="text-admin-fg-secondary">Bandejas Inox</span>
+                                        <span className="font-black text-admin-fg">{totals.inoxTrays}</span>
                                     </li>
                                 )}
                                 {totals.co2Tanks > 0 && (
                                     <li className="flex justify-between">
-                                        <span className="text-slate-300">Regulador + CO₂</span>
-                                        <span className="font-black text-white">{totals.co2Tanks}</span>
+                                        <span className="text-admin-fg-secondary">Regulador + CO₂</span>
+                                        <span className="font-black text-admin-fg">{totals.co2Tanks}</span>
                                     </li>
                                 )}
                                 {totals.acrylics > 0 && (
                                     <li className="flex justify-between">
-                                        <span className="text-slate-300">Acrílicos</span>
-                                        <span className="font-black text-white">{totals.acrylics}</span>
+                                        <span className="text-admin-fg-secondary">Acrílicos</span>
+                                        <span className="font-black text-admin-fg">{totals.acrylics}</span>
                                     </li>
                                 )}
                                 {totals.tables > 0 && (
                                     <li className="flex justify-between">
-                                        <span className="text-slate-300">Mesas</span>
-                                        <span className="font-black text-white">{totals.tables}</span>
+                                        <span className="text-admin-fg-secondary">Mesas</span>
+                                        <span className="font-black text-admin-fg">{totals.tables}</span>
                                     </li>
                                 )}
                                 {totals.tablecloths > 0 && (
                                     <li className="flex justify-between">
-                                        <span className="text-slate-300">Manteles</span>
-                                        <span className="font-black text-white">{totals.tablecloths}</span>
+                                        <span className="text-admin-fg-secondary">Manteles</span>
+                                        <span className="font-black text-admin-fg">{totals.tablecloths}</span>
                                     </li>
                                 )}
                                 {totals.pineapplePlates > 0 && (
                                     <li className="flex justify-between">
-                                        <span className="text-slate-300">Platos Piña</span>
-                                        <span className="font-black text-white">{totals.pineapplePlates}</span>
+                                        <span className="text-admin-fg-secondary">Platos Piña</span>
+                                        <span className="font-black text-admin-fg">{totals.pineapplePlates}</span>
                                     </li>
                                 )}
                                 {totals.tongs > 0 && (
                                     <li className="flex justify-between">
-                                        <span className="text-slate-300">Pinzas</span>
-                                        <span className="font-black text-white">{totals.tongs}</span>
+                                        <span className="text-admin-fg-secondary">Pinzas</span>
+                                        <span className="font-black text-admin-fg">{totals.tongs}</span>
                                     </li>
                                 )}
                             </ul>
@@ -340,20 +340,20 @@ export default function AgendaDayDetail({
                             <ul className="space-y-2.5 text-sm">
                                 {totals.garnishNaranjaPacks > 0 && (
                                     <li className="flex justify-between">
-                                        <span className="text-slate-300">Naranja deshidratada</span>
-                                        <span className="font-black text-white">{totals.garnishNaranjaPacks} packs</span>
+                                        <span className="text-admin-fg-secondary">Naranja deshidratada</span>
+                                        <span className="font-black text-admin-fg">{totals.garnishNaranjaPacks} packs</span>
                                     </li>
                                 )}
                                 {totals.garnishLimonPacks > 0 && (
                                     <li className="flex justify-between">
-                                        <span className="text-slate-300">Limón deshidratado</span>
-                                        <span className="font-black text-white">{totals.garnishLimonPacks} packs</span>
+                                        <span className="text-admin-fg-secondary">Limón deshidratado</span>
+                                        <span className="font-black text-admin-fg">{totals.garnishLimonPacks} packs</span>
                                     </li>
                                 )}
                                 {totals.mintPacks > 0 && (
                                     <li className="flex justify-between">
-                                        <span className="text-slate-300">Menta fresca</span>
-                                        <span className="font-black text-white">{totals.mintPacks} packs</span>
+                                        <span className="text-admin-fg-secondary">Menta fresca</span>
+                                        <span className="font-black text-admin-fg">{totals.mintPacks} packs</span>
                                     </li>
                                 )}
                             </ul>
@@ -363,14 +363,14 @@ export default function AgendaDayDetail({
                     {/* Ítems personalizados */}
                     {totals.customItems.length > 0 && (
                         <div className="bg-admin-surface border border-admin-border rounded-2xl p-5 space-y-3 shadow-xl shadow-black/20">
-                            <div className="text-xs font-black uppercase tracking-wider text-slate-300">
+                            <div className="text-xs font-black uppercase tracking-wider text-admin-fg-secondary">
                                 Ítems Adicionales / Personalizados
                             </div>
                             <ul className="space-y-1.5 text-xs">
                                 {totals.customItems.map((c) => (
                                     <li key={c.label} className="flex justify-between">
-                                        <span className="text-slate-300">{c.label}</span>
-                                        <span className="font-black text-white">{c.quantity} u</span>
+                                        <span className="text-admin-fg-secondary">{c.label}</span>
+                                        <span className="font-black text-admin-fg">{c.quantity} u</span>
                                     </li>
                                 ))}
                             </ul>
@@ -398,9 +398,9 @@ export default function AgendaDayDetail({
                                   : 'Dispensador';
                         const laneBadgeClass =
                             breakdown.lane === 'muro'
-                                ? 'bg-purple-500/15 text-purple-300 border-purple-500/30'
+                                ? 'bg-purple-500/15 text-purple-700 admin-dark:text-purple-300 border-purple-500/30'
                                 : breakdown.lane === 'direct'
-                                  ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                                  ? 'bg-amber-500/15 text-amber-700 admin-dark:text-amber-300 border-amber-500/30'
                                   : 'bg-primary/15 text-primary border-primary/30';
 
                         return (
@@ -413,20 +413,20 @@ export default function AgendaDayDetail({
                                                 {laneLabel}
                                             </span>
                                             {quote.start_time && (
-                                                <span className="inline-flex items-center gap-1 text-xs font-black text-white">
+                                                <span className="inline-flex items-center gap-1 text-xs font-black text-admin-fg">
                                                     <Clock size={13} className="text-primary" />
                                                     {quote.start_time}
                                                 </span>
                                             )}
                                             {breakdown.lane !== 'direct' && (
-                                                <span className="px-2 py-0.5 rounded-md bg-white/5 text-[10px] font-bold text-slate-300">
+                                                <span className="px-2 py-0.5 rounded-md bg-admin-elevated text-[10px] font-bold text-admin-fg-secondary">
                                                     {breakdown.glasses.mode === 'reusable' ? 'Reutilizables' : 'Vasos PET'}
                                                     {breakdown.glasses.guestsUsed > 0 &&
                                                         ` · ${breakdown.glasses.guestsUsed}${breakdown.glasses.guestsEstimated ? ' est.' : ''} inv.`}
                                                 </span>
                                             )}
                                         </div>
-                                        <h3 className="text-base font-black text-white mt-1.5">
+                                        <h3 className="text-base font-black text-admin-fg mt-1.5">
                                             {quote.client_name} {quote.client_lastname}
                                         </h3>
                                     </div>
@@ -434,7 +434,7 @@ export default function AgendaDayDetail({
                                     {!isReadOnly && (
                                         <Link
                                             href={`/admin/quotes/${quote.id}`}
-                                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] font-bold text-slate-200"
+                                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-admin-elevated hover:bg-admin-elevated text-[11px] font-bold text-admin-fg"
                                         >
                                             Ver ficha
                                             <ExternalLink size={12} />
@@ -444,15 +444,15 @@ export default function AgendaDayDetail({
 
                                 {/* Alerta saldo pendiente */}
                                 {breakdown.pendingBalance > 0 && (
-                                    <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 font-bold">
+                                    <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-700 admin-dark:text-rose-300 font-bold">
                                         <AlertCircle size={14} className="shrink-0" />
                                         Saldo pendiente por cobrar: {formatCLP(breakdown.pendingBalance)}
                                     </div>
                                 )}
 
                                 {/* Dirección y acciones de contacto rápido */}
-                                <div className="bg-black/25 border border-admin-border rounded-xl p-3 space-y-2.5">
-                                    <div className="flex items-start gap-2 text-xs text-slate-200">
+                                <div className="bg-admin-elevated/70 border border-admin-border rounded-xl p-3 space-y-2.5">
+                                    <div className="flex items-start gap-2 text-xs text-admin-fg">
                                         <MapPin size={14} className="text-primary shrink-0 mt-0.5" />
                                         <span>{fullAddress || comuna || 'Dirección por confirmar'}</span>
                                     </div>
@@ -463,7 +463,7 @@ export default function AgendaDayDetail({
                                                     href={buildMapsUrl(fullAddress || comuna || '')}
                                                     target="_blank"
                                                     rel="noreferrer"
-                                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] font-bold text-slate-200"
+                                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-admin-elevated hover:bg-admin-elevated text-[11px] font-bold text-admin-fg"
                                                 >
                                                     <Navigation size={12} />
                                                     Maps
@@ -472,7 +472,7 @@ export default function AgendaDayDetail({
                                                     href={buildWazeUrl(fullAddress || comuna || '')}
                                                     target="_blank"
                                                     rel="noreferrer"
-                                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] font-bold text-slate-200"
+                                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-admin-elevated hover:bg-admin-elevated text-[11px] font-bold text-admin-fg"
                                                 >
                                                     <Navigation size={12} />
                                                     Waze
@@ -482,7 +482,7 @@ export default function AgendaDayDetail({
                                         {quote.client_phone && (
                                             <a
                                                 href={`tel:${quote.client_phone}`}
-                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] font-bold text-slate-200"
+                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-admin-elevated hover:bg-admin-elevated text-[11px] font-bold text-admin-fg"
                                             >
                                                 <Phone size={12} />
                                                 Llamar
@@ -493,7 +493,7 @@ export default function AgendaDayDetail({
                                                 href={`https://wa.me/${waDigits}`}
                                                 target="_blank"
                                                 rel="noreferrer"
-                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-[11px] font-bold text-emerald-300"
+                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-[11px] font-bold text-emerald-700 admin-dark:text-emerald-300"
                                             >
                                                 <MessageCircle size={12} />
                                                 WhatsApp
@@ -512,7 +512,7 @@ export default function AgendaDayDetail({
                                 {/* Barriles del pedido */}
                                 {breakdown.kegs.length > 0 && (
                                     <div className="space-y-1.5">
-                                        <div className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                                        <div className="text-[10px] font-black uppercase tracking-wider text-admin-fg-secondary">
                                             Barriles ({breakdown.totalLiters} L)
                                         </div>
                                         <div className="flex flex-wrap gap-1.5">
@@ -521,8 +521,8 @@ export default function AgendaDayDetail({
                                                     key={k.key}
                                                     className={`px-2.5 py-1 rounded-lg border text-xs font-bold ${
                                                         k.isDisposable
-                                                            ? 'bg-sky-500/10 border-sky-500/35 text-sky-300'
-                                                            : 'bg-white/5 border-admin-border text-white'
+                                                            ? 'bg-sky-500/10 border-sky-500/35 text-sky-700 admin-dark:text-sky-300'
+                                                            : 'bg-admin-elevated border-admin-border text-admin-fg'
                                                     }`}
                                                 >
                                                     {k.quantity} × {k.sizeLabel} {k.productName}
@@ -537,7 +537,7 @@ export default function AgendaDayDetail({
                                 {/* Extras / adicionales del pedido (ej. vasos, bombillas o ítems personalizados) */}
                                 {breakdown.customItems.length > 0 && (
                                     <div className="space-y-1.5">
-                                        <div className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                                        <div className="text-[10px] font-black uppercase tracking-wider text-admin-fg-secondary">
                                             Extras del pedido
                                         </div>
                                         <div className="flex flex-wrap gap-1.5">
@@ -556,10 +556,10 @@ export default function AgendaDayDetail({
 
                                 {/* Despacho en pedidos desechables */}
                                 {breakdown.lane === 'direct' && (
-                                    <div className="text-[11px] text-slate-400 pt-1 border-t border-admin-border/60 flex flex-wrap items-center gap-2">
+                                    <div className="text-[11px] text-admin-fg-secondary pt-1 border-t border-admin-border/60 flex flex-wrap items-center gap-2">
                                         <span>
                                             Entrega:{' '}
-                                            <strong className="text-slate-200">
+                                            <strong className="text-admin-fg">
                                                 {quote.dispatch_mode === 'blue_express'
                                                     ? 'Blue Express'
                                                     : quote.dispatch_carrier_name || 'Reparto propio'}
@@ -575,8 +575,8 @@ export default function AgendaDayDetail({
                                 {breakdown.lane !== 'direct' && (
                                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-admin-border/60 text-[11px]">
                                         <div>
-                                            <span className="text-slate-400 block">Hielo</span>
-                                            <span className="font-bold text-white">
+                                            <span className="text-admin-fg-secondary block">Hielo</span>
+                                            <span className="font-bold text-admin-fg">
                                                 {[
                                                     breakdown.iceCuboKg > 0 && `${breakdown.iceCuboKg}kg Cubo`,
                                                     breakdown.iceFrappeKg > 0 && `${breakdown.iceFrappeKg}kg Frappé`,
@@ -587,8 +587,8 @@ export default function AgendaDayDetail({
                                             </span>
                                         </div>
                                         <div>
-                                            <span className="text-slate-400 block">Vasos / Copas</span>
-                                            <span className="font-bold text-white">
+                                            <span className="text-admin-fg-secondary block">Vasos / Copas</span>
+                                            <span className="font-bold text-admin-fg">
                                                 {[
                                                     breakdown.glasses.pet360 > 0 && `${breakdown.glasses.pet360} PET`,
                                                     breakdown.glasses.vaso450 > 0 && `${breakdown.glasses.vaso450} Vaso 450`,
@@ -600,8 +600,8 @@ export default function AgendaDayDetail({
                                             </span>
                                         </div>
                                         <div>
-                                            <span className="text-slate-400 block">Equipos</span>
-                                            <span className="font-bold text-white">
+                                            <span className="text-admin-fg-secondary block">Equipos</span>
+                                            <span className="font-bold text-admin-fg">
                                                 {breakdown.equipment.muros > 0
                                                     ? `1 Muro · ${breakdown.equipment.tables} mesa`
                                                     : `${breakdown.equipment.dispensers} disp. · ${breakdown.equipment.tables} mesa`}
@@ -609,8 +609,8 @@ export default function AgendaDayDetail({
                                             </span>
                                         </div>
                                         <div>
-                                            <span className="text-slate-400 block">Garnish / Bomb.</span>
-                                            <span className="font-bold text-white">
+                                            <span className="text-admin-fg-secondary block">Garnish / Bomb.</span>
+                                            <span className="font-bold text-admin-fg">
                                                 {[
                                                     breakdown.garnishNaranjaPacks > 0 && `${breakdown.garnishNaranjaPacks} Nar.`,
                                                     breakdown.garnishLimonPacks > 0 && `${breakdown.garnishLimonPacks} Lim.`,
@@ -634,22 +634,22 @@ export default function AgendaDayDetail({
                 <div className="space-y-4">
                     <div className="bg-admin-surface border border-admin-border rounded-2xl p-5 space-y-3 shadow-xl shadow-black/20">
                         <div className="flex items-center justify-between gap-2">
-                            <div className="text-xs font-bold text-slate-200">
+                            <div className="text-xs font-bold text-admin-fg">
                                 Progreso de carga: <span className="text-primary font-black">{checkedCount} de {totalChecklistItems}</span> ({progressPct}%)
-                                {savingChecklist && <span className="ml-2 text-[10px] text-slate-400">Guardando...</span>}
+                                {savingChecklist && <span className="ml-2 text-[10px] text-admin-fg-secondary">Guardando...</span>}
                             </div>
                             {checkedCount > 0 && (
                                 <button
                                     type="button"
                                     onClick={onResetChecklist}
-                                    className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-400 hover:text-white"
+                                    className="inline-flex items-center gap-1 text-[11px] font-bold text-admin-fg-secondary hover:text-admin-fg"
                                 >
                                     <RotateCcw size={12} />
                                     Reiniciar
                                 </button>
                             )}
                         </div>
-                        <div className="w-full h-2.5 rounded-full bg-black/40 overflow-hidden">
+                        <div className="w-full h-2.5 rounded-full bg-admin-elevated/70 overflow-hidden">
                             <div
                                 className="h-full bg-primary transition-all duration-300"
                                 style={{ width: `${progressPct}%` }}
@@ -669,9 +669,9 @@ export default function AgendaDayDetail({
                                   : 'Dispensador';
                         const laneBadgeClass =
                             orderGroup.lane === 'muro'
-                                ? 'bg-purple-500/15 text-purple-300 border-purple-500/30'
+                                ? 'bg-purple-500/15 text-purple-700 admin-dark:text-purple-300 border-purple-500/30'
                                 : orderGroup.lane === 'direct'
-                                  ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+                                  ? 'bg-sky-500/15 text-sky-700 admin-dark:text-sky-300 border-sky-500/30'
                                   : 'bg-primary/15 text-primary border-primary/30';
 
                         return (
@@ -682,21 +682,21 @@ export default function AgendaDayDetail({
                                             <span className={`px-2 py-0.5 rounded-md border text-[10px] font-black uppercase ${laneBadgeClass}`}>
                                                 {laneLabel}
                                             </span>
-                                            <h3 className="text-base font-black text-white">{orderGroup.title}</h3>
+                                            <h3 className="text-base font-black text-admin-fg">{orderGroup.title}</h3>
                                         </div>
                                         {orderGroup.subtitle && (
-                                            <p className="text-xs text-slate-400 mt-0.5">{orderGroup.subtitle}</p>
+                                            <p className="text-xs text-admin-fg-secondary mt-0.5">{orderGroup.subtitle}</p>
                                         )}
                                     </div>
 
                                     <div className="flex items-center gap-2">
-                                        <span className={`text-xs font-black ${allDone ? 'text-emerald-400' : 'text-slate-300'}`}>
+                                        <span className={`text-xs font-black ${allDone ? 'text-emerald-700 admin-dark:text-emerald-300' : 'text-admin-fg-secondary'}`}>
                                             {groupChecked}/{orderGroup.items.length}
                                         </span>
                                         <button
                                             type="button"
                                             onClick={() => onToggleManyChecklistKeys(groupKeys, !allDone)}
-                                            className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] font-bold text-slate-200"
+                                            className="px-2.5 py-1 rounded-lg bg-admin-elevated hover:bg-admin-elevated text-[11px] font-bold text-admin-fg"
                                         >
                                             {allDone ? 'Desmarcar' : 'Marcar todo'}
                                         </button>
@@ -713,21 +713,21 @@ export default function AgendaDayDetail({
                                                 onClick={() => onToggleChecklistKey(item.key)}
                                                 className={`w-full flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl border text-left transition-colors ${
                                                     checked
-                                                        ? 'bg-emerald-500/10 border-emerald-500/30 text-slate-400'
-                                                        : 'bg-black/25 border-admin-border hover:border-slate-600 text-white'
+                                                        ? 'bg-emerald-500/10 border-emerald-500/30 text-admin-fg-secondary'
+                                                        : 'bg-admin-elevated/70 border-admin-border hover:border-admin-border-strong text-admin-fg'
                                                 }`}
                                             >
                                                 <div className="flex items-center gap-3 min-w-0">
                                                     {checked ? (
-                                                        <CheckSquare size={18} className="text-emerald-400 shrink-0" />
+                                                        <CheckSquare size={18} className="text-emerald-700 admin-dark:text-emerald-300 shrink-0" />
                                                     ) : (
-                                                        <Square size={18} className="text-slate-500 shrink-0" />
+                                                        <Square size={18} className="text-admin-muted shrink-0" />
                                                     )}
                                                     <span className={`text-sm font-bold truncate ${checked ? 'line-through' : ''}`}>
                                                         {item.label}
                                                     </span>
                                                 </div>
-                                                <span className={`text-sm font-black whitespace-nowrap ${checked ? 'text-emerald-400/80' : 'text-primary'}`}>
+                                                <span className={`text-sm font-black whitespace-nowrap ${checked ? 'text-emerald-700 admin-dark:text-emerald-300/80' : 'text-primary'}`}>
                                                     {item.detail}
                                                 </span>
                                             </button>

@@ -15,9 +15,10 @@ import {
     type LaneFilter,
     type RawQuoteRow,
 } from '@/lib/adminStatsServer';
+import { costRecipe, type RecipeItemLike } from '@/lib/services/productionService';
 
 export const metadata: Metadata = {
-    title: 'Estadisticas - Admin | Cocktails on Tap',
+    title: 'Estadísticas - Admin | Cocktails on Tap',
 };
 
 export const dynamic = 'force-dynamic';
@@ -77,11 +78,11 @@ export default async function EstadisticasPage({ searchParams }: { searchParams:
     const fetchStart = `${year - 2}-01-01`;
     const fetchEnd = getYearBounds(year).endDate;
 
-    const [quotesRes, expensesRes] = await Promise.all([
+    const [quotesRes, expensesRes, recipesRes] = await Promise.all([
         db
             .from('quotes')
             .select(
-                'id, client_id, status, total_price, event_date, created_at, client_name, client_lastname, comuna_name, comuna_other, dispenser, service_type, quote_items(quote_id, product_name, quantity, offer_price_at_time, size)'
+                'id, client_id, status, total_price, event_date, created_at, client_name, client_lastname, comuna_name, comuna_other, dispenser, service_type, source, payments, quote_items(quote_id, product_id, product_name, quantity, offer_price_at_time, size)'
             )
             .gte('event_date', fetchStart)
             .lte('event_date', fetchEnd),
@@ -89,16 +90,31 @@ export default async function EstadisticasPage({ searchParams }: { searchParams:
             .from('expenses')
             .select('id, amount, expense_date, expense_categories(name), expense_subcategories(name)')
             .gte('expense_date', fetchStart),
+        db
+            .from('recipes')
+            .select('product_id, base_liters, recipe_items(ingredient_id, qty_base, applies_to, ingredients(id, name, category, format_qty, format_unit, format_price))'),
     ]);
 
     const rawQuotes = (quotesRes.data || []) as any[];
-    const quotes = rawQuotes.map(({ quote_items: _items, ...q }) => q) as RawQuoteRow[];
+    const quotes = rawQuotes.map(({ quote_items: _items, ...q }) => ({
+        ...q,
+        payments: Array.isArray(q.payments) ? q.payments : [],
+    })) as RawQuoteRow[];
     const quoteItems = rawQuotes.flatMap((q) => q.quote_items || []);
     const expenses = ((expensesRes.data || []) as RawExpense[]).map((e) => ({
         ...e,
         category_name: getRelationName(e.expense_categories, 'Otro'),
         subcategory_name: getRelationName(e.expense_subcategories, 'General'),
     }));
+
+    const recipeCostPerLiterByProductId = new Map<string, number>();
+    for (const r of (recipesRes.data || []) as any[]) {
+        if (!r.product_id || !Array.isArray(r.recipe_items)) continue;
+        const { perLiter } = costRecipe(r.recipe_items as RecipeItemLike[], Number(r.base_liters) || 5, 'all');
+        if (perLiter > 0) {
+            recipeCostPerLiterByProductId.set(r.product_id, perLiter);
+        }
+    }
 
     const ranges = periodRanges(selectedMonth, tab);
     const mode = tab === 'anual' ? 'annual' : 'monthly';
@@ -115,7 +131,8 @@ export default async function EstadisticasPage({ searchParams }: { searchParams:
             ranges.yoyStart,
             ranges.yoyEnd,
             'all',
-            mode === 'annual' ? 'annual' : 'weekly'
+            mode === 'annual' ? 'annual' : 'weekly',
+            recipeCostPerLiterByProductId
         ),
         event: buildStatsBundleForPeriod(
             quotes,
@@ -128,7 +145,8 @@ export default async function EstadisticasPage({ searchParams }: { searchParams:
             ranges.yoyStart,
             ranges.yoyEnd,
             'event',
-            mode === 'annual' ? 'annual' : 'weekly'
+            mode === 'annual' ? 'annual' : 'weekly',
+            recipeCostPerLiterByProductId
         ),
         direct: buildStatsBundleForPeriod(
             quotes,
@@ -141,7 +159,8 @@ export default async function EstadisticasPage({ searchParams }: { searchParams:
             ranges.yoyStart,
             ranges.yoyEnd,
             'direct',
-            mode === 'annual' ? 'annual' : 'weekly'
+            mode === 'annual' ? 'annual' : 'weekly',
+            recipeCostPerLiterByProductId
         ),
     };
 
@@ -161,7 +180,7 @@ export default async function EstadisticasPage({ searchParams }: { searchParams:
     const operations = buildOperationsPayload(quotes, quoteItems);
 
     return (
-        <main className="p-0 animate-fade-in">
+        <main className="p-0">
             <StatsClient
                 bundles={bundles}
                 laneComparison={laneComparison}

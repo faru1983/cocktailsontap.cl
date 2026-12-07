@@ -79,7 +79,7 @@ export default function AdminSearchForm({
                         autoCorrect="off"
                         autoCapitalize="none"
                         spellCheck={false}
-                        className="w-full h-full border border-white/10 rounded-[10px] bg-[#1e2433] text-slate-100 pl-3.5 pr-[72px] py-2.5 sm:py-2 text-base sm:text-sm outline-none transition-colors focus:border-[#E2A049] placeholder:text-slate-500 [&::-webkit-search-cancel-button]:hidden"
+                        className="w-full h-full border border-admin-border rounded-xl bg-admin-surface text-admin-fg pl-3.5 pr-[72px] py-2.5 sm:py-2 text-base sm:text-sm outline-none transition-colors focus:border-primary placeholder:text-admin-muted [&::-webkit-search-cancel-button]:hidden"
                     />
                     <div className="absolute inset-y-0 right-1 flex items-center gap-0.5">
                         {value.trim().length > 0 && (
@@ -88,18 +88,18 @@ export default function AdminSearchForm({
                                 onClick={handleClear}
                                 aria-label="Limpiar búsqueda"
                                 title="Limpiar búsqueda"
-                                className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-100 hover:bg-white/5 transition-colors cursor-pointer bg-transparent border-none"
+                                className="w-8 h-8 flex items-center justify-center rounded-lg text-admin-muted hover:text-admin-fg hover:bg-admin-elevated transition-colors cursor-pointer bg-transparent border-none"
                             >
-                                <X size={15} />
+                                <X size={15} aria-hidden="true" />
                             </button>
                         )}
                         <button
                             type="submit"
                             aria-label="Buscar"
                             title="Buscar"
-                            className="w-8 h-8 flex items-center justify-center rounded-lg text-[#E2A049] hover:bg-[#E2A049]/15 transition-colors cursor-pointer bg-transparent border-none"
+                            className="w-8 h-8 flex items-center justify-center rounded-lg text-admin-accent hover:bg-admin-accent-soft transition-colors cursor-pointer bg-transparent border-none"
                         >
-                            <Search size={16} />
+                            <Search size={16} aria-hidden="true" />
                         </button>
                     </div>
                 </div>

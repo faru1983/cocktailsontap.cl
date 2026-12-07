@@ -54,7 +54,7 @@ type QuotePayment = NonNullable<Quote['payments']>[number];
 
 const statusFlow = ['draft', 'confirmed', 'in_delivery', 'completed', 'cancelled'];
 const statusBadge: Record<string, { label: string; shortLabel: string; color: string; bg: string }> = {
-    draft: { label: 'Borrador', shortLabel: 'Borrador', color: '#94a3b8', bg: 'rgba(148,163,184,0.15)' },
+    draft: { label: 'Borrador', shortLabel: 'Borrador', color: 'var(--admin-fg-secondary)', bg: 'rgba(148,163,184,0.15)' },
     confirmed: { label: 'Confirmada', shortLabel: 'Confirm.', color: '#34d399', bg: 'rgba(52,211,153,0.15)' },
     in_delivery: { label: 'En reparto', shortLabel: 'Reparto', color: '#38bdf8', bg: 'rgba(56,189,248,0.15)' },
     completed: { label: 'Completada', shortLabel: 'Completa', color: '#a78bfa', bg: 'rgba(167,139,250,0.15)' },
@@ -101,8 +101,8 @@ const actionBtnStyle = (variant: 'primary' | 'secondary' | 'ghost' = 'secondary'
             cursor: 'pointer',
             fontFamily: 'inherit',
             border: '1px solid rgba(255,255,255,0.1)',
-            background: 'rgba(255,255,255,0.04)',
-            color: '#f1f5f9',
+            background: 'var(--admin-border)',
+            color: 'var(--admin-fg)',
         };
     }
     return {
@@ -606,7 +606,7 @@ export default function QuoteDetailClient({
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '20px',
-                    color: '#94a3b8',
+                    color: 'var(--admin-fg-secondary)',
                     textAlign: 'center',
                 }}
             >
@@ -668,7 +668,7 @@ export default function QuoteDetailClient({
                         <ArrowLeft size={16} /> Cotizaciones
                     </Link>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                        <h1 style={{ color: '#f1f5f9', fontSize: '20px', fontWeight: 900, margin: 0 }}>
+                        <h1 style={{ color: 'var(--admin-fg)', fontSize: '20px', fontWeight: 900, margin: 0 }}>
                             {quote.service_type === 'direct' && (
                                 <Package
                                     size={18}
@@ -683,7 +683,7 @@ export default function QuoteDetailClient({
                             </Link>
                         </h1>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                            <span style={{ color: '#64748b', fontSize: '12px', fontWeight: 600 }}>
+                            <span style={{ color: 'var(--admin-muted)', fontSize: '12px', fontWeight: 600 }}>
                                 ({formatDateWithDashes(String(quote.created_at))})
                             </span>
                             <span
@@ -738,7 +738,7 @@ export default function QuoteDetailClient({
                         style={{
                             padding: '8px 12px',
                             borderRadius: '10px',
-                            background: waUrl ? 'rgba(37,211,102,0.12)' : 'rgba(255,255,255,0.03)',
+                            background: waUrl ? 'rgba(37,211,102,0.12)' : 'var(--admin-border)',
                             color: waUrl ? '#25D366' : '#475569',
                             display: 'flex',
                             alignItems: 'center',
@@ -775,7 +775,7 @@ export default function QuoteDetailClient({
             {/* Barra de acciones unificada */}
             <div
                 style={{
-                    background: '#1e2433',
+                    background: 'var(--admin-surface)',
                     borderRadius: '16px',
                     border: '1px solid rgba(255,255,255,0.06)',
                     padding: '18px 20px',
@@ -794,7 +794,7 @@ export default function QuoteDetailClient({
                 >
                     <h3
                         style={{
-                            color: '#f1f5f9',
+                            color: 'var(--admin-fg)',
                             fontSize: '12px',
                             fontWeight: 800,
                             margin: 0,
@@ -907,7 +907,7 @@ export default function QuoteDetailClient({
                             style={{
                                 ...actionBtnStyle('secondary'),
                                 color: quote.review_email_sent ? '#475569' : '#a78bfa',
-                                borderColor: quote.review_email_sent ? 'rgba(255,255,255,0.1)' : 'rgba(167,139,250,0.3)',
+                                borderColor: quote.review_email_sent ? 'var(--admin-border-strong)' : 'rgba(167,139,250,0.3)',
                                 opacity: isPending || isEditing ? 0.5 : 1,
                             }}
                         >
@@ -958,47 +958,47 @@ export default function QuoteDetailClient({
             {/* Modal pago */}
             {showPayModal && (
                 <div className="fixed inset-0 bg-black/70 z-[1000] flex items-center justify-center backdrop-blur-sm p-5">
-                    <form className="bg-[#1e2433] border border-white/10 rounded-[20px] w-full max-w-[450px] p-7 shadow-2xl" onSubmit={handleAddPayment}>
-                        <h2 style={{ color: '#f1f5f9', fontSize: '18px', margin: '0 0 20px' }}>Registrar pago</h2>
+                    <form className="bg-admin-surface border border-admin-border rounded-[20px] w-full max-w-[450px] p-7 shadow-2xl" onSubmit={handleAddPayment}>
+                        <h2 style={{ color: 'var(--admin-fg)', fontSize: '18px', margin: '0 0 20px' }}>Registrar pago</h2>
                         <div className="mb-4">
-                            <label className="block text-slate-500 text-[11px] font-bold uppercase mb-1.5">Monto (CLP)</label>
+                            <label className="block text-admin-muted text-[11px] font-bold uppercase mb-1.5">Monto (CLP)</label>
                             <input
                                 name="amount"
                                 type="number"
                                 required
-                                className="w-full p-3 bg-black/20 border border-white/10 rounded-[10px] text-white outline-none focus:border-[#E2A049]"
+                                className="w-full p-3 bg-admin-elevated/70 border border-admin-border rounded-[10px] text-admin-fg outline-none focus:border-[#E2A049]"
                                 placeholder={`Ej: ${balance > 0 ? balance : 50000}`}
                                 autoFocus
                             />
                         </div>
                         <div className="mb-4">
-                            <label className="block text-slate-500 text-[11px] font-bold uppercase mb-1.5">Fecha</label>
+                            <label className="block text-admin-muted text-[11px] font-bold uppercase mb-1.5">Fecha</label>
                             <input
                                 name="date"
                                 type="date"
                                 required
-                                className="w-full p-3 bg-black/20 border border-white/10 rounded-[10px] text-white outline-none focus:border-[#E2A049]"
+                                className="w-full p-3 bg-admin-elevated/70 border border-admin-border rounded-[10px] text-admin-fg outline-none focus:border-[#E2A049]"
                                 defaultValue={new Date().toLocaleDateString('en-CA')}
                             />
                         </div>
                         <div className="mb-4">
-                            <label className="block text-slate-500 text-[11px] font-bold uppercase mb-1.5">Glosa / Tipo</label>
+                            <label className="block text-admin-muted text-[11px] font-bold uppercase mb-1.5">Glosa / Tipo</label>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#f1f5f9', fontSize: '13px' }}>
+                                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--admin-fg)', fontSize: '13px' }}>
                                     <input type="radio" checked={payNoteType === 'full'} onChange={() => setPayNoteType('full')} />
                                     {(quote.payments?.length || 0) > 0 ? 'Pago de saldo' : 'Transferencia total'}
                                 </label>
-                                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#f1f5f9', fontSize: '13px' }}>
+                                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--admin-fg)', fontSize: '13px' }}>
                                     <input type="radio" checked={payNoteType === 'partial'} onChange={() => setPayNoteType('partial')} />
                                     Abono transferencia
                                 </label>
-                                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#f1f5f9', fontSize: '13px' }}>
+                                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--admin-fg)', fontSize: '13px' }}>
                                     <input type="radio" checked={payNoteType === 'custom'} onChange={() => setPayNoteType('custom')} />
                                     Otro
                                 </label>
                                 {payNoteType === 'custom' && (
                                     <input
-                                        className="w-full p-3 bg-black/20 border border-white/10 rounded-[10px] text-white outline-none focus:border-[#E2A049]"
+                                        className="w-full p-3 bg-admin-elevated/70 border border-admin-border rounded-[10px] text-admin-fg outline-none focus:border-[#E2A049]"
                                         value={payCustomNote}
                                         onChange={(e) => setPayCustomNote(e.target.value)}
                                         placeholder="Texto libre"
@@ -1006,10 +1006,10 @@ export default function QuoteDetailClient({
                                 )}
                             </div>
                         </div>
-                        <label className="flex items-center justify-between gap-3 cursor-pointer mt-4 p-3 rounded-xl border border-white/10 bg-black/20">
-                            <span className="text-xs text-slate-300 leading-snug">
-                                <strong className="text-white font-bold block">Notificar al cliente</strong>
-                                <span className="block text-[11px] text-slate-400 mt-0.5">
+                        <label className="flex items-center justify-between gap-3 cursor-pointer mt-4 p-3 rounded-xl border border-admin-border bg-admin-elevated/70">
+                            <span className="text-xs text-admin-fg-secondary leading-snug">
+                                <strong className="text-admin-fg font-bold block">Notificar al cliente</strong>
+                                <span className="block text-[11px] text-admin-fg-secondary mt-0.5">
                                     Envía email y WhatsApp de confirmación de pago.
                                 </span>
                             </span>
@@ -1020,11 +1020,11 @@ export default function QuoteDetailClient({
                                     checked={notifyClientOnPay}
                                     onChange={(e) => setNotifyClientOnPay(e.target.checked)}
                                 />
-                                <span className="w-10 h-5 bg-white/10 rounded-full peer peer-checked:bg-[#E2A049] transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5" />
+                                <span className="w-10 h-5 bg-admin-elevated rounded-full peer peer-checked:bg-[#E2A049] transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5" />
                             </span>
                         </label>
                         <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
-                            <button type="button" className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-[13px] font-bold cursor-pointer bg-white/5 text-slate-400 border border-white/10 hover:bg-white/10 transition-colors" onClick={() => setShowPayModal(false)}>
+                            <button type="button" className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-[13px] font-bold cursor-pointer bg-admin-elevated text-admin-fg-secondary border border-admin-border hover:bg-admin-elevated transition-colors" onClick={() => setShowPayModal(false)}>
                                 Cancelar
                             </button>
                             <button type="submit" disabled={isPending} className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-[13px] font-bold cursor-pointer border-none bg-[#E2A049] text-[#1a1a2e] hover:bg-[#c88830] transition-colors disabled:opacity-50">
@@ -1038,15 +1038,15 @@ export default function QuoteDetailClient({
             {/* Modal confirmar completada (cuando auto-reseña está activa) */}
             {showCompleteModal && (
                 <div className="fixed inset-0 bg-black/70 z-[1000] flex items-center justify-center backdrop-blur-sm p-5">
-                    <div className="bg-[#1e2433] border border-white/10 rounded-[20px] w-full max-w-[440px] p-7 shadow-2xl">
-                        <h2 style={{ color: '#f1f5f9', fontSize: '18px', margin: '0 0 10px' }}>¿Cambiar estado a &quot;Completada&quot;?</h2>
-                        <p className="text-xs text-slate-400 mb-5 leading-relaxed">
+                    <div className="bg-admin-surface border border-admin-border rounded-[20px] w-full max-w-[440px] p-7 shadow-2xl">
+                        <h2 style={{ color: 'var(--admin-fg)', fontSize: '18px', margin: '0 0 10px' }}>¿Cambiar estado a &quot;Completada&quot;?</h2>
+                        <p className="text-xs text-admin-fg-secondary mb-5 leading-relaxed">
                             El envío automático de reseñas está activo en configuración.
                         </p>
-                        <label className="flex items-center justify-between gap-3 cursor-pointer p-3.5 rounded-xl border border-white/10 bg-black/20">
-                            <span className="text-xs text-slate-300 leading-snug">
-                                <strong className="text-white font-bold block">Enviar correo de reseña al cliente</strong>
-                                <span className="block text-[11px] text-slate-400 mt-0.5">
+                        <label className="flex items-center justify-between gap-3 cursor-pointer p-3.5 rounded-xl border border-admin-border bg-admin-elevated/70">
+                            <span className="text-xs text-admin-fg-secondary leading-snug">
+                                <strong className="text-admin-fg font-bold block">Enviar correo de reseña al cliente</strong>
+                                <span className="block text-[11px] text-admin-fg-secondary mt-0.5">
                                     Desactívalo si no quieres solicitar reseña en este caso.
                                 </span>
                             </span>
@@ -1057,13 +1057,13 @@ export default function QuoteDetailClient({
                                     checked={sendReviewOnComplete}
                                     onChange={(e) => setSendReviewOnComplete(e.target.checked)}
                                 />
-                                <span className="w-10 h-5 bg-white/10 rounded-full peer peer-checked:bg-[#E2A049] transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5" />
+                                <span className="w-10 h-5 bg-admin-elevated rounded-full peer peer-checked:bg-[#E2A049] transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5" />
                             </span>
                         </label>
                         <div style={{ display: 'flex', gap: '10px', marginTop: '22px' }}>
                             <button
                                 type="button"
-                                className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-[13px] font-bold cursor-pointer bg-white/5 text-slate-400 border border-white/10 hover:bg-white/10 transition-colors"
+                                className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-[13px] font-bold cursor-pointer bg-admin-elevated text-admin-fg-secondary border border-admin-border hover:bg-admin-elevated transition-colors"
                                 onClick={() => setShowCompleteModal(false)}
                             >
                                 Cancelar
@@ -1084,35 +1084,35 @@ export default function QuoteDetailClient({
             {/* Modal redactar email */}
             {showEmailModal && (
                 <div className="fixed inset-0 bg-black/70 z-[1000] flex items-center justify-center backdrop-blur-sm p-5">
-                    <form className="bg-[#1e2433] border border-white/10 rounded-[20px] w-full max-w-[450px] p-7 shadow-2xl" onSubmit={handleSendComposeEmail} style={{ maxWidth: '520px' }}>
-                        <h2 style={{ color: '#f1f5f9', fontSize: '18px', margin: '0 0 8px' }}>Redactar email</h2>
-                        <p style={{ color: '#64748b', fontSize: '13px', margin: '0 0 20px' }}>
-                            Para: <strong style={{ color: '#f1f5f9' }}>{String(quote.client_email || 'Sin email')}</strong>
+                    <form className="bg-admin-surface border border-admin-border rounded-[20px] w-full max-w-[450px] p-7 shadow-2xl" onSubmit={handleSendComposeEmail} style={{ maxWidth: '520px' }}>
+                        <h2 style={{ color: 'var(--admin-fg)', fontSize: '18px', margin: '0 0 8px' }}>Redactar email</h2>
+                        <p style={{ color: 'var(--admin-muted)', fontSize: '13px', margin: '0 0 20px' }}>
+                            Para: <strong style={{ color: 'var(--admin-fg)' }}>{String(quote.client_email || 'Sin email')}</strong>
                         </p>
                         <div className="mb-4">
-                            <label className="block text-slate-500 text-[11px] font-bold uppercase mb-1.5">Asunto</label>
+                            <label className="block text-admin-muted text-[11px] font-bold uppercase mb-1.5">Asunto</label>
                             <input
                                 name="subject"
                                 value={emailForm.subject}
                                 onChange={(e) => setEmailForm((f) => ({ ...f, subject: e.target.value }))}
                                 required
-                                className="w-full p-3 bg-black/20 border border-white/10 rounded-[10px] text-white outline-none focus:border-[#E2A049]"
+                                className="w-full p-3 bg-admin-elevated/70 border border-admin-border rounded-[10px] text-admin-fg outline-none focus:border-[#E2A049]"
                             />
                         </div>
                         <div className="mb-4">
-                            <label className="block text-slate-500 text-[11px] font-bold uppercase mb-1.5">Mensaje</label>
+                            <label className="block text-admin-muted text-[11px] font-bold uppercase mb-1.5">Mensaje</label>
                             <textarea
                                 name="body"
                                 value={emailForm.body}
                                 onChange={(e) => setEmailForm((f) => ({ ...f, body: e.target.value }))}
                                 required
                                 rows={6}
-                                className="w-full p-3 bg-black/20 border border-white/10 rounded-[10px] text-white outline-none focus:border-[#E2A049]"
+                                className="w-full p-3 bg-admin-elevated/70 border border-admin-border rounded-[10px] text-admin-fg outline-none focus:border-[#E2A049]"
                                 style={{ resize: 'vertical' }}
                             />
                         </div>
                         <div style={{ display: 'flex', gap: '10px', marginTop: '24px' }}>
-                            <button type="button" className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-[13px] font-bold cursor-pointer bg-white/5 text-slate-400 border border-white/10 hover:bg-white/10 transition-colors" onClick={() => setShowEmailModal(false)}>
+                            <button type="button" className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-[13px] font-bold cursor-pointer bg-admin-elevated text-admin-fg-secondary border border-admin-border hover:bg-admin-elevated transition-colors" onClick={() => setShowEmailModal(false)}>
                                 Cancelar
                             </button>
                             <button type="submit" disabled={isPending} className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-[13px] font-bold cursor-pointer border-none bg-[#E2A049] text-[#1a1a2e] hover:bg-[#c88830] transition-colors disabled:opacity-50">
@@ -1126,36 +1126,36 @@ export default function QuoteDetailClient({
             {/* Modal despacho */}
             {showDispatchModal && (
                 <div className="fixed inset-0 bg-black/70 z-[1000] flex items-center justify-center backdrop-blur-sm p-5">
-                    <div className="bg-[#1e2433] border border-white/10 rounded-[20px] w-full max-w-[450px] p-7 shadow-2xl">
-                        <h2 style={{ color: '#f1f5f9', fontSize: '18px', margin: '0 0 20px' }}>En reparto</h2>
+                    <div className="bg-admin-surface border border-admin-border rounded-[20px] w-full max-w-[450px] p-7 shadow-2xl">
+                        <h2 style={{ color: 'var(--admin-fg)', fontSize: '18px', margin: '0 0 20px' }}>En reparto</h2>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '20px' }}>
-                            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#f1f5f9', fontSize: '13px', cursor: 'pointer' }}>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--admin-fg)', fontSize: '13px', cursor: 'pointer' }}>
                                 <input type="radio" checked={dispatchKind === 'own'} onChange={() => setDispatchKind('own')} />
                                 Reparto propio (entrega durante el día)
                             </label>
-                            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#f1f5f9', fontSize: '13px', cursor: 'pointer' }}>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--admin-fg)', fontSize: '13px', cursor: 'pointer' }}>
                                 <input type="radio" checked={dispatchKind === 'carrier'} onChange={() => setDispatchKind('carrier')} />
                                 Despacho por tercero
                             </label>
                         </div>
                         {dispatchKind === 'carrier' && (
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginBottom: '20px' }}>
-                                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#f1f5f9', fontSize: '13px', cursor: 'pointer' }}>
+                                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--admin-fg)', fontSize: '13px', cursor: 'pointer' }}>
                                     <input type="radio" checked={carrierPreset === 'blue_express'} onChange={() => setCarrierPreset('blue_express')} />
                                     Blue Express
                                 </label>
-                                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#f1f5f9', fontSize: '13px', cursor: 'pointer' }}>
+                                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--admin-fg)', fontSize: '13px', cursor: 'pointer' }}>
                                     <input type="radio" checked={carrierPreset === 'custom'} onChange={() => setCarrierPreset('custom')} />
                                     Otra empresa
                                 </label>
                                 {carrierPreset === 'custom' && (
                                     <>
-                                        <input className="w-full p-3 bg-black/20 border border-white/10 rounded-[10px] text-white outline-none focus:border-[#E2A049]" placeholder="Nombre empresa" value={customCarrierName} onChange={(e) => setCustomCarrierName(e.target.value)} />
-                                        <input className="w-full p-3 bg-black/20 border border-white/10 rounded-[10px] text-white outline-none focus:border-[#E2A049]" placeholder="URL de seguimiento" value={customTrackingUrl} onChange={(e) => setCustomTrackingUrl(e.target.value)} />
+                                        <input className="w-full p-3 bg-admin-elevated/70 border border-admin-border rounded-[10px] text-admin-fg outline-none focus:border-[#E2A049]" placeholder="Nombre empresa" value={customCarrierName} onChange={(e) => setCustomCarrierName(e.target.value)} />
+                                        <input className="w-full p-3 bg-admin-elevated/70 border border-admin-border rounded-[10px] text-admin-fg outline-none focus:border-[#E2A049]" placeholder="URL de seguimiento" value={customTrackingUrl} onChange={(e) => setCustomTrackingUrl(e.target.value)} />
                                     </>
                                 )}
                                 <input
-                                    className="w-full p-3 bg-black/20 border border-white/10 rounded-[10px] text-white outline-none focus:border-[#E2A049]"
+                                    className="w-full p-3 bg-admin-elevated/70 border border-admin-border rounded-[10px] text-admin-fg outline-none focus:border-[#E2A049]"
                                     placeholder="Número de seguimiento *"
                                     value={trackingNumber}
                                     onChange={(e) => setTrackingNumber(e.target.value)}
@@ -1164,7 +1164,7 @@ export default function QuoteDetailClient({
                             </div>
                         )}
                         <div style={{ display: 'flex', gap: '10px', marginTop: '24px' }}>
-                            <button type="button" className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-[13px] font-bold cursor-pointer bg-white/5 text-slate-400 border border-white/10 hover:bg-white/10 transition-colors" onClick={() => setShowDispatchModal(false)}>
+                            <button type="button" className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-[13px] font-bold cursor-pointer bg-admin-elevated text-admin-fg-secondary border border-admin-border hover:bg-admin-elevated transition-colors" onClick={() => setShowDispatchModal(false)}>
                                 Cancelar
                             </button>
                             <button type="button" disabled={isPending} className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-[13px] font-bold cursor-pointer border-none bg-[#E2A049] text-[#1a1a2e] hover:bg-[#c88830] transition-colors disabled:opacity-50" onClick={handleMarkInDelivery}>

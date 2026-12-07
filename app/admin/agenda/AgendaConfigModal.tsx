@@ -90,8 +90,8 @@ export default function AgendaConfigModal({
                             <Settings2 size={18} />
                         </div>
                         <div>
-                            <h2 className="text-sm font-black text-white">Configurar Reglas de Agenda</h2>
-                            <p className="text-[11px] text-slate-400">
+                            <h2 className="text-sm font-black text-admin-fg">Configurar Reglas de Agenda</h2>
+                            <p className="text-[11px] text-admin-fg-secondary">
                                 Ajusta las cantidades base y las reglas de cada cóctel cuando cambie la carta.
                             </p>
                         </div>
@@ -99,7 +99,7 @@ export default function AgendaConfigModal({
                     <button
                         type="button"
                         onClick={onClose}
-                        className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/5"
+                        className="p-2 rounded-lg text-admin-fg-secondary hover:text-admin-fg hover:bg-admin-elevated"
                         aria-label="Cerrar"
                     >
                         <X size={18} />
@@ -109,7 +109,7 @@ export default function AgendaConfigModal({
                 <div className="flex-1 overflow-y-auto p-5 space-y-6">
                     {/* Parámetros globales */}
                     <section className="space-y-3">
-                        <h3 className="text-xs font-black uppercase tracking-wider text-slate-300">
+                        <h3 className="text-xs font-black uppercase tracking-wider text-admin-fg-secondary">
                             Cantidades Base y Equipos
                         </h3>
                         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
@@ -125,8 +125,8 @@ export default function AgendaConfigModal({
                                 { key: 'muroPineapplePlates', label: 'Platos Piña por Muro' },
                                 { key: 'muroTongs', label: 'Pinzas por Muro' },
                             ].map((field) => (
-                                <label key={field.key} className="block bg-black/25 border border-admin-border rounded-xl p-3">
-                                    <span className="block text-[10px] font-bold text-slate-400 mb-1.5">
+                                <label key={field.key} className="block bg-admin-elevated/70 border border-admin-border rounded-xl p-3">
+                                    <span className="block text-[10px] font-bold text-admin-fg-secondary mb-1.5">
                                         {field.label}
                                     </span>
                                     <input
@@ -140,7 +140,7 @@ export default function AgendaConfigModal({
                                                 e.target.value,
                                             )
                                         }
-                                        className="w-full bg-admin-bg border border-admin-border rounded-lg px-2.5 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-primary"
+                                        className="w-full bg-admin-bg border border-admin-border rounded-lg px-2.5 py-1.5 text-xs font-bold text-admin-fg focus:outline-none focus:border-primary"
                                     />
                                 </label>
                             ))}
@@ -150,7 +150,7 @@ export default function AgendaConfigModal({
                     {/* Reglas por cóctel */}
                     <section className="space-y-3">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <h3 className="text-xs font-black uppercase tracking-wider text-slate-300">
+                            <h3 className="text-xs font-black uppercase tracking-wider text-admin-fg-secondary">
                                 Reglas por Cóctel ({configurableProducts.length})
                             </h3>
                             <input
@@ -158,7 +158,7 @@ export default function AgendaConfigModal({
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                                 placeholder="Buscar cóctel..."
-                                className="w-full sm:w-56 bg-admin-bg border border-admin-border rounded-lg px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-primary"
+                                className="w-full sm:w-56 bg-admin-bg border border-admin-border rounded-lg px-3 py-1.5 text-xs text-admin-fg placeholder:text-admin-muted focus:outline-none focus:border-primary"
                             />
                         </div>
 
@@ -168,18 +168,18 @@ export default function AgendaConfigModal({
                                 return (
                                     <div
                                         key={p.id}
-                                        className="bg-black/25 border border-admin-border rounded-xl p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+                                        className="bg-admin-elevated/70 border border-admin-border rounded-xl p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
                                     >
                                         <div className="min-w-0">
-                                            <div className="text-xs font-bold text-white truncate">
+                                            <div className="text-xs font-bold text-admin-fg truncate">
                                                 {p.name}
                                                 {!p.isActive && (
-                                                    <span className="ml-2 text-[10px] font-semibold text-slate-500">
+                                                    <span className="ml-2 text-[10px] font-semibold text-admin-muted">
                                                         (Inactivo)
                                                     </span>
                                                 )}
                                             </div>
-                                            <div className="text-[10px] text-slate-500">
+                                            <div className="text-[10px] text-admin-muted">
                                                 {p.categoryName || 'Sin categoría'}
                                             </div>
                                         </div>
@@ -192,7 +192,7 @@ export default function AgendaConfigModal({
                                                         glassType: e.target.value as AgendaGlassType,
                                                     })
                                                 }
-                                                className="bg-admin-bg border border-admin-border rounded-lg px-2 py-1.5 text-[11px] font-semibold text-slate-200"
+                                                className="bg-admin-bg border border-admin-border rounded-lg px-2 py-1.5 text-[11px] font-semibold text-admin-fg"
                                             >
                                                 <option value="vaso_450">Vaso 450 ml</option>
                                                 <option value="copa_480">Copa 480 ml</option>
@@ -206,7 +206,7 @@ export default function AgendaConfigModal({
                                                         iceType: e.target.value as AgendaIceType,
                                                     })
                                                 }
-                                                className="bg-admin-bg border border-admin-border rounded-lg px-2 py-1.5 text-[11px] font-semibold text-slate-200"
+                                                className="bg-admin-bg border border-admin-border rounded-lg px-2 py-1.5 text-[11px] font-semibold text-admin-fg"
                                             >
                                                 <option value="cubo">Hielo Cubo</option>
                                                 <option value="frappe">Hielo Frappé</option>
@@ -219,7 +219,7 @@ export default function AgendaConfigModal({
                                                         iceFactor: Number(e.target.value),
                                                     })
                                                 }
-                                                className="bg-admin-bg border border-admin-border rounded-lg px-2 py-1.5 text-[11px] font-semibold text-slate-200"
+                                                className="bg-admin-bg border border-admin-border rounded-lg px-2 py-1.5 text-[11px] font-semibold text-admin-fg"
                                             >
                                                 <option value="1">Hielo 100% (4kg/5L)</option>
                                                 <option value="0.5">Hielo 50% (2kg/5L)</option>
@@ -233,7 +233,7 @@ export default function AgendaConfigModal({
                                                         garnish: e.target.value as AgendaGarnishType,
                                                     })
                                                 }
-                                                className="bg-admin-bg border border-admin-border rounded-lg px-2 py-1.5 text-[11px] font-semibold text-slate-200"
+                                                className="bg-admin-bg border border-admin-border rounded-lg px-2 py-1.5 text-[11px] font-semibold text-admin-fg"
                                             >
                                                 <option value="naranja">Naranja</option>
                                                 <option value="limon">Limón</option>
@@ -241,7 +241,7 @@ export default function AgendaConfigModal({
                                             </select>
 
                                             <div className="flex items-center gap-3 col-span-2 sm:col-span-1">
-                                                <label className="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+                                                <label className="flex items-center gap-1.5 text-[11px] text-admin-fg-secondary cursor-pointer">
                                                     <input
                                                         type="checkbox"
                                                         checked={rule.mint}
@@ -252,7 +252,7 @@ export default function AgendaConfigModal({
                                                     />
                                                     Menta
                                                 </label>
-                                                <label className="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+                                                <label className="flex items-center gap-1.5 text-[11px] text-admin-fg-secondary cursor-pointer">
                                                     <input
                                                         type="checkbox"
                                                         checked={rule.straws}
@@ -272,11 +272,11 @@ export default function AgendaConfigModal({
                     </section>
                 </div>
 
-                <div className="px-5 py-3.5 border-t border-admin-border bg-black/20 flex flex-wrap items-center justify-between gap-3">
+                <div className="px-5 py-3.5 border-t border-admin-border bg-admin-elevated/70 flex flex-wrap items-center justify-between gap-3">
                     <button
                         type="button"
                         onClick={handleResetDefaults}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white hover:bg-white/5"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-admin-fg-secondary hover:text-admin-fg hover:bg-admin-elevated"
                     >
                         <RotateCcw size={14} />
                         Restaurar valores iniciales
@@ -286,7 +286,7 @@ export default function AgendaConfigModal({
                         <button
                             type="button"
                             onClick={onClose}
-                            className="px-4 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/5"
+                            className="px-4 py-2 rounded-xl text-xs font-bold text-admin-fg-secondary hover:bg-admin-elevated"
                         >
                             Cancelar
                         </button>

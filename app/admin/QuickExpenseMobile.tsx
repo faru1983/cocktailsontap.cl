@@ -79,6 +79,17 @@ export default function QuickExpenseMobile({ meta }: { meta: QuickExpenseMeta })
     );
 
     useEffect(() => {
+        const openModal = () => {
+            setExpenseDate(getChileDateOffset(0));
+            setErrorMsg(null);
+            setSuccessMsg(null);
+            setOpen(true);
+        };
+        window.addEventListener('cot:open-quick-expense', openModal);
+        return () => window.removeEventListener('cot:open-quick-expense', openModal);
+    }, []);
+
+    useEffect(() => {
         if (searchParams.get('quickExpense') === '1') {
             setOpen(true);
             const url = new URL(window.location.href);
@@ -174,56 +185,40 @@ export default function QuickExpenseMobile({ meta }: { meta: QuickExpenseMeta })
 
     if (meta.categories.length === 0) return null;
 
-    return (
-        <div className="lg:hidden">
-            {!open && (
-                <button
-                    type="button"
-                    onClick={() => {
-                        setExpenseDate(getChileDateOffset(0));
-                        setErrorMsg(null);
-                        setSuccessMsg(null);
-                        setOpen(true);
-                    }}
-                    aria-label="Registrar gasto rápido"
-                    className="fixed bottom-5 right-4 z-40 flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-slate-950 font-black text-sm shadow-[0_10px_30px_rgba(226,160,73,0.35)] active:scale-95 transition-transform cursor-pointer border-none"
-                >
-                    <Plus size={18} strokeWidth={2.75} />
-                    <span>Gasto</span>
-                </button>
-            )}
+    if (!open) return null;
 
-            {open && (
+    return (
+        <div>
+            <div
+                className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/65 backdrop-blur-xs animate-fade-in"
+                onClick={() => !isPending && setOpen(false)}
+            >
                 <div
-                    className="fixed inset-0 z-50 flex items-end bg-black/75 backdrop-blur-sm animate-fade-in"
-                    onClick={() => !isPending && setOpen(false)}
+                    className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-2xl bg-admin-surface border border-admin-border px-4 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-5 shadow-2xl"
+                    onClick={(e) => e.stopPropagation()}
                 >
-                    <div
-                        className="w-full max-h-[92dvh] overflow-y-auto rounded-t-3xl bg-admin-sidebar border-t border-white/10 px-4 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/15" />
+                    <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-admin-border-strong sm:hidden" />
 
                         <div className="flex items-center justify-between mb-3">
                             <div className="flex items-center gap-2">
-                                <div className="p-1.5 rounded-lg bg-primary/15 text-primary">
-                                    <Zap size={16} />
+                                <div className="p-1.5 rounded-lg bg-admin-accent-soft text-admin-accent">
+                                    <Zap size={16} aria-hidden="true" />
                                 </div>
-                                <h2 className="text-base font-extrabold text-white m-0">Gasto rápido</h2>
+                                <h2 className="text-base font-bold text-admin-fg m-0">Gasto rápido</h2>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => !isPending && setOpen(false)}
                                 aria-label="Cerrar"
-                                className="p-1.5 rounded-lg bg-white/5 text-slate-400 hover:text-white border-none cursor-pointer"
+                                className="w-9 h-9 flex items-center justify-center rounded-xl bg-admin-elevated text-admin-muted hover:text-admin-fg border-none cursor-pointer"
                             >
-                                <X size={18} />
+                                <X size={18} aria-hidden="true" />
                             </button>
                         </div>
 
                         {meta.presets.length > 0 && (
                             <div className="mb-3">
-                                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                                <div className="text-[10px] font-bold uppercase tracking-wider text-admin-muted mb-1.5">
                                     Tus frecuentes
                                 </div>
                                 <div className="flex gap-2 overflow-x-auto hide-scrollbar pb-1">
@@ -237,10 +232,10 @@ export default function QuickExpenseMobile({ meta }: { meta: QuickExpenseMeta })
                                                 key={preset.key}
                                                 type="button"
                                                 onClick={() => handleApplyPreset(preset)}
-                                                className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                                                className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
                                                     active
-                                                        ? 'bg-primary/20 border-primary text-primary'
-                                                        : 'bg-admin-surface border-white/10 text-slate-300'
+                                                        ? 'bg-admin-accent-soft border-primary text-admin-accent'
+                                                        : 'bg-admin-elevated border-admin-border text-admin-fg-secondary'
                                                 }`}
                                             >
                                                 <span>{preset.subcategory_name}</span>
@@ -253,10 +248,10 @@ export default function QuickExpenseMobile({ meta }: { meta: QuickExpenseMeta })
                         )}
 
                         {/* Monto protagonista */}
-                        <div className="rounded-2xl bg-admin-bg border border-white/10 p-3 mb-3">
+                        <div className="rounded-2xl bg-admin-bg border border-admin-border p-3 mb-3">
                             <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-baseline gap-1.5 flex-1 min-w-0">
-                                    <span className="text-2xl font-black text-primary">$</span>
+                                    <span className="text-2xl font-bold text-admin-accent">$</span>
                                     <input
                                         ref={amountInputRef}
                                         type="text"
@@ -269,7 +264,7 @@ export default function QuickExpenseMobile({ meta }: { meta: QuickExpenseMeta })
                                             setAmountDigits(onlyDigits);
                                             setErrorMsg(null);
                                         }}
-                                        className="w-full bg-transparent text-3xl font-black text-white placeholder:text-slate-600 focus:outline-none border-none p-0"
+                                        className="w-full bg-transparent text-3xl font-bold tabular-nums text-admin-fg placeholder:text-admin-muted focus:outline-none border-none p-0"
                                     />
                                 </div>
                                 {amountDigits && (
@@ -277,9 +272,9 @@ export default function QuickExpenseMobile({ meta }: { meta: QuickExpenseMeta })
                                         type="button"
                                         onClick={() => setAmountDigits('')}
                                         aria-label="Limpiar monto"
-                                        className="p-2 rounded-xl bg-white/5 text-slate-400 hover:text-white border-none cursor-pointer"
+                                        className="p-2 rounded-xl bg-admin-elevated text-admin-muted hover:text-admin-fg border-none cursor-pointer"
                                     >
-                                        <RotateCcw size={15} />
+                                        <RotateCcw size={15} aria-hidden="true" />
                                     </button>
                                 )}
                             </div>
@@ -289,7 +284,7 @@ export default function QuickExpenseMobile({ meta }: { meta: QuickExpenseMeta })
                                         key={step}
                                         type="button"
                                         onClick={() => handleAddAmount(step)}
-                                        className="shrink-0 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-slate-300 cursor-pointer"
+                                        className="shrink-0 px-2.5 py-1 rounded-lg bg-admin-surface hover:bg-admin-elevated border border-admin-border text-xs font-semibold tabular-nums text-admin-fg-secondary cursor-pointer"
                                     >
                                         +${(step / 1000).toFixed(0)}k
                                     </button>
@@ -300,8 +295,8 @@ export default function QuickExpenseMobile({ meta }: { meta: QuickExpenseMeta })
                         {/* Fecha + Medio de pago */}
                         <div className="grid grid-cols-1 gap-2.5 mb-3">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="text-[11px] font-bold text-slate-500 mr-1 flex items-center gap-1">
-                                    <CalendarDays size={13} /> Fecha:
+                                <span className="text-[11px] font-semibold text-admin-muted mr-1 flex items-center gap-1">
+                                    <CalendarDays size={13} aria-hidden="true" /> Fecha:
                                 </span>
                                 <button
                                     type="button"
@@ -309,10 +304,10 @@ export default function QuickExpenseMobile({ meta }: { meta: QuickExpenseMeta })
                                         setExpenseDate(todayStr);
                                         setShowCustomDate(false);
                                     }}
-                                    className={`px-2.5 py-1 rounded-lg text-xs font-bold border cursor-pointer ${
+                                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer ${
                                         expenseDate === todayStr && !showCustomDate
-                                            ? 'bg-primary/20 border-primary text-primary'
-                                            : 'bg-admin-surface border-white/10 text-slate-400'
+                                            ? 'bg-admin-accent-soft border-primary text-admin-accent'
+                                            : 'bg-admin-elevated border-admin-border text-admin-fg-secondary'
                                     }`}
                                 >
                                     Hoy
@@ -323,10 +318,10 @@ export default function QuickExpenseMobile({ meta }: { meta: QuickExpenseMeta })
                                         setExpenseDate(yesterdayStr);
                                         setShowCustomDate(false);
                                     }}
-                                    className={`px-2.5 py-1 rounded-lg text-xs font-bold border cursor-pointer ${
+                                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer ${
                                         expenseDate === yesterdayStr && !showCustomDate
-                                            ? 'bg-primary/20 border-primary text-primary'
-                                            : 'bg-admin-surface border-white/10 text-slate-400'
+                                            ? 'bg-admin-accent-soft border-primary text-admin-accent'
+                                            : 'bg-admin-elevated border-admin-border text-admin-fg-secondary'
                                     }`}
                                 >
                                     Ayer
@@ -334,10 +329,10 @@ export default function QuickExpenseMobile({ meta }: { meta: QuickExpenseMeta })
                                 <button
                                     type="button"
                                     onClick={() => setShowCustomDate((v) => !v)}
-                                    className={`px-2.5 py-1 rounded-lg text-xs font-bold border cursor-pointer ${
+                                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer ${
                                         showCustomDate || (expenseDate !== todayStr && expenseDate !== yesterdayStr)
-                                            ? 'bg-primary/20 border-primary text-primary'
-                                            : 'bg-admin-surface border-white/10 text-slate-400'
+                                            ? 'bg-admin-accent-soft border-primary text-admin-accent'
+                                            : 'bg-admin-elevated border-admin-border text-admin-fg-secondary'
                                     }`}
                                 >
                                     {expenseDate !== todayStr && expenseDate !== yesterdayStr ? expenseDate : 'Otro'}
@@ -347,7 +342,7 @@ export default function QuickExpenseMobile({ meta }: { meta: QuickExpenseMeta })
                                         type="date"
                                         value={expenseDate}
                                         onChange={(e) => setExpenseDate(e.target.value)}
-                                        className="ml-auto rounded-lg bg-admin-bg border border-white/15 px-2.5 py-1 text-xs text-white"
+                                        className="ml-auto rounded-lg bg-admin-bg border border-admin-border px-2.5 py-1 text-xs text-admin-fg"
                                     />
                                 )}
                             </div>
@@ -360,10 +355,10 @@ export default function QuickExpenseMobile({ meta }: { meta: QuickExpenseMeta })
                                             key={pm.id}
                                             type="button"
                                             onClick={() => setPaymentMethod(pm.name)}
-                                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${
+                                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
                                                 active
-                                                    ? 'bg-emerald-500/15 border-emerald-400/50 text-emerald-300'
-                                                    : 'bg-admin-surface border-white/10 text-slate-400'
+                                                    ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 admin-dark:text-emerald-300'
+                                                    : 'bg-admin-elevated border-admin-border text-admin-fg-secondary'
                                             }`}
                                         >
                                             <PaymentIcon method={pm.name} />
@@ -376,7 +371,7 @@ export default function QuickExpenseMobile({ meta }: { meta: QuickExpenseMeta })
 
                         {/* Categoría */}
                         <div className="mb-2.5">
-                            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                            <div className="text-[11px] font-semibold uppercase tracking-wider text-admin-muted mb-1.5">
                                 Categoría
                             </div>
                             <div className="flex flex-wrap gap-1.5">
@@ -387,10 +382,10 @@ export default function QuickExpenseMobile({ meta }: { meta: QuickExpenseMeta })
                                             key={cat.id}
                                             type="button"
                                             onClick={() => handleSelectCategory(cat.id)}
-                                            className={`px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${
+                                            className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
                                                 active
                                                     ? 'bg-primary text-slate-950 border-primary'
-                                                    : 'bg-admin-surface border-white/10 text-slate-300'
+                                                    : 'bg-admin-elevated border-admin-border text-admin-fg-secondary'
                                             }`}
                                         >
                                             {cat.name}
@@ -403,7 +398,7 @@ export default function QuickExpenseMobile({ meta }: { meta: QuickExpenseMeta })
                         {/* Subcategoría */}
                         {visibleSubcategories.length > 0 && (
                             <div className="mb-3">
-                                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                                <div className="text-[11px] font-semibold uppercase tracking-wider text-admin-muted mb-1.5">
                                     Subcategoría
                                 </div>
                                 <div className="flex flex-wrap gap-1.5">
@@ -417,10 +412,10 @@ export default function QuickExpenseMobile({ meta }: { meta: QuickExpenseMeta })
                                                     setSubcategoryId(sub.id);
                                                     setErrorMsg(null);
                                                 }}
-                                                className={`px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${
+                                                className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
                                                     active
-                                                        ? 'bg-sky-500/20 border-sky-400 text-sky-300'
-                                                        : 'bg-admin-bg border-white/10 text-slate-400'
+                                                        ? 'bg-sky-500/15 border-sky-500/40 text-sky-700 admin-dark:text-sky-300'
+                                                        : 'bg-admin-bg border-admin-border text-admin-fg-secondary'
                                                 }`}
                                             >
                                                 {sub.name}
@@ -438,17 +433,17 @@ export default function QuickExpenseMobile({ meta }: { meta: QuickExpenseMeta })
                             placeholder="Detalle o proveedor (opcional)"
                             value={notes}
                             onChange={(e) => setNotes(e.target.value)}
-                            className="w-full rounded-xl bg-admin-bg border border-white/10 px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-primary/60 mb-3"
+                            className="w-full rounded-xl bg-admin-bg border border-admin-border px-3 py-2.5 text-sm text-admin-fg placeholder:text-admin-muted focus:outline-none focus:border-primary/60 mb-3"
                         />
 
                         {errorMsg && (
-                            <div className="mb-3 rounded-xl bg-red-500/15 border border-red-500/30 px-3 py-2 text-xs font-semibold text-red-300">
+                            <div className="mb-3 rounded-xl bg-rose-500/12 border border-rose-500/30 px-3 py-2 text-xs font-semibold text-rose-700 admin-dark:text-rose-300">
                                 {errorMsg}
                             </div>
                         )}
 
                         {successMsg && (
-                            <div className="mb-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 px-3 py-2 text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+                            <div className="mb-3 rounded-xl bg-emerald-500/12 border border-emerald-500/30 px-3 py-2 text-xs font-semibold text-emerald-700 admin-dark:text-emerald-300 flex items-center gap-1.5">
                                 <Check size={15} /> {successMsg}
                             </div>
                         )}
@@ -458,7 +453,7 @@ export default function QuickExpenseMobile({ meta }: { meta: QuickExpenseMeta })
                                 type="button"
                                 disabled={isPending}
                                 onClick={() => handleSave(false)}
-                                className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-black text-slate-950 border-none cursor-pointer disabled:opacity-60"
+                                className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-bold text-slate-950 border-none cursor-pointer disabled:opacity-60"
                             >
                                 {isPending ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
                                 Guardar gasto
@@ -467,14 +462,13 @@ export default function QuickExpenseMobile({ meta }: { meta: QuickExpenseMeta })
                                 type="button"
                                 disabled={isPending}
                                 onClick={() => handleSave(true)}
-                                className="px-4 flex items-center justify-center gap-1 rounded-xl bg-admin-surface border border-white/15 py-3 text-sm font-bold text-slate-200 cursor-pointer disabled:opacity-60"
+                                className="px-4 flex items-center justify-center gap-1 rounded-xl bg-admin-elevated border border-admin-border py-3 text-sm font-semibold text-admin-fg cursor-pointer disabled:opacity-60"
                             >
                                 <Plus size={15} /> Otro
                             </button>
                         </div>
                     </div>
-                </div>
-            )}
+            </div>
         </div>
     );
 }

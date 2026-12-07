@@ -23,8 +23,8 @@ import {
 import { Download, Eye, Save, Trash2, FileSpreadsheet } from 'lucide-react';
 
 const fieldClass =
-    'bg-[#0d1117] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-slate-200 outline-none focus:border-primary/50 w-full';
-const labelClass = 'block text-[11px] font-bold uppercase tracking-widest text-slate-500 mb-1.5';
+    'bg-admin-bg border border-admin-border rounded-xl px-3 py-2.5 text-sm text-admin-fg outline-none focus:border-primary/50 w-full';
+const labelClass = 'block text-[11px] font-bold uppercase tracking-widest text-admin-muted mb-1.5';
 
 const STAGE_OPTIONS = [
     { value: 'engaged', label: 'Interesado' },
@@ -325,7 +325,7 @@ export default function ExportClient({
                                     type="button"
                                     disabled={isPending}
                                     onClick={handleDeletePreset}
-                                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-500/10 text-rose-400 font-bold text-sm border-none cursor-pointer"
+                                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-500/10 text-rose-700 admin-dark:text-rose-300 font-bold text-sm border-none cursor-pointer"
                                 >
                                     <Trash2 size={16} />
                                 </button>
@@ -334,8 +334,8 @@ export default function ExportClient({
                     </div>
 
                     {totalCount !== null && (
-                        <p className="text-sm text-slate-400">
-                            <span className="font-bold text-white">{totalCount.toLocaleString('es-CL')}</span>{' '}
+                        <p className="text-sm text-admin-fg-secondary">
+                            <span className="font-bold text-admin-fg">{totalCount.toLocaleString('es-CL')}</span>{' '}
                             registros en la última vista previa / export.
                         </p>
                     )}
@@ -363,15 +363,15 @@ export default function ExportClient({
                                             [group.id]: !p[group.id],
                                         }))
                                     }
-                                    className="w-full flex items-center justify-between px-4 py-3 bg-black/20 text-left border-none cursor-pointer"
+                                    className="w-full flex items-center justify-between px-4 py-3 bg-admin-elevated/70 text-left border-none cursor-pointer"
                                 >
-                                    <span className="text-white font-bold text-sm">
+                                    <span className="text-admin-fg font-bold text-sm">
                                         {group.label}{' '}
-                                        <span className="text-slate-500 font-normal">
+                                        <span className="text-admin-muted font-normal">
                                             ({selectedInGroup}/{group.fields.length})
                                         </span>
                                     </span>
-                                    <span className="text-slate-500 text-xs">{collapsed ? '+' : '−'}</span>
+                                    <span className="text-admin-muted text-xs">{collapsed ? '+' : '−'}</span>
                                 </button>
                                 {!collapsed && (
                                     <div className="p-4 pt-2 space-y-2">
@@ -386,7 +386,7 @@ export default function ExportClient({
                                             <button
                                                 type="button"
                                                 onClick={() => selectAllInGroup(group.id, false)}
-                                                className="text-[11px] font-bold text-slate-500 bg-transparent border-none cursor-pointer"
+                                                className="text-[11px] font-bold text-admin-muted bg-transparent border-none cursor-pointer"
                                             >
                                                 Ninguno
                                             </button>
@@ -395,7 +395,7 @@ export default function ExportClient({
                                             {group.fields.map((field) => (
                                                 <label
                                                     key={field.key}
-                                                    className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer"
+                                                    className="flex items-center gap-2 text-sm text-admin-fg-secondary cursor-pointer"
                                                 >
                                                     <input
                                                         type="checkbox"
@@ -418,7 +418,7 @@ export default function ExportClient({
             <Panel title="Filtros y formato" accent="direct">
                 <div className="p-4 md:p-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div className="space-y-4">
-                        <h3 className="text-white font-bold text-sm">Filtros</h3>
+                        <h3 className="text-admin-fg font-bold text-sm">Filtros</h3>
                         {config.dataset === 'clients' ? (
                             <>
                                 <div>
@@ -441,7 +441,7 @@ export default function ExportClient({
                                                     className={`px-3 py-1.5 rounded-lg text-xs font-bold border-none cursor-pointer ${
                                                         active
                                                             ? 'bg-primary text-black'
-                                                            : 'bg-white/5 text-slate-400'
+                                                            : 'bg-admin-elevated text-admin-fg-secondary'
                                                     }`}
                                                 >
                                                     {s.label}
@@ -551,7 +551,7 @@ export default function ExportClient({
                                         />
                                     </div>
                                 </div>
-                                <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+                                <label className="flex items-center gap-2 text-sm text-admin-fg-secondary cursor-pointer">
                                     <input
                                         type="checkbox"
                                         checked={cf.excludeDuplicates || false}
@@ -562,7 +562,7 @@ export default function ExportClient({
                                     />
                                     Excluir posibles duplicados
                                 </label>
-                                <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+                                <label className="flex items-center gap-2 text-sm text-admin-fg-secondary cursor-pointer">
                                     <input
                                         type="checkbox"
                                         checked={cf.onlyEventBuyers || false}
@@ -573,7 +573,7 @@ export default function ExportClient({
                                     />
                                     Solo compradores de eventos
                                 </label>
-                                <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+                                <label className="flex items-center gap-2 text-sm text-admin-fg-secondary cursor-pointer">
                                     <input
                                         type="checkbox"
                                         checked={cf.onlyDirectBuyers || false}
@@ -607,7 +607,7 @@ export default function ExportClient({
                                                     className={`px-3 py-1.5 rounded-lg text-xs font-bold border-none cursor-pointer ${
                                                         active
                                                             ? 'bg-chart-direct text-black'
-                                                            : 'bg-white/5 text-slate-400'
+                                                            : 'bg-admin-elevated text-admin-fg-secondary'
                                                     }`}
                                                 >
                                                     {s.label}
@@ -709,7 +709,7 @@ export default function ExportClient({
                                         </datalist>
                                     </div>
                                 </div>
-                                <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+                                <label className="flex items-center gap-2 text-sm text-admin-fg-secondary cursor-pointer">
                                     <input
                                         type="checkbox"
                                         checked={qf.withBalance || false}
@@ -725,7 +725,7 @@ export default function ExportClient({
                     </div>
 
                     <div className="space-y-4">
-                        <h3 className="text-white font-bold text-sm">Formato de salida</h3>
+                        <h3 className="text-admin-fg font-bold text-sm">Formato de salida</h3>
                         <div>
                             <label className={labelClass}>Archivo</label>
                             <SegmentedControl
@@ -757,7 +757,7 @@ export default function ExportClient({
                                         <option value=",">Coma (,)</option>
                                     </select>
                                 </div>
-                                <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer mt-6">
+                                <label className="flex items-center gap-2 text-sm text-admin-fg-secondary cursor-pointer mt-6">
                                     <input
                                         type="checkbox"
                                         checked={config.format.csvBom !== false}
@@ -801,7 +801,7 @@ export default function ExportClient({
                             </div>
                         </div>
                         {config.dataset === 'clients' && (
-                            <label className="flex items-start gap-2 text-sm text-slate-300 cursor-pointer p-3 rounded-xl bg-primary/5 border border-primary/20">
+                            <label className="flex items-start gap-2 text-sm text-admin-fg-secondary cursor-pointer p-3 rounded-xl bg-primary/5 border border-primary/20">
                                 <input
                                     type="checkbox"
                                     checked={config.format.hashPii || false}
@@ -820,7 +820,7 @@ export default function ExportClient({
             </Panel>
 
             {error && (
-                <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-rose-400 text-sm font-medium">
+                <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-rose-700 admin-dark:text-rose-300 text-sm font-medium">
                     {error}
                 </div>
             )}
@@ -834,7 +834,7 @@ export default function ExportClient({
                             type="button"
                             disabled={isPending}
                             onClick={runPreview}
-                            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 text-slate-200 font-bold text-sm border-none cursor-pointer disabled:opacity-50"
+                            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-admin-elevated text-admin-fg font-bold text-sm border-none cursor-pointer disabled:opacity-50"
                         >
                             <Eye size={16} /> Vista previa
                         </button>
@@ -859,11 +859,11 @@ export default function ExportClient({
                         <div className="overflow-x-auto rounded-xl border border-admin-border">
                             <table className="w-full border-collapse text-sm min-w-max">
                                 <thead>
-                                    <tr className="bg-black/30">
+                                    <tr className="bg-admin-elevated/70">
                                         {previewHeaders.map((h) => (
                                             <th
                                                 key={h}
-                                                className="text-left px-3 py-2 text-slate-500 text-[10px] font-bold uppercase tracking-wider border-b border-admin-border whitespace-nowrap"
+                                                className="text-left px-3 py-2 text-admin-muted text-[10px] font-bold uppercase tracking-wider border-b border-admin-border whitespace-nowrap"
                                             >
                                                 {h}
                                             </th>
@@ -876,7 +876,7 @@ export default function ExportClient({
                                             {previewKeys.map((key) => (
                                                 <td
                                                     key={key}
-                                                    className="px-3 py-2 text-slate-300 whitespace-nowrap max-w-[240px] truncate"
+                                                    className="px-3 py-2 text-admin-fg-secondary whitespace-nowrap max-w-[240px] truncate"
                                                     title={row[key]}
                                                 >
                                                     {row[key]}
@@ -886,7 +886,7 @@ export default function ExportClient({
                                     ))}
                                 </tbody>
                             </table>
-                            <p className="text-xs text-slate-500 p-3 border-t border-admin-border">
+                            <p className="text-xs text-admin-muted p-3 border-t border-admin-border">
                                 Mostrando {previewRows.length} de {totalCount ?? '—'} filas.
                             </p>
                         </div>

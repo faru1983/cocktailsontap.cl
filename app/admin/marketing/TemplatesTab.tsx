@@ -33,8 +33,8 @@ interface Props {
 }
 
 const CHANNEL_BADGE: Record<MarketingTemplateChannel, { label: string; cls: string }> = {
-    email: { label: 'Solo Email', cls: 'bg-sky-500/15 text-sky-300' },
-    whatsapp: { label: 'Solo WhatsApp', cls: 'bg-emerald-500/15 text-emerald-300' },
+    email: { label: 'Solo Email', cls: 'bg-sky-500/15 text-sky-700 admin-dark:text-sky-300' },
+    whatsapp: { label: 'Solo WhatsApp', cls: 'bg-emerald-500/15 text-emerald-700 admin-dark:text-emerald-300' },
     both: { label: 'Email + WhatsApp', cls: 'bg-primary/15 text-primary' },
 };
 
@@ -179,7 +179,7 @@ export default function TemplatesTab({
             {/* Lista de plantillas guardadas */}
             <div className="xl:col-span-5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-base font-bold text-slate-100 flex items-center gap-2">
+                    <h2 className="text-base font-bold text-admin-fg flex items-center gap-2">
                         <FileText size={17} className="text-primary" />
                         Plantillas guardadas ({visibleTemplates.length})
                     </h2>
@@ -187,7 +187,7 @@ export default function TemplatesTab({
                         <button
                             type="button"
                             onClick={() => setShowAllChannels((p) => !p)}
-                            className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] text-slate-300 cursor-pointer"
+                            className="px-2.5 py-1 rounded-lg bg-admin-elevated border border-admin-border text-[11px] text-admin-fg-secondary cursor-pointer"
                         >
                             {showAllChannels ? 'Todas' : `Solo ${channelFilter === 'email' ? 'Email' : 'WhatsApp'}`}
                         </button>
@@ -202,7 +202,7 @@ export default function TemplatesTab({
                 </div>
 
                 {visibleTemplates.length === 0 ? (
-                    <div className="bg-admin-surface border border-admin-border rounded-2xl p-6 text-center text-sm text-slate-500">
+                    <div className="bg-admin-surface border border-admin-border rounded-2xl p-6 text-center text-sm text-admin-muted">
                         Aún no tienes plantillas guardadas. Crea la primera a la derecha.
                     </div>
                 ) : (
@@ -221,7 +221,7 @@ export default function TemplatesTab({
                                 >
                                     <div className="flex items-start justify-between gap-2">
                                         <div>
-                                            <div className="text-sm font-bold text-white">
+                                            <div className="text-sm font-bold text-admin-fg">
                                                 {t.name}
                                             </div>
                                             <span
@@ -243,7 +243,7 @@ export default function TemplatesTab({
                                             <button
                                                 type="button"
                                                 onClick={() => startEdit(t)}
-                                                className="px-2.5 py-1 rounded-lg bg-white/10 text-slate-200 text-[11px] font-semibold border-none cursor-pointer"
+                                                className="px-2.5 py-1 rounded-lg bg-admin-elevated text-admin-fg text-[11px] font-semibold border-none cursor-pointer"
                                             >
                                                 Editar
                                             </button>
@@ -252,19 +252,19 @@ export default function TemplatesTab({
                                                 disabled={isPending}
                                                 onClick={() => handleDelete(t.id)}
                                                 aria-label="Eliminar plantilla"
-                                                className="p-1.5 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 border-none cursor-pointer"
+                                                className="p-1.5 rounded-lg bg-red-500/10 text-rose-700 admin-dark:text-rose-300 hover:bg-red-500/20 border-none cursor-pointer"
                                             >
                                                 <Trash2 size={13} />
                                             </button>
                                         </div>
                                     </div>
                                     {t.subject && (
-                                        <div className="text-xs text-slate-400 truncate">
+                                        <div className="text-xs text-admin-fg-secondary truncate">
                                             Asunto: {t.subject}
                                         </div>
                                     )}
                                     {t.wa_body && (
-                                        <div className="text-xs text-slate-400 line-clamp-2">
+                                        <div className="text-xs text-admin-fg-secondary line-clamp-2">
                                             WA: {t.wa_body}
                                         </div>
                                     )}
@@ -277,7 +277,7 @@ export default function TemplatesTab({
 
             {/* Editor de Plantilla */}
             <div className="xl:col-span-7 bg-admin-surface border border-admin-border rounded-2xl p-5 space-y-4">
-                <h3 className="text-sm font-bold text-slate-100">
+                <h3 className="text-sm font-bold text-admin-fg">
                     {editingId ? 'Editar plantilla' : 'Crear nueva plantilla'}
                 </h3>
 
@@ -285,8 +285,8 @@ export default function TemplatesTab({
                     <div
                         className={`rounded-xl border px-4 py-2.5 text-xs flex items-center gap-2 ${
                             feedback.type === 'ok'
-                                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                                : 'bg-red-500/10 border-red-500/30 text-red-300'
+                                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 admin-dark:text-emerald-300'
+                                : 'bg-red-500/10 border-red-500/30 text-rose-700 admin-dark:text-rose-300'
                         }`}
                     >
                         {feedback.type === 'ok' ? (
@@ -300,7 +300,7 @@ export default function TemplatesTab({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label className="block text-xs font-semibold text-slate-400 mb-1">
+                        <label className="block text-xs font-semibold text-admin-fg-secondary mb-1">
                             Nombre de la plantilla *
                         </label>
                         <input
@@ -308,11 +308,11 @@ export default function TemplatesTab({
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             placeholder="Ej: Promo Año Nuevo / Reactivación"
-                            className="w-full px-3.5 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-sm outline-none"
+                            className="w-full px-3.5 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-sm outline-none"
                         />
                     </div>
                     <div>
-                        <label className="block text-xs font-semibold text-slate-400 mb-1">
+                        <label className="block text-xs font-semibold text-admin-fg-secondary mb-1">
                             Canal de la plantilla
                         </label>
                         <select
@@ -320,7 +320,7 @@ export default function TemplatesTab({
                             onChange={(e) =>
                                 setChannel(e.target.value as MarketingTemplateChannel)
                             }
-                            className="w-full px-3.5 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-sm outline-none"
+                            className="w-full px-3.5 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-sm outline-none"
                         >
                             <option value="email">Solo Email (Mailrelay)</option>
                             <option value="whatsapp">Solo WhatsApp</option>
@@ -330,8 +330,8 @@ export default function TemplatesTab({
                 </div>
 
                 {includesEmail && (
-                    <div className="space-y-3 pt-3 border-t border-white/10">
-                        <div className="text-xs font-bold text-sky-300 flex items-center gap-1.5">
+                    <div className="space-y-3 pt-3 border-t border-admin-border">
+                        <div className="text-xs font-bold text-sky-700 admin-dark:text-sky-300 flex items-center gap-1.5">
                             <Mail size={14} /> Contenido para Email
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -340,14 +340,14 @@ export default function TemplatesTab({
                                 value={subject}
                                 onChange={(e) => setSubject(e.target.value)}
                                 placeholder="Asunto del correo"
-                                className="px-3 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-xs outline-none"
+                                className="px-3 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-xs outline-none"
                             />
                             <input
                                 type="text"
                                 value={previewText}
                                 onChange={(e) => setPreviewText(e.target.value)}
                                 placeholder="Texto de vista previa"
-                                className="px-3 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-xs outline-none"
+                                className="px-3 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-xs outline-none"
                             />
                         </div>
                         <input
@@ -355,21 +355,21 @@ export default function TemplatesTab({
                             value={emailTitle}
                             onChange={(e) => setEmailTitle(e.target.value)}
                             placeholder="Título dentro del correo"
-                            className="w-full px-3 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-xs outline-none"
+                            className="w-full px-3 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-xs outline-none"
                         />
                         <input
                             type="text"
                             value={emailSubtitle}
                             onChange={(e) => setEmailSubtitle(e.target.value)}
                             placeholder="Subtítulo (opcional)"
-                            className="w-full px-3 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-xs outline-none"
+                            className="w-full px-3 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-xs outline-none"
                         />
                         <textarea
                             rows={4}
                             value={emailBody}
                             onChange={(e) => setEmailBody(e.target.value)}
                             placeholder="Texto del correo (párrafos y viñetas con '- ')"
-                            className="w-full px-3 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-xs outline-none"
+                            className="w-full px-3 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-xs outline-none"
                         />
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <input
@@ -377,22 +377,22 @@ export default function TemplatesTab({
                                 value={emailCtaLabel}
                                 onChange={(e) => setEmailCtaLabel(e.target.value)}
                                 placeholder="Texto botón CTA"
-                                className="px-3 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-xs outline-none"
+                                className="px-3 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-xs outline-none"
                             />
                             <input
                                 type="url"
                                 value={emailCtaUrl}
                                 onChange={(e) => setEmailCtaUrl(e.target.value)}
                                 placeholder="URL botón CTA"
-                                className="px-3 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-xs outline-none"
+                                className="px-3 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-xs outline-none"
                             />
                         </div>
                     </div>
                 )}
 
                 {includesWa && (
-                    <div className="space-y-2 pt-3 border-t border-white/10">
-                        <div className="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+                    <div className="space-y-2 pt-3 border-t border-admin-border">
+                        <div className="text-xs font-bold text-emerald-700 admin-dark:text-emerald-300 flex items-center gap-1.5">
                             <WhatsappIcon className="w-3.5 h-3.5" /> Mensaje para WhatsApp
                         </div>
                         <textarea
@@ -400,14 +400,14 @@ export default function TemplatesTab({
                             value={waBody}
                             onChange={(e) => setWaBody(e.target.value)}
                             placeholder="Usa {{nombre}} para personalizar cada mensaje..."
-                            className="w-full px-3 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-xs outline-none"
+                            className="w-full px-3 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-xs outline-none"
                         />
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-[11px] text-admin-muted">
                             Variables disponibles: <code>{'{{nombre}}'}</code> (primer nombre) y{' '}
                             <code>{'{{nombre_completo}}'}</code>.
                         </p>
                         <div className="space-y-2 pt-2">
-                            <label className="block text-[11px] font-semibold text-slate-400">
+                            <label className="block text-[11px] font-semibold text-admin-fg-secondary">
                                 Imagen adjunta opcional (JPG/PNG/WebP máx. 4 MB o URL)
                             </label>
                             <div className="flex flex-wrap items-center gap-2">
@@ -416,9 +416,9 @@ export default function TemplatesTab({
                                     value={waMediaUrl}
                                     onChange={(e) => setWaMediaUrl(e.target.value)}
                                     placeholder="https://..."
-                                    className="flex-1 min-w-[180px] px-3 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-xs outline-none"
+                                    className="flex-1 min-w-[180px] px-3 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-xs outline-none"
                                 />
-                                <label className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-bold border border-white/10 cursor-pointer flex items-center gap-1.5">
+                                <label className="px-3 py-2 rounded-xl bg-admin-elevated hover:bg-admin-elevated text-admin-fg text-xs font-bold border border-admin-border cursor-pointer flex items-center gap-1.5">
                                     {uploadingImg ? (
                                         <Loader2 size={13} className="animate-spin" />
                                     ) : (
@@ -440,7 +440,7 @@ export default function TemplatesTab({
                                     <button
                                         type="button"
                                         onClick={() => setWaMediaUrl('')}
-                                        className="p-2 rounded-xl bg-red-500/10 text-red-400 border-none cursor-pointer"
+                                        className="p-2 rounded-xl bg-red-500/10 text-rose-700 admin-dark:text-rose-300 border-none cursor-pointer"
                                         title="Quitar imagen"
                                     >
                                         <X size={13} />
@@ -451,7 +451,7 @@ export default function TemplatesTab({
                                 <img
                                     src={waMediaUrl}
                                     alt="Vista previa WA"
-                                    className="max-h-32 rounded-xl border border-white/10 object-cover"
+                                    className="max-h-32 rounded-xl border border-admin-border object-cover"
                                 />
                             )}
                         </div>
@@ -463,7 +463,7 @@ export default function TemplatesTab({
                         <button
                             type="button"
                             onClick={() => resetForm()}
-                            className="px-4 py-2 rounded-xl bg-white/5 text-slate-300 text-xs font-bold border border-white/10 cursor-pointer"
+                            className="px-4 py-2 rounded-xl bg-admin-elevated text-admin-fg-secondary text-xs font-bold border border-admin-border cursor-pointer"
                         >
                             Cancelar edición
                         </button>

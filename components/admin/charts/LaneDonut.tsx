@@ -12,7 +12,7 @@ type LaneDonutProps = {
     centerLabel?: string;
 };
 
-const COLORS = ['#34d399', '#fb923c'];
+const COLORS = ['#10b981', '#f97316'];
 
 export function LaneDonut({ event, direct, height = 240, centerLabel = 'Total' }: LaneDonutProps) {
     const total = event + direct;
@@ -33,7 +33,7 @@ export function LaneDonut({ event, direct, height = 240, centerLabel = 'Total' }
                         data={data}
                         cx="50%"
                         cy="50%"
-                        innerRadius="58%"
+                        innerRadius="60%"
                         outerRadius="82%"
                         paddingAngle={3}
                         dataKey="value"
@@ -47,8 +47,10 @@ export function LaneDonut({ event, direct, height = 240, centerLabel = 'Total' }
                 </PieChart>
             </ResponsiveContainer>
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                <span className="text-[10px] uppercase tracking-widest text-slate-500 font-black">{centerLabel}</span>
-                <span className="text-white text-lg @md:text-xl font-black">{formatCLP(total)}</span>
+                <span className="text-[11px] uppercase tracking-wider text-admin-muted font-semibold">
+                    {centerLabel}
+                </span>
+                <span className="text-admin-fg text-base @md:text-lg font-bold tabular-nums">{formatCLP(total)}</span>
             </div>
         </div>
     );
@@ -74,7 +76,7 @@ export function SimpleDonut({ data, height = 240, centerLabel, centerValue, form
                         data={data}
                         cx="50%"
                         cy="50%"
-                        innerRadius="58%"
+                        innerRadius="60%"
                         outerRadius="82%"
                         paddingAngle={2}
                         dataKey="value"
@@ -90,9 +92,11 @@ export function SimpleDonut({ data, height = 240, centerLabel, centerValue, form
             {(centerLabel || centerValue) && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                     {centerLabel && (
-                        <span className="text-[10px] uppercase tracking-widest text-slate-500 font-black">{centerLabel}</span>
+                        <span className="text-[11px] uppercase tracking-wider text-admin-muted font-semibold">
+                            {centerLabel}
+                        </span>
                     )}
-                    {centerValue && <span className="text-white text-lg font-black">{centerValue}</span>}
+                    {centerValue && <span className="text-admin-fg text-base font-bold tabular-nums">{centerValue}</span>}
                 </div>
             )}
         </div>

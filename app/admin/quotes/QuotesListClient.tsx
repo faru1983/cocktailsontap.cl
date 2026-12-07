@@ -11,7 +11,7 @@ import { sourceBadge, normalizeQuoteSource } from '@/lib/quoteSource';
 import { isDirectSalePaymentPending, DIRECT_SALE_PAYMENT_PENDING_BADGE } from '@/lib/directSaleFulfillment';
 
 const statusBadge: Record<string, { label: string; color: string; bg: string }> = {
-    draft:        { label: 'Borrador',       color: '#94a3b8', bg: 'rgba(148,163,184,0.12)' },
+    draft:        { label: 'Borrador',       color: 'var(--admin-fg-secondary)', bg: 'rgba(148,163,184,0.12)' },
     confirmed:    { label: 'Confirmada',     color: '#34d399', bg: 'rgba(52,211,153,0.12)' },
     in_delivery:  { label: 'En reparto',     color: '#38bdf8', bg: 'rgba(56,189,248,0.12)' },
     completed:    { label: 'Completada',     color: '#a78bfa', bg: 'rgba(167,139,250,0.12)' },
@@ -171,7 +171,7 @@ export default function QuotesListClient({
             <div className="flex justify-between items-start flex-wrap gap-3 mb-7">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                     <div>
-                        <h1 style={{ color: '#f1f5f9', fontSize: '24px', fontWeight: 900, margin: '0 0 3px' }}>Cotizaciones</h1>
+                        <h1 style={{ color: 'var(--admin-fg)', fontSize: '24px', fontWeight: 900, margin: '0 0 3px' }}>Cotizaciones</h1>
                         <p style={{ color: '#475569', fontSize: '13px', margin: 0 }}>{totalCount} coincidencias found</p>
                     </div>
                     <div ref={newMenuRef} style={{ position: 'relative' }}>
@@ -190,29 +190,29 @@ export default function QuotesListClient({
                         {newMenuOpen && (
                             <div style={{
                                 position: 'absolute', top: 'calc(100% + 8px)', left: 0, zIndex: 40,
-                                minWidth: '240px', background: '#1e2433', border: '1px solid rgba(226,160,73,0.25)',
+                                minWidth: '240px', background: 'var(--admin-surface)', border: '1px solid rgba(226,160,73,0.25)',
                                 borderRadius: '14px', boxShadow: '0 16px 40px rgba(0,0,0,0.45)', padding: '6px',
                             }}>
                                 <Link
                                     href="/admin/quotes/new?type=event"
                                     onClick={() => setNewMenuOpen(false)}
-                                    className="flex items-center gap-3 p-3 sm:px-3.5 sm:py-3 rounded-[10px] no-underline text-slate-100 transition-colors hover:bg-[#E2A049]/12"
+                                    className="flex items-center gap-3 p-3 sm:px-3.5 sm:py-3 rounded-[10px] no-underline text-admin-fg transition-colors hover:bg-[#E2A049]/12"
                                 >
                                     <Calendar size={18} style={{ color: '#E2A049', flexShrink: 0 }} />
                                     <div>
                                         <div style={{ fontSize: '13px', fontWeight: 800 }}>Reserva de Evento</div>
-                                        <div style={{ fontSize: '11px', color: '#64748b', marginTop: 2 }}>Cotización / borrador</div>
+                                        <div style={{ fontSize: '11px', color: 'var(--admin-muted)', marginTop: 2 }}>Cotización / borrador</div>
                                     </div>
                                 </Link>
                                 <Link
                                     href="/admin/quotes/new?type=direct"
                                     onClick={() => setNewMenuOpen(false)}
-                                    className="flex items-center gap-3 p-3 sm:px-3.5 sm:py-3 rounded-[10px] no-underline text-slate-100 transition-colors hover:bg-[#E2A049]/12"
+                                    className="flex items-center gap-3 p-3 sm:px-3.5 sm:py-3 rounded-[10px] no-underline text-admin-fg transition-colors hover:bg-[#E2A049]/12"
                                 >
                                     <Package size={18} style={{ color: '#E2A049', flexShrink: 0 }} />
                                     <div>
                                         <div style={{ fontSize: '13px', fontWeight: 800 }}>Venta Desechables</div>
-                                        <div style={{ fontSize: '11px', color: '#64748b', marginTop: 2 }}>Pedido directo</div>
+                                        <div style={{ fontSize: '11px', color: 'var(--admin-muted)', marginTop: 2 }}>Pedido directo</div>
                                     </div>
                                 </Link>
                             </div>
@@ -230,7 +230,7 @@ export default function QuotesListClient({
                         source: source && source !== 'all' ? source : undefined,
                     }}
                 >
-                    <SortSelect name="sort_order" className="px-3 py-2 bg-[#1e2433] border border-white/10 rounded-[10px] text-slate-100 text-[13px] outline-none cursor-pointer" defaultValue={`${sort}-${order}`}>
+                    <SortSelect name="sort_order" className="px-3 py-2 bg-admin-surface border border-admin-border rounded-[10px] text-admin-fg text-[13px] outline-none cursor-pointer" defaultValue={`${sort}-${order}`}>
                         <option value="event_date-asc">Evento (más antiguos)</option>
                         <option value="event_date-desc">Evento (más cercanos)</option>
                         <option value="created_at-desc">Recientes primero</option>
@@ -249,26 +249,26 @@ export default function QuotesListClient({
                             <Link key={f.value} href={filterBase(f.value)} style={{
                                 padding: '6px 13px', borderRadius: '20px', fontSize: '12px', fontWeight: 600,
                                 textDecoration: 'none',
-                                color: active ? '#1a1a2e' : '#64748b',
-                                background: active ? '#E2A049' : 'rgba(255,255,255,0.05)',
-                                border: '1px solid ' + (active ? '#E2A049' : 'rgba(255,255,255,0.08)'),
+                                color: active ? '#1a1a2e' : 'var(--admin-muted)',
+                                background: active ? '#E2A049' : 'var(--admin-border)',
+                                border: '1px solid ' + (active ? '#E2A049' : 'var(--admin-border)'),
                             }}>{f.label}</Link>
                         );
                     })}
-                    <span style={{ width: '1px', alignSelf: 'stretch', background: 'rgba(255,255,255,0.1)', margin: '0 4px' }} aria-hidden />
+                    <span style={{ width: '1px', alignSelf: 'stretch', background: 'var(--admin-border-strong)', margin: '0 4px' }} aria-hidden />
                     {typeToggles.map(f => {
                         const active = (type || 'all') === f.value;
                         return (
                             <Link key={f.value} href={toggleType(f.value)} title={active ? 'Quitar filtro' : `Filtrar por ${f.label}`} style={{
                                 padding: '6px 13px', borderRadius: '20px', fontSize: '12px', fontWeight: 600,
                                 textDecoration: 'none',
-                                color: active ? '#1a1a2e' : '#64748b',
-                                background: active ? '#67e8f9' : 'rgba(255,255,255,0.05)',
-                                border: '1px solid ' + (active ? '#67e8f9' : 'rgba(255,255,255,0.08)'),
+                                color: active ? '#1a1a2e' : 'var(--admin-muted)',
+                                background: active ? '#67e8f9' : 'var(--admin-border)',
+                                border: '1px solid ' + (active ? '#67e8f9' : 'var(--admin-border)'),
                             }}>{f.label}</Link>
                         );
                     })}
-                    <span style={{ width: '1px', alignSelf: 'stretch', background: 'rgba(255,255,255,0.1)', margin: '0 4px' }} aria-hidden />
+                    <span style={{ width: '1px', alignSelf: 'stretch', background: 'var(--admin-border-strong)', margin: '0 4px' }} aria-hidden />
                     {sourceToggles.map(f => {
                         const active = (source || 'all') === f.value;
                         const sb = sourceBadge[f.value];
@@ -304,13 +304,13 @@ export default function QuotesListClient({
                     const srcBadge = sourceBadge[normalizeQuoteSource(q.source)];
                     const isSelected = selectedIds.includes(q.id);
                     return (
-                        <div key={q.id} className="bg-[#1e2433] border border-white/10 rounded-[14px] p-3.5 sm:p-4 relative transition-colors hover:border-[#E2A049]/30" style={{ borderLeft: isSelected ? '4px solid #E2A049' : '1px solid rgba(255,255,255,0.06)' }}>
+                        <div key={q.id} className="bg-admin-surface border border-admin-border rounded-[14px] p-3.5 sm:p-4 relative transition-colors hover:border-[#E2A049]/30" style={{ borderLeft: isSelected ? '4px solid #E2A049' : '1px solid rgba(255,255,255,0.06)' }}>
                             <div style={{ position: 'absolute', top: '14px', right: '16px', zIndex: 10 }}>
                                 <input type="checkbox" className="w-[18px] h-[18px] accent-[#E2A049] cursor-pointer" checked={isSelected} onChange={() => toggleSelect(q.id)} />
                             </div>
                             <Link href={`/admin/quotes/${q.id}`} style={{ textDecoration: 'none', display: 'block' }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px', paddingRight: '30px' }}>
-                                    <span style={{ color: '#f1f5f9', fontSize: '15px', fontWeight: 700 }}>
+                                    <span style={{ color: 'var(--admin-fg)', fontSize: '15px', fontWeight: 700 }}>
                                         {q.service_type === 'direct' && <span style={{ marginRight: '6px' }} title="Venta Directa">📦</span>}
                                         {q.client_name} {q.client_lastname || ''}
                                     </span>
@@ -331,11 +331,11 @@ export default function QuotesListClient({
                                     </div>
                                     <div style={{ display: 'flex', flexDirection: 'column' }}>
                                         <span style={{ color: '#475569', fontSize: '10px', fontWeight: 700, textTransform: 'uppercase' }}>{q.service_type === 'direct' ? 'Entrega' : 'Fecha'}</span>
-                                        <span style={{ color: '#94a3b8', fontSize: '13px' }}>{q.event_date ? new Date(q.event_date + 'T12:00:00').toLocaleDateString('es-CL') : '—'}</span>
+                                        <span style={{ color: 'var(--admin-fg-secondary)', fontSize: '13px' }}>{q.event_date ? new Date(q.event_date + 'T12:00:00').toLocaleDateString('es-CL') : '—'}</span>
                                     </div>
                                     <div style={{ display: 'flex', flexDirection: 'column' }}>
                                         <span style={{ color: '#475569', fontSize: '10px', fontWeight: 700, textTransform: 'uppercase' }}>Comuna</span>
-                                        <span style={{ color: '#94a3b8', fontSize: '13px' }}>{q.comuna_name === 'Otra' && q.comuna_other ? q.comuna_other : (q.comuna_name || '—')}</span>
+                                        <span style={{ color: 'var(--admin-fg-secondary)', fontSize: '13px' }}>{q.comuna_name === 'Otra' && q.comuna_other ? q.comuna_other : (q.comuna_name || '—')}</span>
                                     </div>
                                 </div>
                             </Link>
@@ -345,7 +345,7 @@ export default function QuotesListClient({
             </div>
 
             {/* ── DESKTOP: table ── */}
-            <div className="hidden md:block bg-[#1e2433] rounded-2xl border border-white/10 overflow-hidden">
+            <div className="hidden md:block bg-admin-surface rounded-2xl border border-admin-border overflow-hidden">
                 <table style={{ borderCollapse: 'collapse', width: '100%' }}>
                     <thead>
                         <tr style={{ background: 'rgba(255,255,255,0.02)' }}>
@@ -370,22 +370,22 @@ export default function QuotesListClient({
                             const srcBadge = sourceBadge[normalizeQuoteSource(q.source)];
                             const isSelected = selectedIds.includes(q.id);
                             return (
-                                <tr key={q.id} className={`relative transition-colors border-t border-white/5 hover:bg-white/[0.02] ${isSelected ? 'bg-[#E2A049]/[0.04]' : ''}`}>
+                                <tr key={q.id} className={`relative transition-colors border-t border-admin-border hover:bg-white/[0.02] ${isSelected ? 'bg-[#E2A049]/[0.04]' : ''}`}>
                                     <td style={{ padding: '14px 20px' }}>
                                         <input type="checkbox" className="w-[18px] h-[18px] accent-[#E2A049] cursor-pointer" checked={isSelected} onChange={() => toggleSelect(q.id)} />
                                     </td>
-                                    <td style={{ padding: '14px 20px', color: '#f1f5f9', fontSize: '14px', fontWeight: 600 }}>
+                                    <td style={{ padding: '14px 20px', color: 'var(--admin-fg)', fontSize: '14px', fontWeight: 600 }}>
                                         <Link href={`/admin/quotes/${q.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>
                                             {q.service_type === 'direct' && <span style={{ marginRight: '6px' }} title="Venta Directa">📦</span>}
                                             {q.client_name} {q.client_lastname || ''}
                                         </Link>
                                         <span style={{ display: 'inline-block', marginLeft: '8px', padding: '2px 8px', borderRadius: '20px', fontSize: '10px', fontWeight: 700, color: srcBadge.color, background: srcBadge.bg }}>{srcBadge.label}</span>
                                     </td>
-                                    <td style={{ padding: '14px 20px', color: '#64748b', fontSize: '13px' }}>{q.client_email || '—'}</td>
-                                    <td style={{ padding: '14px 20px', color: '#94a3b8', fontSize: '13px' }}>
+                                    <td style={{ padding: '14px 20px', color: 'var(--admin-muted)', fontSize: '13px' }}>{q.client_email || '—'}</td>
+                                    <td style={{ padding: '14px 20px', color: 'var(--admin-fg-secondary)', fontSize: '13px' }}>
                                         {q.event_date ? new Date(q.event_date + 'T12:00:00').toLocaleDateString('es-CL') : '—'}
                                     </td>
-                                    <td style={{ padding: '14px 20px', color: '#64748b', fontSize: '13px' }}>{q.comuna_name === 'Otra' && q.comuna_other ? q.comuna_other : (q.comuna_name || '—')}</td>
+                                    <td style={{ padding: '14px 20px', color: 'var(--admin-muted)', fontSize: '13px' }}>{q.comuna_name === 'Otra' && q.comuna_other ? q.comuna_other : (q.comuna_name || '—')}</td>
                                     <td style={{ padding: '14px 20px', color: '#E2A049', fontSize: '14px', fontWeight: 700 }}>{formatCLP(Number(q.total_price))}</td>
                                     <td style={{ padding: '14px 20px' }}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -412,7 +412,7 @@ export default function QuotesListClient({
             {/* ── PAGINATION ── */}
             {totalPages > 1 && (
                 <div className="flex justify-center items-center gap-2 mt-6 pb-5">
-                    <Link href={getPageLink(currentPage - 1)} className={`px-4 py-2 rounded-[10px] bg-[#1e2433] border border-white/10 text-slate-400 no-underline text-[13px] font-bold transition-all hover:border-[#E2A049] hover:text-[#E2A049] ${currentPage <= 1 ? 'opacity-40 pointer-events-none' : ''}`}>
+                    <Link href={getPageLink(currentPage - 1)} className={`px-4 py-2 rounded-[10px] bg-admin-surface border border-admin-border text-admin-fg-secondary no-underline text-[13px] font-bold transition-all hover:border-[#E2A049] hover:text-admin-accent ${currentPage <= 1 ? 'opacity-40 pointer-events-none' : ''}`}>
                         Anterior
                     </Link>
                     
@@ -420,7 +420,7 @@ export default function QuotesListClient({
                         Página {currentPage} de {totalPages}
                     </div>
 
-                    <Link href={getPageLink(currentPage + 1)} className={`px-4 py-2 rounded-[10px] bg-[#1e2433] border border-white/10 text-slate-400 no-underline text-[13px] font-bold transition-all hover:border-[#E2A049] hover:text-[#E2A049] ${currentPage >= totalPages ? 'opacity-40 pointer-events-none' : ''}`}>
+                    <Link href={getPageLink(currentPage + 1)} className={`px-4 py-2 rounded-[10px] bg-admin-surface border border-admin-border text-admin-fg-secondary no-underline text-[13px] font-bold transition-all hover:border-[#E2A049] hover:text-admin-accent ${currentPage >= totalPages ? 'opacity-40 pointer-events-none' : ''}`}>
                         Siguiente
                     </Link>
                 </div>

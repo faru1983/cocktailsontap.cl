@@ -1,20 +1,26 @@
 'use client';
 
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 interface DashboardRowProps {
     href: string;
     children: React.ReactNode;
     className?: string;
-    style?: React.CSSProperties;
 }
 
-export function DashboardRow({ href, children, className, style }: DashboardRowProps) {
+export function DashboardRow({ href, children, className = '' }: DashboardRowProps) {
+    const router = useRouter();
     return (
-        <tr 
-            style={{ ...style, cursor: 'pointer', transition: 'background 0.2s' }}
-            onClick={() => window.location.href = href}
-            className={className}
+        <tr
+            tabIndex={0}
+            onClick={() => router.push(href)}
+            onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    router.push(href);
+                }
+            }}
+            className={`cursor-pointer transition-colors hover:bg-admin-elevated/70 focus-visible:outline-none focus-visible:bg-admin-elevated ${className}`}
         >
             {children}
         </tr>

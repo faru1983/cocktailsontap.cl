@@ -82,10 +82,10 @@ export default function CampaignMetricsTab({ sentCampaigns, draftCampaigns, onRe
         <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h2 className="text-base font-bold text-slate-100">
+                    <h2 className="text-base font-bold text-admin-fg">
                         Rendimiento de Campañas (Mailrelay)
                     </h2>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-admin-fg-secondary">
                         Entregas, aperturas únicas, clics y salud de reputación del dominio.
                     </p>
                 </div>
@@ -93,7 +93,7 @@ export default function CampaignMetricsTab({ sentCampaigns, draftCampaigns, onRe
                     type="button"
                     disabled={isPending}
                     onClick={handleRefresh}
-                    className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs font-bold cursor-pointer flex items-center gap-2 disabled:opacity-50"
+                    className="px-3.5 py-2 rounded-xl bg-admin-elevated hover:bg-admin-elevated border border-admin-border text-admin-fg text-xs font-bold cursor-pointer flex items-center gap-2 disabled:opacity-50"
                 >
                     <RefreshCw size={14} className={isPending ? 'animate-spin' : ''} />
                     Actualizar métricas
@@ -101,7 +101,7 @@ export default function CampaignMetricsTab({ sentCampaigns, draftCampaigns, onRe
             </div>
 
             {error && (
-                <div className="rounded-xl bg-red-500/10 border border-red-500/30 px-4 py-3 text-sm text-red-300 flex items-center gap-2">
+                <div className="rounded-xl bg-red-500/10 border border-red-500/30 px-4 py-3 text-sm text-rose-700 admin-dark:text-rose-300 flex items-center gap-2">
                     <AlertTriangle size={16} /> {error}
                 </div>
             )}
@@ -109,53 +109,53 @@ export default function CampaignMetricsTab({ sentCampaigns, draftCampaigns, onRe
             {/* Tarjetas resumen */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <div className="bg-admin-surface border border-admin-border rounded-2xl p-4">
-                    <div className="text-xs text-slate-400 flex items-center gap-1.5 mb-1">
-                        <MailCheck size={14} className="text-emerald-400" /> Entregados
+                    <div className="text-xs text-admin-fg-secondary flex items-center gap-1.5 mb-1">
+                        <MailCheck size={14} className="text-emerald-700 admin-dark:text-emerald-300" /> Entregados
                     </div>
-                    <div className="text-2xl font-black text-white">
+                    <div className="text-2xl font-black text-admin-fg">
                         {totals.delivered.toLocaleString('es-CL')}
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-[11px] text-admin-muted">
                         de {totals.sent.toLocaleString('es-CL')} enviados ({pct(totals.delivered, totals.sent)})
                     </div>
                 </div>
 
                 <div className="bg-admin-surface border border-admin-border rounded-2xl p-4">
-                    <div className="text-xs text-slate-400 flex items-center gap-1.5 mb-1">
-                        <BarChart3 size={14} className="text-sky-400" /> Aperturas únicas
+                    <div className="text-xs text-admin-fg-secondary flex items-center gap-1.5 mb-1">
+                        <BarChart3 size={14} className="text-sky-700 admin-dark:text-sky-300" /> Aperturas únicas
                     </div>
-                    <div className="text-2xl font-black text-white">
+                    <div className="text-2xl font-black text-admin-fg">
                         {pct(totals.opens, totals.delivered)}
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-[11px] text-admin-muted">
                         {totals.opens.toLocaleString('es-CL')} aperturas únicas
                     </div>
                 </div>
 
                 <div className="bg-admin-surface border border-admin-border rounded-2xl p-4">
-                    <div className="text-xs text-slate-400 flex items-center gap-1.5 mb-1">
+                    <div className="text-xs text-admin-fg-secondary flex items-center gap-1.5 mb-1">
                         <MousePointerClick size={14} className="text-primary" /> Clics únicos (CTR)
                     </div>
-                    <div className="text-2xl font-black text-white">
+                    <div className="text-2xl font-black text-admin-fg">
                         {pct(totals.clicks, totals.delivered)}
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-[11px] text-admin-muted">
                         {totals.clicks.toLocaleString('es-CL')} clics únicos
                     </div>
                 </div>
 
                 <div className="bg-admin-surface border border-admin-border rounded-2xl p-4">
-                    <div className="text-xs text-slate-400 flex items-center gap-1.5 mb-1">
+                    <div className="text-xs text-admin-fg-secondary flex items-center gap-1.5 mb-1">
                         <ShieldAlert
                             size={14}
-                            className={avgBounceRate > 2 || avgUnsubRate > 0.5 ? 'text-amber-400' : 'text-emerald-400'}
+                            className={avgBounceRate > 2 || avgUnsubRate > 0.5 ? 'text-amber-700 admin-dark:text-amber-300' : 'text-emerald-700 admin-dark:text-emerald-300'}
                         />{' '}
                         Salud de dominio
                     </div>
-                    <div className="text-lg font-black text-white">
+                    <div className="text-lg font-black text-admin-fg">
                         {avgBounceRate.toFixed(1)}% rebotes
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-[11px] text-admin-muted">
                         {totals.unsubscribes} bajas ({avgUnsubRate.toFixed(2)}%)
                     </div>
                 </div>
@@ -164,20 +164,20 @@ export default function CampaignMetricsTab({ sentCampaigns, draftCampaigns, onRe
             {/* Tabla de campañas enviadas / programadas */}
             <div className="bg-admin-surface border border-admin-border rounded-2xl overflow-hidden">
                 <div className="px-5 py-3.5 border-b border-admin-border flex items-center justify-between">
-                    <h3 className="text-sm font-bold text-slate-100">
+                    <h3 className="text-sm font-bold text-admin-fg">
                         Campañas enviadas y programadas ({sentCampaigns.length})
                     </h3>
                 </div>
 
                 {sentCampaigns.length === 0 ? (
-                    <div className="p-8 text-center text-sm text-slate-500">
+                    <div className="p-8 text-center text-sm text-admin-muted">
                         Aún no hay campañas enviadas registradas en Mailrelay.
                     </div>
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse">
                             <thead>
-                                <tr className="bg-white/[0.02] text-[11px] uppercase tracking-wider text-slate-500">
+                                <tr className="bg-white/[0.02] text-[11px] uppercase tracking-wider text-admin-muted">
                                     <th className="py-3 px-4 font-bold">Campaña</th>
                                     <th className="py-3 px-3 font-bold">Estado</th>
                                     <th className="py-3 px-3 font-bold text-right">Entregados</th>
@@ -201,11 +201,11 @@ export default function CampaignMetricsTab({ sentCampaigns, draftCampaigns, onRe
                                     return (
                                         <tr key={c.id} className="hover:bg-white/[0.02]">
                                             <td className="py-3 px-4">
-                                                <div className="font-bold text-slate-100">
+                                                <div className="font-bold text-admin-fg">
                                                     {c.subject}
                                                 </div>
                                                 {c.preview_text && (
-                                                    <div className="text-xs text-slate-500 truncate max-w-xs">
+                                                    <div className="text-xs text-admin-muted truncate max-w-xs">
                                                         {c.preview_text}
                                                     </div>
                                                 )}
@@ -214,8 +214,8 @@ export default function CampaignMetricsTab({ sentCampaigns, draftCampaigns, onRe
                                                 <span
                                                     className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                                                         c.status === 'finished'
-                                                            ? 'bg-emerald-500/15 text-emerald-300'
-                                                            : 'bg-sky-500/15 text-sky-300'
+                                                            ? 'bg-emerald-500/15 text-emerald-700 admin-dark:text-emerald-300'
+                                                            : 'bg-sky-500/15 text-sky-700 admin-dark:text-sky-300'
                                                     }`}
                                                 >
                                                     {c.status === 'finished' ? (
@@ -226,38 +226,38 @@ export default function CampaignMetricsTab({ sentCampaigns, draftCampaigns, onRe
                                                     {c.status === 'finished' ? 'Finalizada' : c.status}
                                                 </span>
                                             </td>
-                                            <td className="py-3 px-3 text-right text-slate-200 tabular-nums">
+                                            <td className="py-3 px-3 text-right text-admin-fg tabular-nums">
                                                 {c.delivered_emails_count.toLocaleString('es-CL')}
-                                                <span className="block text-[11px] text-slate-500">
+                                                <span className="block text-[11px] text-admin-muted">
                                                     de {c.sent_emails_count.toLocaleString('es-CL')}
                                                 </span>
                                             </td>
-                                            <td className="py-3 px-3 text-right text-slate-200 tabular-nums">
+                                            <td className="py-3 px-3 text-right text-admin-fg tabular-nums">
                                                 {pct(c.unique_impressions_count, c.delivered_emails_count)}
-                                                <span className="block text-[11px] text-slate-500">
+                                                <span className="block text-[11px] text-admin-muted">
                                                     {c.unique_impressions_count} únicas
                                                 </span>
                                             </td>
-                                            <td className="py-3 px-3 text-right text-slate-200 tabular-nums">
+                                            <td className="py-3 px-3 text-right text-admin-fg tabular-nums">
                                                 {pct(c.unique_clicks_count, c.delivered_emails_count)}
-                                                <span className="block text-[11px] text-slate-500">
+                                                <span className="block text-[11px] text-admin-muted">
                                                     {c.unique_clicks_count} únicos
                                                 </span>
                                             </td>
                                             <td
                                                 className={`py-3 px-3 text-right tabular-nums font-semibold ${
-                                                    isWarning ? 'text-amber-400' : 'text-slate-300'
+                                                    isWarning ? 'text-amber-700 admin-dark:text-amber-300' : 'text-admin-fg-secondary'
                                                 }`}
                                             >
                                                 {bounces}
-                                                <span className="block text-[11px] text-slate-500 font-normal">
+                                                <span className="block text-[11px] text-admin-muted font-normal">
                                                     {bounceRate.toFixed(1)}%
                                                 </span>
                                             </td>
-                                            <td className="py-3 px-3 text-right text-slate-300 tabular-nums">
+                                            <td className="py-3 px-3 text-right text-admin-fg-secondary tabular-nums">
                                                 {c.unsubscribe_events_count}
                                             </td>
-                                            <td className="py-3 px-4 text-xs text-slate-400 whitespace-nowrap">
+                                            <td className="py-3 px-4 text-xs text-admin-fg-secondary whitespace-nowrap">
                                                 {formatDateTimeCL(c.finished_at || c.scheduled_at || c.created_at)}
                                             </td>
                                         </tr>
@@ -271,14 +271,14 @@ export default function CampaignMetricsTab({ sentCampaigns, draftCampaigns, onRe
 
             {draftCampaigns.length > 0 && (
                 <div className="bg-admin-surface border border-admin-border rounded-2xl p-4">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-admin-fg-secondary mb-2">
                         Borradores guardados ({draftCampaigns.length})
                     </h4>
                     <div className="flex flex-wrap gap-2">
                         {draftCampaigns.map((d) => (
                             <span
                                 key={d.id}
-                                className="px-3 py-1.5 rounded-xl bg-slate-900/70 border border-white/10 text-xs text-slate-300"
+                                className="px-3 py-1.5 rounded-xl bg-admin-elevated border border-admin-border text-xs text-admin-fg-secondary"
                             >
                                 #{d.id} · {d.subject}
                             </span>

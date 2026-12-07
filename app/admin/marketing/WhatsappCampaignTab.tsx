@@ -55,10 +55,10 @@ interface Props {
 }
 
 const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
-    running: { label: 'En curso (goteo)', cls: 'bg-emerald-500/15 text-emerald-300' },
-    paused: { label: 'Pausada', cls: 'bg-amber-500/15 text-amber-300' },
-    completed: { label: 'Completada', cls: 'bg-sky-500/15 text-sky-300' },
-    cancelled: { label: 'Cancelada', cls: 'bg-red-500/15 text-red-300' },
+    running: { label: 'En curso (goteo)', cls: 'bg-emerald-500/15 text-emerald-700 admin-dark:text-emerald-300' },
+    paused: { label: 'Pausada', cls: 'bg-amber-500/15 text-amber-700 admin-dark:text-amber-300' },
+    completed: { label: 'Completada', cls: 'bg-sky-500/15 text-sky-700 admin-dark:text-sky-300' },
+    cancelled: { label: 'Cancelada', cls: 'bg-red-500/15 text-rose-700 admin-dark:text-rose-300' },
 };
 
 export default function WhatsappCampaignTab({
@@ -323,10 +323,10 @@ export default function WhatsappCampaignTab({
             <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h2 className="text-base font-bold text-slate-100">
+                        <h2 className="text-base font-bold text-admin-fg">
                             Cola y Métricas WhatsApp ({campaigns.length})
                         </h2>
-                        <p className="text-xs text-slate-400">
+                        <p className="text-xs text-admin-fg-secondary">
                             Avance en vivo del goteo seguro (lotes cada 5 minutos dentro de horario
                             Chile).
                         </p>
@@ -335,7 +335,7 @@ export default function WhatsappCampaignTab({
                         type="button"
                         disabled={isPending}
                         onClick={handleRefreshQueue}
-                        className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs font-bold cursor-pointer flex items-center gap-2"
+                        className="px-3.5 py-2 rounded-xl bg-admin-elevated hover:bg-admin-elevated border border-admin-border text-admin-fg text-xs font-bold cursor-pointer flex items-center gap-2"
                     >
                         <RefreshCw size={14} className={isPending ? 'animate-spin' : ''} />
                         Actualizar cola
@@ -343,7 +343,7 @@ export default function WhatsappCampaignTab({
                 </div>
 
                 {campaigns.length === 0 ? (
-                    <div className="bg-admin-surface border border-admin-border rounded-2xl p-8 text-center text-sm text-slate-500">
+                    <div className="bg-admin-surface border border-admin-border rounded-2xl p-8 text-center text-sm text-admin-muted">
                         Aún no has lanzado campañas por WhatsApp.
                     </div>
                 ) : (
@@ -365,7 +365,7 @@ export default function WhatsappCampaignTab({
                                     <div className="flex flex-wrap items-start justify-between gap-3">
                                         <div>
                                             <div className="flex items-center gap-2">
-                                                <h3 className="text-sm font-bold text-white">
+                                                <h3 className="text-sm font-bold text-admin-fg">
                                                     {c.name}
                                                 </h3>
                                                 <span
@@ -374,7 +374,7 @@ export default function WhatsappCampaignTab({
                                                     {badge.label}
                                                 </span>
                                             </div>
-                                            <p className="text-xs text-slate-400 mt-1 line-clamp-2">
+                                            <p className="text-xs text-admin-fg-secondary mt-1 line-clamp-2">
                                                 {c.message_template}
                                             </p>
                                         </div>
@@ -385,7 +385,7 @@ export default function WhatsappCampaignTab({
                                                     type="button"
                                                     disabled={isPending}
                                                     onClick={() => handleStatusChange(c.id, 'paused')}
-                                                    className="px-3 py-1.5 rounded-lg bg-amber-500/15 text-amber-300 text-xs font-bold border border-amber-500/30 cursor-pointer flex items-center gap-1"
+                                                    className="px-3 py-1.5 rounded-lg bg-amber-500/15 text-amber-700 admin-dark:text-amber-300 text-xs font-bold border border-amber-500/30 cursor-pointer flex items-center gap-1"
                                                 >
                                                     <Pause size={12} /> Pausar
                                                 </button>
@@ -395,7 +395,7 @@ export default function WhatsappCampaignTab({
                                                     type="button"
                                                     disabled={isPending}
                                                     onClick={() => handleStatusChange(c.id, 'running')}
-                                                    className="px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs font-bold border border-emerald-500/30 cursor-pointer flex items-center gap-1"
+                                                    className="px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-700 admin-dark:text-emerald-300 text-xs font-bold border border-emerald-500/30 cursor-pointer flex items-center gap-1"
                                                 >
                                                     <Play size={12} /> Reanudar
                                                 </button>
@@ -407,7 +407,7 @@ export default function WhatsappCampaignTab({
                                                     onClick={() =>
                                                         handleStatusChange(c.id, 'cancelled')
                                                     }
-                                                    className="px-3 py-1.5 rounded-lg bg-red-500/10 text-red-300 text-xs font-bold border border-red-500/20 cursor-pointer flex items-center gap-1"
+                                                    className="px-3 py-1.5 rounded-lg bg-red-500/10 text-rose-700 admin-dark:text-rose-300 text-xs font-bold border border-red-500/20 cursor-pointer flex items-center gap-1"
                                                 >
                                                     <XCircle size={12} /> Cancelar
                                                 </button>
@@ -415,7 +415,7 @@ export default function WhatsappCampaignTab({
                                         </div>
                                     </div>
 
-                                    <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                                    <div className="w-full h-2 rounded-full bg-admin-elevated overflow-hidden">
                                         <div
                                             className="h-full bg-emerald-400 transition-all"
                                             style={{ width: `${pct}%` }}
@@ -423,39 +423,39 @@ export default function WhatsappCampaignTab({
                                     </div>
 
                                     <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
-                                        <div className="bg-slate-900/50 rounded-lg px-3 py-2">
-                                            <span className="text-slate-500 block text-[10px]">
+                                        <div className="bg-admin-elevated rounded-lg px-3 py-2">
+                                            <span className="text-admin-muted block text-[10px]">
                                                 Total
                                             </span>
-                                            <strong className="text-white">{c.total_count}</strong>
+                                            <strong className="text-admin-fg">{c.total_count}</strong>
                                         </div>
-                                        <div className="bg-slate-900/50 rounded-lg px-3 py-2">
-                                            <span className="text-slate-500 block text-[10px]">
+                                        <div className="bg-admin-elevated rounded-lg px-3 py-2">
+                                            <span className="text-admin-muted block text-[10px]">
                                                 Enviados
                                             </span>
-                                            <strong className="text-emerald-400">
+                                            <strong className="text-emerald-700 admin-dark:text-emerald-300">
                                                 {c.sent_count}
                                             </strong>
                                         </div>
-                                        <div className="bg-slate-900/50 rounded-lg px-3 py-2">
-                                            <span className="text-slate-500 block text-[10px]">
+                                        <div className="bg-admin-elevated rounded-lg px-3 py-2">
+                                            <span className="text-admin-muted block text-[10px]">
                                                 Pendientes
                                             </span>
-                                            <strong className="text-sky-300">{pending}</strong>
+                                            <strong className="text-sky-700 admin-dark:text-sky-300">{pending}</strong>
                                         </div>
-                                        <div className="bg-slate-900/50 rounded-lg px-3 py-2">
-                                            <span className="text-slate-500 block text-[10px]">
+                                        <div className="bg-admin-elevated rounded-lg px-3 py-2">
+                                            <span className="text-admin-muted block text-[10px]">
                                                 Omitidos
                                             </span>
-                                            <strong className="text-slate-300">
+                                            <strong className="text-admin-fg-secondary">
                                                 {c.skipped_count}
                                             </strong>
                                         </div>
-                                        <div className="bg-slate-900/50 rounded-lg px-3 py-2">
-                                            <span className="text-slate-500 block text-[10px]">
+                                        <div className="bg-admin-elevated rounded-lg px-3 py-2">
+                                            <span className="text-admin-muted block text-[10px]">
                                                 Fallidos
                                             </span>
-                                            <strong className="text-red-400">{c.failed_count}</strong>
+                                            <strong className="text-rose-700 admin-dark:text-rose-300">{c.failed_count}</strong>
                                         </div>
                                     </div>
                                 </div>
@@ -471,17 +471,17 @@ export default function WhatsappCampaignTab({
         <div className="space-y-4">
             {/* Barra visible de Seguridad WA */}
             <div className="bg-admin-surface border border-admin-border rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5 text-xs text-slate-300">
-                    <ShieldCheck size={17} className="text-emerald-400 shrink-0" />
+                <div className="flex items-center gap-2.5 text-xs text-admin-fg-secondary">
+                    <ShieldCheck size={17} className="text-emerald-700 admin-dark:text-emerald-300 shrink-0" />
                     <span>
                         <strong>Seguridad activa:</strong> máx.{' '}
-                        <strong className="text-white">{safetyConfig.dailyCampaignLimit}/día</strong>{' '}
+                        <strong className="text-admin-fg">{safetyConfig.dailyCampaignLimit}/día</strong>{' '}
                         · Horario{' '}
-                        <strong className="text-white">
+                        <strong className="text-admin-fg">
                             {safetyConfig.windowStartHour}:00–{safetyConfig.windowEndHour}:00
                         </strong>{' '}
                         · Lotes de{' '}
-                        <strong className="text-white">{safetyConfig.messagesPerBatch}</strong> c/5
+                        <strong className="text-admin-fg">{safetyConfig.messagesPerBatch}</strong> c/5
                         min ·{' '}
                         {safetyConfig.allowLostAudience
                             ? 'Perdidos habilitados'
@@ -491,7 +491,7 @@ export default function WhatsappCampaignTab({
                 <button
                     type="button"
                     onClick={onGoToSafety}
-                    className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-bold text-white border border-white/10 cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-admin-elevated hover:bg-admin-elevated text-xs font-bold text-admin-fg border border-admin-border cursor-pointer"
                 >
                     Configurar seguridad
                 </button>
@@ -501,8 +501,8 @@ export default function WhatsappCampaignTab({
                 <div
                     className={`rounded-xl border px-4 py-3 text-sm flex items-start gap-2.5 ${
                         feedback.type === 'ok'
-                            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                            : 'bg-red-500/10 border-red-500/30 text-red-300'
+                            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 admin-dark:text-emerald-300'
+                            : 'bg-red-500/10 border-red-500/30 text-rose-700 admin-dark:text-rose-300'
                     }`}
                 >
                     {feedback.type === 'ok' ? (
@@ -519,8 +519,8 @@ export default function WhatsappCampaignTab({
                 <div className="xl:col-span-7 space-y-4">
                     <div className="bg-admin-surface border border-admin-border rounded-2xl p-5 space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                            <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-                                <WhatsappIcon className="w-4 h-4 text-emerald-400" />
+                            <h3 className="text-sm font-bold text-admin-fg flex items-center gap-2">
+                                <WhatsappIcon className="w-4 h-4 text-emerald-700 admin-dark:text-emerald-300" />
                                 1. Nombre, Plantilla y Audiencia
                             </h3>
                             {waTemplates.length > 0 && (
@@ -536,7 +536,7 @@ export default function WhatsappCampaignTab({
                                             if (!campaignName) setCampaignName(found.name);
                                         }
                                     }}
-                                    className="px-3 py-1.5 rounded-lg bg-slate-900/70 border border-white/10 text-xs text-slate-200 outline-none"
+                                    className="px-3 py-1.5 rounded-lg bg-admin-elevated border border-admin-border text-xs text-admin-fg outline-none"
                                 >
                                     <option value="">Cargar plantilla WhatsApp...</option>
                                     {waTemplates.map((t) => (
@@ -549,7 +549,7 @@ export default function WhatsappCampaignTab({
                         </div>
 
                         <div>
-                            <label className="block text-xs font-semibold text-slate-400 mb-1">
+                            <label className="block text-xs font-semibold text-admin-fg-secondary mb-1">
                                 Nombre interno de la campaña *
                             </label>
                             <input
@@ -557,12 +557,12 @@ export default function WhatsappCampaignTab({
                                 value={campaignName}
                                 onChange={(e) => setCampaignName(e.target.value)}
                                 placeholder="Ej: Aviso Barriles 5L Navidad (Clientes)"
-                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-sm outline-none"
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-sm outline-none"
                             />
                         </div>
 
                         <div>
-                            <label className="block text-xs font-semibold text-slate-400 mb-2">
+                            <label className="block text-xs font-semibold text-admin-fg-secondary mb-2">
                                 Audiencias desde Supabase ({suppressedPhonesCount} teléfonos en
                                 Omitidos excluidos)
                             </label>
@@ -580,10 +580,10 @@ export default function WhatsappCampaignTab({
                                             onClick={() => toggleSegment(seg.key)}
                                             className={`text-left px-3 py-2.5 rounded-xl border transition-all flex items-center justify-between gap-2 ${
                                                 isLostLocked
-                                                    ? 'bg-slate-900/30 border-white/5 text-slate-500 opacity-60 cursor-not-allowed'
+                                                    ? 'bg-admin-elevated border-admin-border text-admin-muted opacity-60 cursor-not-allowed'
                                                     : checked
-                                                    ? 'bg-emerald-500/15 border-emerald-400 text-white cursor-pointer'
-                                                    : 'bg-slate-900/50 border-white/10 text-slate-400 hover:border-white/20 cursor-pointer'
+                                                    ? 'bg-emerald-500/15 border-emerald-500/40 text-admin-fg cursor-pointer'
+                                                    : 'bg-admin-elevated border-admin-border text-admin-fg-secondary hover:border-admin-border cursor-pointer'
                                             }`}
                                         >
                                             <div className="min-w-0">
@@ -591,14 +591,14 @@ export default function WhatsappCampaignTab({
                                                     {isLostLocked && <Lock size={11} />}
                                                     {seg.groupName.replace('COT - ', '')}
                                                 </div>
-                                                <div className="text-[11px] text-slate-400">
+                                                <div className="text-[11px] text-admin-fg-secondary">
                                                     {count} con WhatsApp válido
                                                 </div>
                                             </div>
                                             {checked && (
                                                 <CheckCircle2
                                                     size={15}
-                                                    className="text-emerald-400 shrink-0"
+                                                    className="text-emerald-700 admin-dark:text-emerald-300 shrink-0"
                                                 />
                                             )}
                                         </button>
@@ -609,7 +609,7 @@ export default function WhatsappCampaignTab({
 
                         <div>
                             <div className="flex items-center justify-between mb-1">
-                                <label className="text-xs font-semibold text-slate-400">
+                                <label className="text-xs font-semibold text-admin-fg-secondary">
                                     Mensaje (usa <code>{'{{nombre}}'}</code> para personalizar) *
                                 </label>
                                 <button
@@ -624,12 +624,12 @@ export default function WhatsappCampaignTab({
                                 rows={6}
                                 value={messageTemplate}
                                 onChange={(e) => setMessageTemplate(e.target.value)}
-                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-sm outline-none"
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-sm outline-none"
                             />
                         </div>
 
                         <div className="space-y-2 pt-1">
-                            <label className="block text-xs font-semibold text-slate-400">
+                            <label className="block text-xs font-semibold text-admin-fg-secondary">
                                 Imagen adjunta opcional (JPG/PNG/WebP máx. 4 MB o URL)
                             </label>
                             <div className="flex flex-wrap items-center gap-2">
@@ -638,9 +638,9 @@ export default function WhatsappCampaignTab({
                                     value={mediaUrl}
                                     onChange={(e) => setMediaUrl(e.target.value)}
                                     placeholder="https://..."
-                                    className="flex-1 min-w-[180px] px-3.5 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-xs outline-none"
+                                    className="flex-1 min-w-[180px] px-3.5 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-xs outline-none"
                                 />
-                                <label className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-bold border border-white/10 cursor-pointer flex items-center gap-1.5">
+                                <label className="px-3.5 py-2 rounded-xl bg-admin-elevated hover:bg-admin-elevated text-admin-fg text-xs font-bold border border-admin-border cursor-pointer flex items-center gap-1.5">
                                     {uploadingImg ? (
                                         <Loader2 size={13} className="animate-spin" />
                                     ) : (
@@ -662,7 +662,7 @@ export default function WhatsappCampaignTab({
                                     <button
                                         type="button"
                                         onClick={() => setMediaUrl('')}
-                                        className="p-2 rounded-xl bg-red-500/10 text-red-400 border-none cursor-pointer"
+                                        className="p-2 rounded-xl bg-red-500/10 text-rose-700 admin-dark:text-rose-300 border-none cursor-pointer"
                                         title="Quitar imagen"
                                     >
                                         <X size={13} />
@@ -679,19 +679,19 @@ export default function WhatsappCampaignTab({
                             onClick={() => setExclusionsOpen((p) => !p)}
                             className="w-full flex items-center justify-between text-left bg-transparent border-none p-0 cursor-pointer"
                         >
-                            <span className="text-sm font-bold text-slate-100 flex items-center gap-2">
-                                <Filter size={15} className="text-emerald-400" />
+                            <span className="text-sm font-bold text-admin-fg flex items-center gap-2">
+                                <Filter size={15} className="text-emerald-700 admin-dark:text-emerald-300" />
                                 Exclusiones inteligentes (opcional)
                             </span>
-                            <span className="text-xs text-slate-400">
+                            <span className="text-xs text-admin-fg-secondary">
                                 {exclusionsOpen ? 'Ocultar' : 'Descartar quienes respondieron Email'}
                             </span>
                         </button>
 
                         {exclusionsOpen && (
-                            <div className="space-y-3 pt-2 border-t border-white/10">
+                            <div className="space-y-3 pt-2 border-t border-admin-border">
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-400 mb-1">
+                                    <label className="block text-xs font-semibold text-admin-fg-secondary mb-1">
                                         Cruzar con campaña Email anterior (Mailrelay)
                                     </label>
                                     <select
@@ -701,7 +701,7 @@ export default function WhatsappCampaignTab({
                                             setEmailCampaignId(val);
                                             setExclusionPreview(null);
                                         }}
-                                        className="w-full px-3 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-xs outline-none"
+                                        className="w-full px-3 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-xs outline-none"
                                     >
                                         <option value="">Ninguna (no filtrar por Email)</option>
                                         {sentEmailCampaigns.map((c) => (
@@ -713,8 +713,8 @@ export default function WhatsappCampaignTab({
                                 </div>
 
                                 {emailCampaignId && (
-                                    <div className="space-y-2 bg-slate-900/50 border border-white/5 rounded-xl p-3">
-                                        <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                                    <div className="space-y-2 bg-admin-elevated border border-admin-border rounded-xl p-3">
+                                        <label className="flex items-center gap-2 text-xs text-admin-fg-secondary cursor-pointer">
                                             <input
                                                 type="checkbox"
                                                 checked={excludeEmailClicks}
@@ -725,7 +725,7 @@ export default function WhatsappCampaignTab({
                                             />
                                             Excluir a quienes hicieron clic en el correo
                                         </label>
-                                        <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                                        <label className="flex items-center gap-2 text-xs text-admin-fg-secondary cursor-pointer">
                                             <input
                                                 type="checkbox"
                                                 checked={excludeEmailOpens}
@@ -736,7 +736,7 @@ export default function WhatsappCampaignTab({
                                             />
                                             Excluir a quienes abrieron el correo
                                         </label>
-                                        <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                                        <label className="flex items-center gap-2 text-xs text-admin-fg-secondary cursor-pointer">
                                             <input
                                                 type="checkbox"
                                                 checked={excludeRecentQuotes}
@@ -751,7 +751,7 @@ export default function WhatsappCampaignTab({
                                 )}
 
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-400 mb-1">
+                                    <label className="block text-xs font-semibold text-admin-fg-secondary mb-1">
                                         Excluir correos o teléfonos manualmente (quienes te respondieron)
                                     </label>
                                     <textarea
@@ -762,7 +762,7 @@ export default function WhatsappCampaignTab({
                                             setExclusionPreview(null);
                                         }}
                                         placeholder="Ej: cliente@correo.cl, +56912345678 (separados por coma o salto de línea)"
-                                        className="w-full px-3 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-xs outline-none"
+                                        className="w-full px-3 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-xs outline-none"
                                     />
                                 </div>
 
@@ -771,12 +771,12 @@ export default function WhatsappCampaignTab({
                                         type="button"
                                         disabled={isPending || selectedKeys.length === 0}
                                         onClick={handlePreviewExclusionsOnly}
-                                        className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-bold text-slate-200 border border-white/10 cursor-pointer"
+                                        className="px-3 py-1.5 rounded-lg bg-admin-elevated hover:bg-admin-elevated text-xs font-bold text-admin-fg border border-admin-border cursor-pointer"
                                     >
                                         Calcular exclusiones ahora
                                     </button>
                                     {exclusionPreview && (
-                                        <span className="text-xs text-emerald-300 font-semibold">
+                                        <span className="text-xs text-emerald-700 admin-dark:text-emerald-300 font-semibold">
                                             Quedan {exclusionPreview.includedCount} de{' '}
                                             {exclusionPreview.totalBeforeExclusions} ({exclusionPreview.excludedCount}{' '}
                                             excluidos)
@@ -789,7 +789,7 @@ export default function WhatsappCampaignTab({
 
                     {/* Prueba y Lanzamiento */}
                     <div className="bg-admin-surface border border-admin-border rounded-2xl p-5 space-y-4">
-                        <h3 className="text-sm font-bold text-slate-100">
+                        <h3 className="text-sm font-bold text-admin-fg">
                             2. Prueba y Lanzamiento en Cola
                         </h3>
 
@@ -799,13 +799,13 @@ export default function WhatsappCampaignTab({
                                 value={testPhone}
                                 onChange={(e) => setTestPhone(e.target.value)}
                                 placeholder="+569..."
-                                className="flex-1 px-3.5 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-slate-100 text-sm outline-none"
+                                className="flex-1 px-3.5 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-sm outline-none"
                             />
                             <button
                                 type="button"
                                 disabled={isPending}
                                 onClick={handleSendTest}
-                                className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-slate-100 text-xs font-bold border border-white/15 cursor-pointer flex items-center justify-center gap-2 shrink-0"
+                                className="px-4 py-2 rounded-xl bg-admin-elevated hover:bg-admin-elevated text-admin-fg text-xs font-bold border border-admin-border cursor-pointer flex items-center justify-center gap-2 shrink-0"
                             >
                                 {isPending ? (
                                     <Loader2 size={14} className="animate-spin" />
@@ -816,12 +816,12 @@ export default function WhatsappCampaignTab({
                             </button>
                         </div>
 
-                        <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
-                            <div className="text-xs text-slate-400">
+                        <div className="pt-2 border-t border-admin-border flex flex-wrap items-center justify-between gap-3">
+                            <div className="text-xs text-admin-fg-secondary">
                                 Destinatarios aprox.:{' '}
-                                <strong className="text-white">{estimatedRecipients}</strong> ·
+                                <strong className="text-admin-fg">{estimatedRecipients}</strong> ·
                                 Duración estimada:{' '}
-                                <strong className="text-emerald-300">~{estimatedDays} días</strong>
+                                <strong className="text-emerald-700 admin-dark:text-emerald-300">~{estimatedDays} días</strong>
                             </div>
                             <button
                                 type="button"
@@ -843,12 +843,12 @@ export default function WhatsappCampaignTab({
                 {/* Derecha: Vista previa burbuja WhatsApp */}
                 <div className="xl:col-span-5">
                     <div className="bg-admin-surface border border-admin-border rounded-2xl overflow-hidden sticky top-6">
-                        <div className="px-4 py-3 border-b border-admin-border text-xs font-bold text-slate-200 flex items-center gap-2">
-                            <WhatsappIcon className="w-4 h-4 text-emerald-400" />
+                        <div className="px-4 py-3 border-b border-admin-border text-xs font-bold text-admin-fg flex items-center gap-2">
+                            <WhatsappIcon className="w-4 h-4 text-emerald-700 admin-dark:text-emerald-300" />
                             Vista previa en WhatsApp (ejemplo: Camila)
                         </div>
-                        <div className="p-5 bg-slate-950/70 min-h-[340px] flex flex-col justify-end">
-                            <div className="bg-[#005c4b] text-slate-100 rounded-2xl rounded-tr-sm p-2.5 text-sm shadow-lg max-w-sm ml-auto space-y-2">
+                        <div className="p-5 bg-admin-elevated min-h-[340px] flex flex-col justify-end">
+                            <div className="bg-[#005c4b] text-admin-fg rounded-2xl rounded-tr-sm p-2.5 text-sm shadow-lg max-w-sm ml-auto space-y-2">
                                 {mediaUrl && (
                                     <img
                                         src={mediaUrl}
@@ -873,38 +873,38 @@ export default function WhatsappCampaignTab({
                 <div className="fixed inset-0 z-70 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
                     <div className="bg-admin-surface border border-admin-border rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
                         <div className="flex items-start justify-between gap-2">
-                            <h4 className="text-base font-black text-white">
+                            <h4 className="text-base font-black text-admin-fg">
                                 Confirmar campaña WhatsApp
                             </h4>
                             <button
                                 type="button"
                                 onClick={() => setConfirmOpen(false)}
-                                className="text-slate-500 hover:text-white bg-transparent border-none cursor-pointer"
+                                className="text-admin-muted hover:text-admin-fg bg-transparent border-none cursor-pointer"
                             >
                                 <X size={18} />
                             </button>
                         </div>
-                        <div className="space-y-2 text-xs text-slate-300 bg-slate-900/60 border border-white/10 rounded-xl p-4">
+                        <div className="space-y-2 text-xs text-admin-fg-secondary bg-admin-elevated border border-admin-border rounded-xl p-4">
                             <div>
-                                <span className="text-slate-500">Campaña:</span>{' '}
-                                <strong className="text-white">{campaignName}</strong>
+                                <span className="text-admin-muted">Campaña:</span>{' '}
+                                <strong className="text-admin-fg">{campaignName}</strong>
                             </div>
                             <div>
-                                <span className="text-slate-500">Destinatarios a encolar:</span>{' '}
-                                <strong className="text-emerald-300">
+                                <span className="text-admin-muted">Destinatarios a encolar:</span>{' '}
+                                <strong className="text-emerald-700 admin-dark:text-emerald-300">
                                     {exclusionPreview
                                         ? exclusionPreview.includedCount
                                         : estimatedRecipients}
                                 </strong>
                                 {exclusionPreview && exclusionPreview.excludedCount > 0 && (
-                                    <span className="text-slate-400 ml-1">
+                                    <span className="text-admin-fg-secondary ml-1">
                                         ({exclusionPreview.excludedCount} excluidos)
                                     </span>
                                 )}
                             </div>
                             <div>
-                                <span className="text-slate-500">Ritmo seguro:</span>{' '}
-                                <strong className="text-white">
+                                <span className="text-admin-muted">Ritmo seguro:</span>{' '}
+                                <strong className="text-admin-fg">
                                     Máx. {safetyConfig.dailyCampaignLimit}/día (
                                     {safetyConfig.windowStartHour}:00–{safetyConfig.windowEndHour}
                                     :00 Chile)
@@ -915,7 +915,7 @@ export default function WhatsappCampaignTab({
                             <button
                                 type="button"
                                 onClick={() => setConfirmOpen(false)}
-                                className="px-4 py-2 rounded-xl bg-white/5 text-slate-300 text-xs font-bold border border-white/10 cursor-pointer"
+                                className="px-4 py-2 rounded-xl bg-admin-elevated text-admin-fg-secondary text-xs font-bold border border-admin-border cursor-pointer"
                             >
                                 Cancelar
                             </button>
@@ -937,7 +937,7 @@ export default function WhatsappCampaignTab({
             {saveTplModalOpen && (
                 <div className="fixed inset-0 z-70 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
                     <div className="bg-admin-surface border border-admin-border rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
-                        <h4 className="text-sm font-black text-white">
+                        <h4 className="text-sm font-black text-admin-fg">
                             Guardar mensaje como plantilla WhatsApp
                         </h4>
                         <input
@@ -945,13 +945,13 @@ export default function WhatsappCampaignTab({
                             value={newTplName}
                             onChange={(e) => setNewTplName(e.target.value)}
                             placeholder="Nombre de la plantilla..."
-                            className="w-full px-3.5 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-white text-sm outline-none"
+                            className="w-full px-3.5 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-sm outline-none"
                         />
                         <div className="flex justify-end gap-2">
                             <button
                                 type="button"
                                 onClick={() => setSaveTplModalOpen(false)}
-                                className="px-3 py-1.5 rounded-lg bg-white/5 text-slate-300 text-xs font-bold border border-white/10 cursor-pointer"
+                                className="px-3 py-1.5 rounded-lg bg-admin-elevated text-admin-fg-secondary text-xs font-bold border border-admin-border cursor-pointer"
                             >
                                 Cancelar
                             </button>
