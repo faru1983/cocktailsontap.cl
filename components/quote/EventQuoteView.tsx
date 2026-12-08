@@ -54,6 +54,7 @@ import {
     Loader2,
 } from 'lucide-react';
 import * as fp from '@/lib/fpixel';
+import { trackGaOnce } from '@/lib/gtag';
 import type {
     Quote,
     QuoteItem,
@@ -430,6 +431,22 @@ export default function EventQuoteView({
                     ln: lastName || undefined,
                     ct: comuna && comuna !== 'Otra' ? comuna : comunaOther || undefined,
                 })
+            );
+            trackGaOnce(
+                isConfirmedOnCreate ? `purchase_${quote.token}` : `lead_${quote.token}`,
+                isConfirmedOnCreate ? 'purchase' : 'generate_lead',
+                {
+                    transaction_id: quote.token,
+                    value: totalsNow.totalFinal,
+                    currency: 'CLP',
+                    lead_type: 'event',
+                    items: items.map((item) => ({
+                        item_id: item.product_id || `${item.product_name}::${item.size}`,
+                        item_name: item.product_name,
+                        price: item.offer_price_at_time,
+                        quantity: item.quantity,
+                    })),
+                }
             );
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps

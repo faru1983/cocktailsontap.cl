@@ -66,6 +66,7 @@ import { countPortableKegs } from '@/lib/eventCapacity';
 import { useDraftQuoteAutoSave } from '@/hooks/useDraftQuoteAutoSave';
 import { confirmQuote } from '@/app/actions/confirmQuote';
 import * as fp from '@/lib/fpixel';
+import { trackGaOnce } from '@/lib/gtag';
 import { getClientMetaAttribution } from '@/lib/attribution';
 import { AddressAutocomplete } from '@/components/ui/AddressAutocomplete';
 import RegionComunaFields from '@/components/ui/RegionComunaFields';
@@ -316,6 +317,18 @@ export default function EventReservationFlow({
                 ct: comuna && comuna !== 'Otra' ? comuna : comunaOther || undefined,
             })
         );
+        trackGaOnce(`lead_${quote.token}`, 'generate_lead', {
+            transaction_id: quote.token,
+            value: totals.totalFinal,
+            currency: 'CLP',
+            lead_type: 'event',
+            items: items.map((item) => ({
+                item_id: item.product_id || `${item.product_name}::${item.size}`,
+                item_name: item.product_name,
+                price: item.offer_price_at_time,
+                quantity: item.quantity,
+            })),
+        });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [fromWizard]);
 
@@ -683,6 +696,18 @@ export default function EventReservationFlow({
                     ct: comuna && comuna !== 'Otra' ? comuna : comunaOther || undefined,
                 })
             );
+            trackGaOnce(`purchase_${quote.token}`, 'purchase', {
+                transaction_id: quote.token,
+                value: totals.totalFinal,
+                currency: 'CLP',
+                lead_type: 'event',
+                items: items.map((item) => ({
+                    item_id: item.product_id || `${item.product_name}::${item.size}`,
+                    item_name: item.product_name,
+                    price: item.offer_price_at_time,
+                    quantity: item.quantity,
+                })),
+            });
             router.replace(`/cotizar/${quote.token}?confirmed=true`);
             router.refresh();
         } else {

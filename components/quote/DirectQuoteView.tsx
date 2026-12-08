@@ -19,6 +19,7 @@ import {
     Plus, Search, ChevronRight, Tag, Info, Copy, ExternalLink, FileText
 } from 'lucide-react';
 import * as fp from '@/lib/fpixel';
+import { trackGaOnce } from '@/lib/gtag';
 import { getClientMetaAttribution } from '@/lib/attribution';
 import type { Quote, QuoteItem, Comuna, Region, CocktailForWizard, EventType, Product, ICart, UpdateDraftQuoteInput } from '@/lib/types';
 import { DEFAULT_REGION_CODE } from '@/lib/types';
@@ -224,6 +225,18 @@ export default function DirectQuoteView({ quote, comunas, regions, availableCock
                 ln: lastName || undefined,
                 ct: comuna && comuna !== 'Otra' ? comuna : (comunaOther || undefined),
             }));
+            trackGaOnce(`purchase_${quote.token}`, 'purchase', {
+                transaction_id: quote.token,
+                value: totals.totalFinal,
+                currency: 'CLP',
+                lead_type: 'direct',
+                items: items.map(item => ({
+                    item_id: item.product_id || item.product_name,
+                    item_name: item.product_name,
+                    price: item.offer_price_at_time,
+                    quantity: item.quantity,
+                })),
+            });
         }
     }, [isNew]);
 
@@ -626,6 +639,18 @@ export default function DirectQuoteView({ quote, comunas, regions, availableCock
                 ln: lastName || undefined,
                 ct: comuna && comuna !== 'Otra' ? comuna : (comunaOther || undefined),
             }));
+            trackGaOnce(`purchase_${quote.token}`, 'purchase', {
+                transaction_id: quote.token,
+                value: totals.totalFinal,
+                currency: 'CLP',
+                lead_type: 'direct',
+                items: items.map(item => ({
+                    item_id: item.product_id || item.product_name,
+                    item_name: item.product_name,
+                    price: item.offer_price_at_time,
+                    quantity: item.quantity,
+                })),
+            });
         } else {
             setConfirmError(result.error ?? 'Error al confirmar. Intenta nuevamente.');
         }

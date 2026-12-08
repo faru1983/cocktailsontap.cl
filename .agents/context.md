@@ -41,6 +41,10 @@
 
 ## Ultimos Cambios
 
+### 08-12-2026 — Medición GA4 (`G-N4MLRD1LLD`) + Desbloqueo CSP para Google Analytics / Google Ads
+- **CSP Producción ([`vercel.json`](file:///c:/Webs/cocktailsontap.cl/vercel.json)):** ampliado `Content-Security-Policy` (`script-src`, `connect-src`, `frame-src`) para permitir `*.google-analytics.com`, `*.analytics.google.com`, `*.googletagmanager.com`, `www.googleadservices.com`, `*.g.doubleclick.net` y `www.google.com`, resolviendo el bloqueo de recogida de datos en GA4.
+- **Eventos GA4 ([`lib/gtag.ts`](file:///c:/Webs/cocktailsontap.cl/lib/gtag.ts), [`EventQuoteView.tsx`](file:///c:/Webs/cocktailsontap.cl/components/quote/EventQuoteView.tsx), [`EventReservationFlow.tsx`](file:///c:/Webs/cocktailsontap.cl/components/quote/EventReservationFlow.tsx), [`DirectQuoteView.tsx`](file:///c:/Webs/cocktailsontap.cl/components/quote/DirectQuoteView.tsx)):** agregado `trackGaOnce` (solo producción `cocktailsontap.cl`, sin `/admin`, deduplicado por pestaña) disparando `generate_lead` al emitir cotización de eventos y `purchase` al confirmar reserva o compra de barriles 5L (`transaction_id`, `value`, `currency: 'CLP'`, `items`).
+
 ### 07-12-2026 — Optimización SEO Integral, Sitemap Dinámico, FAQ y Landings por Intención de Búsqueda
 - **SEO Técnico y Metadatos ([`app/sitemap.ts`](file:///c:/Webs/cocktailsontap.cl/app/sitemap.ts), [`app/layout.tsx`](file:///c:/Webs/cocktailsontap.cl/app/layout.tsx)):**
   - Ampliado `sitemap.ts` como generador dinámico (`revalidate = 86400`) con todas las rutas públicas (`/`, `/eventos`, `/barriles`, `/cotizar`, 4 landings SEO y todas las fichas `/barriles/[slug]` vía `fetchAllProductData()`).
