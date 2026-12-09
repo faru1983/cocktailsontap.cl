@@ -261,6 +261,51 @@ function getClientFullName(quote: Quote): string {
     return [quote.client_name, quote.client_lastname].filter(Boolean).join(' ').trim() || 'Cliente Web';
 }
 
+function buildRealContactName(firstName?: string | null, lastName?: string | null): string | null {
+    const full = [firstName, lastName]
+        .map((v) => (v || '').trim())
+        .filter(Boolean)
+        .join(' ');
+    if (!full) return null;
+    const normalized = full.toLowerCase();
+    if (normalized === 'cliente' || normalized === 'cliente web' || normalized === 'sin nombre') {
+        return null;
+    }
+    return full.slice(0, 200);
+}
+
+function buildRealCity(comuna?: string | null): string | null {
+    const clean = (comuna || '').trim();
+    if (!clean || clean.toLowerCase() === 'otra') return null;
+    return clean.slice(0, 120);
+}
+
+/**
+ * Actualiza nombre, correo y ciudad del contacto en DeskcommCRM antes de disparar
+ * transiciones de etapa con Meta CAPI (QualifiedLead / Purchase). Best-effort.
+ */
+async function enrichDeskcommContact(
+    config: DeskcommConfig,
+    contactId: string,
+    fields: {
+        name?: string | null;
+        email?: string | null;
+        city?: string | null;
+    }
+): Promise<void> {
+    const cleanName = fields.name?.trim() || null;
+    const cleanEmail = fields.email?.trim() || null;
+    const cleanCity = fields.city?.trim() || null;
+    if (!cleanName && !cleanEmail && !cleanCity) return;
+
+    await callDeskcommMcpTool(config, 'crm_update_contact', {
+        contact_id: contactId,
+        ...(cleanName ? { name: cleanName } : {}),
+        ...(cleanEmail ? { email: cleanEmail } : {}),
+        ...(cleanCity ? { city: cleanCity } : {}),
+    });
+}
+
 function getClientFirstName(quote: Quote): string {
     const first = (quote.client_name || '').trim().split(/\s+/)[0];
     return first || 'hola';
@@ -498,6 +543,23 @@ async function syncQuoteLeadToDeskcomm(
     }
 
     const patchedLead = unwrapData(patchRes.data);
+    const contactId =
+        typeof patchedLead?.contact_id === 'string' && UUID_REGEX.test(patchedLead.contact_id)
+            ? patchedLead.contact_id
+            : typeof whData?.contact_id === 'string' && UUID_REGEX.test(whData.contact_id)
+              ? whData.contact_id
+              : null;
+
+    if (contactId) {
+        const realName = buildRealContactName(quote.client_name, quote.client_lastname);
+        const realCity = buildRealCity(quote.comuna_name || quote.comuna_other);
+        await enrichDeskcommContact(config, contactId, {
+            name: realName,
+            email: quote.client_email,
+            city: realCity,
+        });
+    }
+
     const isMetaAdsLead =
         patchedLead?.source === 'meta_ads' ||
         Boolean(
@@ -746,12 +808,13 @@ export async function syncMcpEventQuoteToDeskcomm(params: {
 
         if (!contactId) return { synced: false };
 
-        if (cleanEmail) {
-            await callDeskcommMcpTool(config, 'crm_update_contact', {
-                contact_id: contactId,
-                email: cleanEmail,
-            });
-        }
+        const realName = buildRealContactName(params.firstName, params.lastName);
+        const realCity = buildRealCity(params.comuna);
+        await enrichDeskcommContact(config, contactId, {
+            name: realName,
+            email: cleanEmail,
+            city: realCity,
+        });
 
         const pipelineId = (process.env.DESKCOMM_CRM_PIPELINE_ID || '').trim() || PEDIDOS_PIPELINE_ID;
         const leadsRes = await fetchJsonWithTimeout(

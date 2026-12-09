@@ -41,6 +41,10 @@
 
 ## Ultimos Cambios
 
+### 09-12-2026 — Enriquecimiento de contacto DeskcommCRM antes de `QualifiedLead` y `Purchase`
+- **Sincronización Web → CRM ([`lib/services/deskcommService.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/deskcommService.ts)):**
+  - Agregados helpers `buildRealContactName`, `buildRealCity` y `enrichDeskcommContact` para actualizar `name` (nombre y apellido reales, evitando placeholders como `Cliente Web`), `email` y `city` (comuna) en la ficha del contacto de DeskcommCRM vía `crm_update_contact` tanto al emitir cotizaciones MCP (`syncMcpEventQuoteToDeskcomm` → etapa `Cotización enviada`) como al confirmar reservas en `/cotizar/[token]` (`syncQuoteLeadToDeskcomm` → etapa `Reserva / Pedido confirmado`), antes de que DeskcommCRM dispare `QualifiedLead` o `Purchase` hacia Meta CAPI.
+
 ### 08-12-2026 — Medición GA4 (`G-N4MLRD1LLD`) + Desbloqueo CSP para Google Analytics / Google Ads
 - **CSP Producción ([`vercel.json`](file:///c:/Webs/cocktailsontap.cl/vercel.json)):** ampliado `Content-Security-Policy` (`script-src`, `connect-src`, `frame-src`) para permitir `*.google-analytics.com`, `*.analytics.google.com`, `*.googletagmanager.com`, `www.googleadservices.com`, `*.g.doubleclick.net` y `www.google.com`, resolviendo el bloqueo de recogida de datos en GA4.
 - **Eventos GA4 ([`lib/gtag.ts`](file:///c:/Webs/cocktailsontap.cl/lib/gtag.ts), [`EventQuoteView.tsx`](file:///c:/Webs/cocktailsontap.cl/components/quote/EventQuoteView.tsx), [`EventReservationFlow.tsx`](file:///c:/Webs/cocktailsontap.cl/components/quote/EventReservationFlow.tsx), [`DirectQuoteView.tsx`](file:///c:/Webs/cocktailsontap.cl/components/quote/DirectQuoteView.tsx)):** agregado `trackGaOnce` (solo producción `cocktailsontap.cl`, sin `/admin`, deduplicado por pestaña) disparando `generate_lead` al emitir cotización de eventos y `purchase` al confirmar reserva o compra de barriles 5L (`transaction_id`, `value`, `currency: 'CLP'`, `items`).
