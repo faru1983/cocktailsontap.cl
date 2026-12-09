@@ -210,8 +210,11 @@ const McpItemInputSchema = z.object({
     productId: z.string().min(1).optional().describe('Nombre exacto o UUID del cóctel'),
     productName: z.string().min(1).optional(),
     name: z.string().min(1).optional(),
+    nombre: z.string().min(1).optional(),
+    producto: z.string().min(1).optional(),
     size: McpSizeSchema.optional().describe('"5L", "10L", "20L" o "30L"'),
     liters: McpSizeSchema.optional(),
+    litros: McpSizeSchema.optional(),
     format: McpSizeSchema.optional(),
     tamano: McpSizeSchema.optional(),
     quantity: z.coerce.number().int().min(1).max(50).optional().describe('Cantidad (default 1)'),
@@ -222,6 +225,7 @@ const McpItemInputSchema = z.object({
         .max(120)
         .optional()
         .describe('Bebida/mezclador (ej. Coca Original, Coca Zero, Sprite, Sprite Zero)'),
+    variante: z.string().max(120).optional(),
 });
 
 type RawMcpItemInput = z.infer<typeof McpItemInputSchema>;
@@ -238,14 +242,14 @@ function normalizeMcpItemsInput(
 ): { items: RawMcpItem[]; error: null } | { items: null; error: string } {
     const normalized: RawMcpItem[] = [];
     for (const item of items) {
-        const productKey = (item.productId ?? item.productName ?? item.name ?? '').trim();
+        const productKey = (item.productId ?? item.productName ?? item.name ?? item.nombre ?? item.producto ?? '').trim();
         if (!productKey) {
             return {
                 items: null,
                 error: 'Falta productId (nombre exacto o UUID del cóctel) en uno de los ítems.',
             };
         }
-        const resolvedSize = (item.size ?? item.liters ?? item.format ?? item.tamano ?? '').trim();
+        const resolvedSize = (item.size ?? item.liters ?? item.litros ?? item.format ?? item.tamano ?? '').trim();
         if (!resolvedSize) {
             return {
                 items: null,
@@ -259,11 +263,12 @@ function normalizeMcpItemsInput(
                 error: `Cantidad inválida para "${productKey}" (${resolvedSize}). Indica quantity entre 1 y 50.`,
             };
         }
+        const resolvedVariant = (item.variant ?? item.variante ?? '').trim();
         normalized.push({
             productId: productKey,
             size: resolvedSize,
             quantity: qty,
-            ...(item.variant ? { variant: item.variant } : {}),
+            ...(resolvedVariant ? { variant: resolvedVariant } : {}),
         });
     }
     return { items: normalized, error: null };

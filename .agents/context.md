@@ -41,6 +41,10 @@
 
 ## Ultimos Cambios
 
+### 09-12-2026 (2) — Alias en español para ítems MCP (`nombre`, `producto`, `litros`, `variante`)
+- **Servidor MCP ([`lib/mcp/cocktailsMcpServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/cocktailsMcpServer.ts)):**
+  - Ampliados `McpItemInputSchema` y `normalizeMcpItemsInput` para aceptar también `nombre`, `producto`, `litros` y `variante` además de `productId` / `name` / `size` / `liters` / `variant`, evitando rechazos cuando un modelo IA envía claves traducidas al español.
+
 ### 09-12-2026 — Enriquecimiento de contacto DeskcommCRM antes de `QualifiedLead` y `Purchase`
 - **Sincronización Web → CRM ([`lib/services/deskcommService.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/deskcommService.ts)):**
   - Agregados helpers `buildRealContactName`, `buildRealCity` y `enrichDeskcommContact` para actualizar `name` (nombre y apellido reales, evitando placeholders como `Cliente Web`), `email` y `city` (comuna) en la ficha del contacto de DeskcommCRM vía `crm_update_contact` tanto al emitir cotizaciones MCP (`syncMcpEventQuoteToDeskcomm` → etapa `Cotización enviada`) como al confirmar reservas en `/cotizar/[token]` (`syncQuoteLeadToDeskcomm` → etapa `Reserva / Pedido confirmado`), antes de que DeskcommCRM dispare `QualifiedLead` o `Purchase` hacia Meta CAPI.
