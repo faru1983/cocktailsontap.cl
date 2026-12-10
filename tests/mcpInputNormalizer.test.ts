@@ -1,0 +1,167 @@
+import { describe, expect, it } from 'vitest';
+import {
+    normalizeAvailabilityArgs,
+    normalizeCalculateProposalArgs,
+    normalizeCatalogArgs,
+    normalizeCreateEventQuoteArgs,
+    normalizeGetActiveQuoteArgs,
+    normalizeMcpItems,
+    normalizeUpdateEventQuoteArgs,
+} from '@/lib/mcp/mcpInputNormalizer';
+
+describe('mcpInputNormalizer', () => {
+    it('rescata fecha y hora juntas en el caso real de Xime e ignora campos sobrantes', () => {
+        const res = normalizeCreateEventQuoteArgs(
+            {
+                lead_id: 'a49689b2-a6db-4dc5-be7e-4e1a6c559324',
+                total_estimado: 179980,
+                client: {
+                    firstName: 'Xime',
+                    email: 'Jimenahernaez363@gmail.com ',
+                    comuna: 'La Florida',
+                    etiqueta_extra: 'whatsapp',
+                },
+                event: {
+                    type: 'Despedida',
+                    date: '2027-01-10 16:30',
+                },
+                consumption: {
+                    guests: '35 personas',
+                    drinksPerPerson: '2',
+                },
+                dispenser: 'Dispensador Portátil',
+                items: [
+                    { productId: 'Mojito Tradicional', size: 10, quantity: 1 },
+                    { nombre: 'Sangría', litros: '5 litros', cantidad: '1' },
+                ],
+            },
+            { contactPhone: '+56942193595' }
+        );
+
+        expect(res.ok).toBe(true);
+        if (!res.ok) return;
+        expect(res.data.event.date).toBe('2027-01-10');
+        expect(res.data.event.startTime).toBe('16:30');
+        expect(res.data.client.email).toBe('jimenahernaez363@gmail.com');
+        expect(res.data.client.phone).toBe('+56942193595');
+        expect(res.data.consumption?.guests).toBe(35);
+        expect(res.data.consumption?.drinksPerPerson).toBe(2);
+        expect(res.data.dispenser).toBe('portatil');
+        expect(res.data.items).toEqual([
+            { productId: 'Mojito Tradicional', size: '10L', quantity: 1 },
+            { productId: 'Sangría', size: '5L', quantity: 1 },
+        ]);
+    });
+
+    it('acepta payload completamente plano y en español con fechas DD/MM/YYYY', () => {
+        const res = normalizeCreateEventQuoteArgs({
+            nombre: 'Paola Andrea',
+            correo: 'paola@example.com',
+            comuna: 'Providencia',
+            fecha: '15/02/2027 20:00',
+            invitados: '50',
+            tragosPorPersona: '2,5',
+            dispensador: 'Muro Blanco',
+            tipo: 'Matrimonio',
+            productos: [
+                { coctel: 'Aperol Spritz', formato: '20 litros', unidades: 1 },
+                '2x Mojito Frambuesa 5L',
+            ],
+            notas_internas: 'ignorar',
+        });
+
+        expect(res.ok).toBe(true);
+        if (!res.ok) return;
+        expect(res.data.client.firstName).toBe('Paola');
+        expect(res.data.client.lastName).toBe('Andrea');
+        expect(res.data.event.date).toBe('2027-02-15');
+        expect(res.data.event.startTime).toBe('20:00');
+        expect(res.data.dispenser).toBe('muro');
+        expect(res.data.consumption?.guests).toBe(50);
+        expect(res.data.consumption?.drinksPerPerson).toBe(2.5);
+        expect(res.data.items).toEqual([
+            { productId: 'Aperol Spritz', size: '20L', quantity: 1 },
+            { productId: 'Mojito Frambuesa', size: '5L', quantity: 2 },
+        ]);
+    });
+
+    it('reemplaza nombre de 1 letra por Cliente en cotizaciones borrador y reporta faltantes claros', () => {
+        const okShort = normalizeCreateEventQuoteArgs({
+            client: { firstName: 'X', email: 'x@example.com', comuna: 'Ñuñoa' },
+            event: { date: '2027-03-01' },
+            items: [{ variedad: 'Pisco Sour', tamano: '10' }],
+        });
+        expect(okShort.ok).toBe(true);
+        if (okShort.ok) {
+            expect(okShort.data.client.firstName).toBe('Cliente');
+        }
+
+        const missingEmail = normalizeCreateEventQuoteArgs({
+            client: { firstName: 'Carlos', comuna: 'Santiago' },
+            event: { date: '2027-03-01' },
+            items: [{ nombre: 'Mojito Tradicional', litros: 10 }],
+        });
+        expect(missingEmail.ok).toBe(false);
+        if (!missingEmail.ok) {
+            expect(missingEmail.error).toContain('correo electrónico');
+        }
+    });
+
+    it('normaliza ítems en distintos formatos (objeto único, JSON string o claves variadas)', () => {
+        const fromSingle = normalizeMcpItems({ producto: 'Ramazzotti Spritz', tamaño: 10, variante: 'Normal' });
+        expect(fromSingle.error).toBeNull();
+        expect(fromSingle.items).toEqual([
+            { productId: 'Ramazzotti Spritz', size: '10L', quantity: 1, variant: 'Normal' },
+        ]);
+
+        const fromJson = normalizeMcpItems('[{"coctel":"Caipiriña","litros":"5L"}]');
+        expect(fromJson.error).toBeNull();
+        expect(fromJson.items).toEqual([{ productId: 'Caipiriña', size: '5L', quantity: 1 }]);
+    });
+
+    it('normaliza calculate_event_proposal, update_event_quote, availability, catalog y get_active_quote', () => {
+        const calc = normalizeCalculateProposalArgs({
+            invitados: '80',
+            tragosPorPersona: '2',
+            tipoServicio: 'eventos',
+            dispensador: 'Portátil',
+            extra_ia: true,
+        });
+        expect(calc.ok).toBe(true);
+        if (calc.ok) {
+            expect(calc.data.guests).toBe(80);
+            expect(calc.data.serviceType).toBe('event');
+            expect(calc.data.dispenser).toBe('portatil');
+        }
+
+        const upd = normalizeUpdateEventQuoteArgs({
+            url: 'https://cocktailsontap.cl/cotizar/abc123token',
+            fecha: '2027-04-10T18:00:00Z',
+            invitados: '40',
+        });
+        expect(upd.ok).toBe(true);
+        if (upd.ok) {
+            expect(upd.data.token).toBe('abc123token');
+            expect(upd.data.eventDate).toBe('2027-04-10');
+            expect(upd.data.guests).toBe(40);
+        }
+
+        const avail = normalizeAvailabilityArgs({ fecha: '2027-01-10 16:30', barriles: '3' });
+        expect(avail.ok).toBe(true);
+        if (avail.ok) {
+            expect(avail.data.date).toBe('2027-01-10');
+            expect(avail.data.kegCount).toBe(3);
+        }
+
+        const cat = normalizeCatalogArgs({ tipoServicio: 'desechables', buscar: 'mojito' });
+        expect(cat.serviceType).toBe('direct');
+        expect(cat.search).toBe('mojito');
+
+        const active = normalizeGetActiveQuoteArgs({
+            enlace: 'https://cocktailsontap.cl/cotizar/tok999',
+            correo: 'TEST@Example.com',
+        });
+        expect(active.token).toBe('tok999');
+        expect(active.email).toBe('test@example.com');
+    });
+});

@@ -19,6 +19,17 @@ import { normalizeQuoteSource } from '@/lib/quoteSource';
 import { createQuoteCore } from '@/lib/services/createQuoteCore';
 import { updateDraftQuoteCore } from '@/lib/services/updateDraftQuoteCore';
 import { syncMcpEventQuoteToDeskcomm } from '@/lib/services/deskcommService';
+import {
+    type RawMcpItem,
+    normalizeText,
+    normalizeCatalogArgs,
+    normalizeCalculateProposalArgs,
+    normalizeCreateEventQuoteArgs,
+    normalizeUpdateEventQuoteArgs,
+    normalizeCreateDirectSaleArgs,
+    normalizeAvailabilityArgs,
+    normalizeGetActiveQuoteArgs,
+} from '@/lib/mcp/mcpInputNormalizer';
 
 /** Ejecuta la sincronización hacia DeskcommCRM en segundo plano para evitar timeouts en el cliente MCP. */
 function scheduleMcpDeskcommSync(payload: Parameters<typeof syncMcpEventQuoteToDeskcomm>[0]): boolean {
@@ -131,172 +142,6 @@ function errorResult(message: string) {
         isError: true as const,
         content: [{ type: 'text' as const, text: message }],
     };
-}
-
-function normalizeText(value: string): string {
-    return value
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .trim();
-}
-
-function normalizeDispenserValue(raw: unknown): 'portatil' | 'muro' | undefined {
-    if (typeof raw !== 'string') return undefined;
-    const norm = normalizeText(raw);
-    if (!norm) return undefined;
-    if (norm.includes('muro')) return 'muro';
-    if (norm.includes('portatil') || norm.includes('dispensador') || norm.includes('portable')) return 'portatil';
-    return undefined;
-}
-
-const McpDispenserSchema = z.preprocess(
-    (val) => {
-        if (val === undefined || val === null || val === '') return undefined;
-        return normalizeDispenserValue(val) ?? val;
-    },
-    z.enum(['portatil', 'muro'], {
-        message: 'Dispensador inválido. Usa "portatil" o "muro".',
-    })
-);
-
-function normalizeServiceTypeValue(raw: unknown): 'event' | 'direct' | 'all' | undefined {
-    if (typeof raw !== 'string') return undefined;
-    const norm = normalizeText(raw);
-    if (!norm) return undefined;
-    if (norm === 'event' || norm.startsWith('evento')) return 'event';
-    if (norm === 'direct' || norm.startsWith('directo') || norm.includes('barril') || norm.includes('desechable')) return 'direct';
-    if (norm === 'all' || norm === 'todos' || norm === 'todo') return 'all';
-    return undefined;
-}
-
-const McpCatalogServiceTypeSchema = z.preprocess(
-    (val) => (val === undefined || val === null || val === '' ? undefined : normalizeServiceTypeValue(val) ?? val),
-    z.enum(['event', 'direct', 'all'])
-);
-
-const McpProposalServiceTypeSchema = z.preprocess(
-    (val) => {
-        if (val === undefined || val === null || val === '') return 'event';
-        const norm = normalizeServiceTypeValue(val);
-        if (norm === 'event' || norm === 'direct') return norm;
-        return val;
-    },
-    z.enum(['event', 'direct']).default('event')
-);
-
-const McpSizeSchema = z
-    .union([z.string(), z.number()])
-    .transform((val) => {
-        if (typeof val === 'number') {
-            return `${val}L`;
-        }
-        const trimmed = val.trim();
-        const numericOnly = trimmed.match(/^(\d+(?:[.,]\d+)?)\s*(?:l|lt|lts|litro|litros)?$/i);
-        if (numericOnly) {
-            return `${numericOnly[1].replace(',', '.')}L`;
-        }
-        return trimmed;
-    })
-    .refine((val) => val.length > 0, 'Tamaño requerido');
-
-function extractQuoteToken(raw: string): string {
-    const trimmed = raw.trim();
-    const match = trimmed.match(/\/cotizar\/([a-zA-Z0-9_-]+)/);
-    return match ? match[1] : trimmed;
-}
-
-const McpItemInputSchema = z.object({
-    productId: z.string().min(1).optional().describe('Nombre exacto o UUID del cóctel'),
-    productName: z.string().min(1).optional(),
-    name: z.string().min(1).optional(),
-    nombre: z.string().min(1).optional(),
-    producto: z.string().min(1).optional(),
-    size: McpSizeSchema.optional().describe('"5L", "10L", "20L" o "30L"'),
-    liters: McpSizeSchema.optional(),
-    litros: McpSizeSchema.optional(),
-    format: McpSizeSchema.optional(),
-    tamano: McpSizeSchema.optional(),
-    quantity: z.coerce.number().int().min(1).max(50).optional().describe('Cantidad (default 1)'),
-    qty: z.coerce.number().int().min(1).max(50).optional(),
-    cantidad: z.coerce.number().int().min(1).max(50).optional(),
-    variant: z
-        .string()
-        .max(120)
-        .optional()
-        .describe('Bebida/mezclador (ej. Coca Original, Coca Zero, Sprite, Sprite Zero)'),
-    variante: z.string().max(120).optional(),
-});
-
-type RawMcpItemInput = z.infer<typeof McpItemInputSchema>;
-
-type RawMcpItem = {
-    productId: string;
-    size: string;
-    quantity: number;
-    variant?: string | null;
-};
-
-function normalizeMcpItemsInput(
-    items: RawMcpItemInput[]
-): { items: RawMcpItem[]; error: null } | { items: null; error: string } {
-    const normalized: RawMcpItem[] = [];
-    for (const item of items) {
-        const productKey = (item.productId ?? item.productName ?? item.name ?? item.nombre ?? item.producto ?? '').trim();
-        if (!productKey) {
-            return {
-                items: null,
-                error: 'Falta productId (nombre exacto o UUID del cóctel) en uno de los ítems.',
-            };
-        }
-        const resolvedSize = (item.size ?? item.liters ?? item.litros ?? item.format ?? item.tamano ?? '').trim();
-        if (!resolvedSize) {
-            return {
-                items: null,
-                error: `Falta size ("5L", "10L", "20L" o "30L") para "${productKey}".`,
-            };
-        }
-        const qty = item.quantity ?? item.qty ?? item.cantidad ?? 1;
-        if (!Number.isInteger(qty) || qty < 1 || qty > 50) {
-            return {
-                items: null,
-                error: `Cantidad inválida para "${productKey}" (${resolvedSize}). Indica quantity entre 1 y 50.`,
-            };
-        }
-        const resolvedVariant = (item.variant ?? item.variante ?? '').trim();
-        normalized.push({
-            productId: productKey,
-            size: resolvedSize,
-            quantity: qty,
-            ...(resolvedVariant ? { variant: resolvedVariant } : {}),
-        });
-    }
-    return { items: normalized, error: null };
-}
-
-function normalizeMcpClientName(input: {
-    firstName?: string;
-    lastName?: string;
-    name?: string;
-    fallbackFirstName?: string;
-}): { firstName: string; lastName: string } {
-    const rawFirst = (input.firstName ?? '').trim();
-    const rawLast = (input.lastName ?? '').trim();
-    if (rawFirst) {
-        return { firstName: rawFirst, lastName: rawLast };
-    }
-    const rawFull = (input.name ?? '').trim();
-    if (rawFull) {
-        if (rawLast) {
-            return { firstName: rawFull, lastName: rawLast };
-        }
-        const parts = rawFull.split(/\s+/).filter(Boolean);
-        if (parts.length >= 2) {
-            return { firstName: parts[0], lastName: parts.slice(1).join(' ') };
-        }
-        return { firstName: rawFull, lastName: '' };
-    }
-    return { firstName: input.fallbackFirstName ?? '', lastName: rawLast };
 }
 
 const PRODUCT_NAME_ALIASES: Record<string, string> = {
@@ -665,18 +510,19 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
         {
             description:
                 'Catálogo vivo de cócteles, precios CLP, cobertura, mínimos regionales y tarifa de despacho por comuna.',
-            inputSchema: {
+            inputSchema: z.looseObject({
                 category: z.string().optional(),
-                serviceType: McpCatalogServiceTypeSchema.optional().describe('"event" | "direct" | "all"'),
+                serviceType: z.string().optional().describe('"event" | "direct" | "all"'),
                 search: z.string().optional(),
                 comuna: z.string().optional().describe('Comuna para validar cobertura y traslado'),
-            },
+            }),
             annotations: { readOnlyHint: true },
         },
-        async (args) => {
+        async (rawArgs) => {
             try {
+                const args = normalizeCatalogArgs(rawArgs);
                 const catalog = await fetchAllProductData();
-                const serviceType = args.serviceType ?? 'all';
+                const serviceType = args.serviceType;
                 const catFilter = args.category ? normalizeText(args.category) : null;
                 const searchFilter = args.search ? normalizeText(args.search) : null;
 
@@ -889,18 +735,23 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
         {
             description:
                 'Calcula litros recomendados y costo estimado o exacto (productos + traslado + instalación) para un evento.',
-            inputSchema: {
-                guests: z.coerce.number().int().min(1).max(5000).describe('Invitados'),
-                drinksPerPerson: z.coerce.number().min(1).max(15).default(3).describe('Tragos p/p (default 3)'),
-                serviceType: McpProposalServiceTypeSchema,
+            inputSchema: z.looseObject({
+                guests: z.union([z.number(), z.string()]).optional().describe('Invitados'),
+                drinksPerPerson: z.union([z.number(), z.string()]).optional().describe('Tragos p/p (default 3)'),
+                serviceType: z.string().optional().describe('"event" | "direct"'),
                 comuna: z.string().optional().describe('Comuna del evento'),
-                dispenser: McpDispenserSchema.optional().describe('"portatil" o "muro"'),
-                items: z.array(McpItemInputSchema).optional().describe('Ítems elegidos para cálculo exacto'),
-            },
+                dispenser: z.string().optional().describe('"portatil" o "muro"'),
+                items: z.array(z.looseObject({})).optional().describe('Ítems elegidos para cálculo exacto'),
+            }),
             annotations: { readOnlyHint: true },
         },
-        async (args) => {
+        async (rawArgs) => {
             try {
+                const norm = normalizeCalculateProposalArgs(rawArgs);
+                if (!norm.ok) {
+                    return errorResult(norm.error);
+                }
+                const args = norm.data;
                 const catalog = await fetchAllProductData();
                 const matchedComuna = findComuna(catalog.comunas.filter((c) => c.isActive), args.comuna);
                 const matchedRegion = matchedComuna
@@ -933,11 +784,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 let exactSummary: Record<string, unknown> | null = null;
 
                 if (args.items && args.items.length > 0) {
-                    const normalizedItemsRes = normalizeMcpItemsInput(args.items);
-                    if (normalizedItemsRes.error !== null) {
-                        return errorResult(normalizedItemsRes.error);
-                    }
-                    const resolvedItemsRes = resolveMcpItemsAgainstCatalog(normalizedItemsRes.items, catalog.cocktails);
+                    const resolvedItemsRes = resolveMcpItemsAgainstCatalog(args.items, catalog.cocktails);
                     if (resolvedItemsRes.error !== null) {
                         return errorResult(resolvedItemsRes.error);
                     }
@@ -1074,94 +921,70 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
         {
             description:
                 'Crea cotización formal de evento (confirmNow: false), envía copia al correo, actualiza automáticamente el lead en el CRM y retorna formattedQuoteText + enlace /cotizar/<token>.',
-            inputSchema: {
-                confirmNow: z.boolean().optional().default(false),
-                client: z.object({
-                    firstName: z.string().min(1).optional().describe('Nombre del cliente'),
-                    name: z.string().min(1).optional(),
-                    lastName: z.string().optional().default(''),
-                    email: z.string().email('Correo electrónico válido requerido'),
-                    phone: z.string().optional(),
-                    address: z.string().optional().default(''),
-                    region: z.string().optional(),
-                    comuna: z.string().optional().describe('Comuna del evento'),
-                    otherComuna: z.string().optional(),
-                    comments: z.string().optional(),
-                }),
-                event: z.object({
-                    type: z.string().optional(),
-                    eventType: z.string().optional(),
-                    otherType: z.string().optional(),
-                    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('YYYY-MM-DD'),
-                    eventDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-                    startTime: z.string().optional(),
-                    eventTime: z.string().optional(),
-                    pickupDate: z.string().optional(),
-                    pickupTime: z.string().optional(),
-                    comuna: z.string().optional(),
-                    address: z.string().optional(),
-                }),
-                consumption: z
-                    .object({
-                        guests: z.coerce.number().int().min(1).max(5000).optional(),
-                        drinksPerPerson: z.coerce.number().min(0).max(15).optional(),
+            inputSchema: z.looseObject({
+                confirmNow: z.boolean().optional(),
+                client: z
+                    .looseObject({
+                        firstName: z.string().optional().describe('Nombre del cliente'),
+                        lastName: z.string().optional(),
+                        email: z.string().optional().describe('Correo electrónico'),
+                        phone: z.string().optional(),
+                        comuna: z.string().optional().describe('Comuna del evento'),
+                        address: z.string().optional(),
                     })
                     .optional(),
-                dispenser: McpDispenserSchema.default('portatil'),
-                items: z.array(McpItemInputSchema).min(1),
-                ctwaClid: z.string().optional(),
-                fbc: z.string().optional(),
-                fbp: z.string().optional(),
-            },
+                event: z
+                    .looseObject({
+                        type: z.string().optional(),
+                        date: z.string().optional().describe('YYYY-MM-DD'),
+                        startTime: z.string().optional(),
+                    })
+                    .optional(),
+                consumption: z
+                    .looseObject({
+                        guests: z.union([z.number(), z.string()]).optional(),
+                        drinksPerPerson: z.union([z.number(), z.string()]).optional(),
+                    })
+                    .optional(),
+                dispenser: z.string().optional().describe('"portatil" o "muro"'),
+                items: z.array(z.looseObject({})).optional().describe('Cócteles [{ productId, size, quantity, variant? }]'),
+            }),
             annotations: { readOnlyHint: false },
         },
-        async (args) => {
+        async (rawArgs) => {
             let lockKey: string | null = null;
             try {
-                const normalizedItemsRes = normalizeMcpItemsInput(args.items);
-                if (normalizedItemsRes.error !== null) {
-                    return errorResult(normalizedItemsRes.error);
+                const norm = normalizeCreateEventQuoteArgs(rawArgs, { contactPhone: ctx.contactPhone });
+                if (!norm.ok) {
+                    return errorResult(norm.error);
                 }
-                const { firstName, lastName } = normalizeMcpClientName({
-                    firstName: args.client.firstName,
-                    lastName: args.client.lastName,
-                    name: args.client.name,
-                    fallbackFirstName: args.confirmNow ? '' : 'Cliente',
-                });
-                const resolvedComuna = (args.client.comuna || args.event.comuna || '').trim();
-                const resolvedAddress = (args.client.address || args.event.address || '').trim();
-                const resolvedEventType = (args.event.type || args.event.eventType || '').trim() || undefined;
-                const resolvedEventDate = (args.event.date || args.event.eventDate || '').trim();
-                if (!resolvedEventDate) {
-                    return errorResult('Falta la fecha del evento (event.date en formato YYYY-MM-DD).');
-                }
-                const resolvedStartTime = (args.event.startTime || args.event.eventTime || '').trim() || undefined;
+                const args = norm.data;
                 const phoneFallback = normalizeContactPhone(args.client.phone) ?? normalizeContactPhone(ctx.contactPhone);
                 const parsed = IntegrationEventQuoteSchema.safeParse({
                     source: 'whatsapp',
                     confirmNow: args.confirmNow,
                     client: {
-                        firstName,
-                        lastName,
+                        firstName: args.client.firstName,
+                        lastName: args.client.lastName,
                         email: args.client.email,
-                        address: resolvedAddress,
+                        address: args.client.address,
                         region: args.client.region,
-                        comuna: resolvedComuna,
+                        comuna: args.client.comuna,
                         otherComuna: args.client.otherComuna,
                         comments: args.client.comments,
                         ...(phoneFallback ? { phone: phoneFallback } : {}),
                     },
                     event: {
-                        type: resolvedEventType,
+                        type: args.event.type,
                         otherType: args.event.otherType,
-                        date: resolvedEventDate,
-                        startTime: resolvedStartTime,
+                        date: args.event.date,
+                        startTime: args.event.startTime,
                         pickupDate: args.event.pickupDate,
                         pickupTime: args.event.pickupTime,
                     },
                     consumption: args.consumption,
                     dispenser: args.dispenser,
-                    items: normalizedItemsRes.items,
+                    items: args.items,
                     ctwaClid: args.ctwaClid,
                     fbc: args.fbc,
                     fbp: args.fbp,
@@ -1366,21 +1189,26 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
         {
             description:
                 'Actualiza una cotización borrador existente por token (mantiene el mismo enlace, actualiza el lead en el CRM sin duplicar).',
-            inputSchema: {
-                token: z.string().min(1).describe('Token o URL /cotizar/<token>'),
+            inputSchema: z.looseObject({
+                token: z.string().optional().describe('Token o URL /cotizar/<token>'),
                 comuna: z.string().optional(),
-                eventDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('YYYY-MM-DD'),
+                eventDate: z.string().optional().describe('YYYY-MM-DD'),
                 eventType: z.string().optional(),
-                guests: z.coerce.number().int().min(1).max(5000).optional(),
-                dispenser: McpDispenserSchema.optional().describe('"portatil" o "muro"'),
+                guests: z.union([z.number(), z.string()]).optional(),
+                dispenser: z.string().optional().describe('"portatil" o "muro"'),
                 email: z.string().optional(),
-                items: z.array(McpItemInputSchema).min(1).optional().describe('Lista completa actualizada de productos'),
-            },
+                items: z.array(z.looseObject({})).optional().describe('Lista completa actualizada de productos'),
+            }),
             annotations: { readOnlyHint: false },
         },
-        async (args) => {
+        async (rawArgs) => {
             try {
-                const token = extractQuoteToken(args.token);
+                const norm = normalizeUpdateEventQuoteArgs(rawArgs);
+                if (!norm.ok) {
+                    return errorResult(norm.error);
+                }
+                const args = norm.data;
+                const token = args.token;
                 const db = createServerClient();
                 const { data: existingQuote, error: fetchErr } = await db
                     .from('quotes')
@@ -1411,11 +1239,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 }[];
 
                 if (args.items && args.items.length > 0) {
-                    const normalizedItemsRes = normalizeMcpItemsInput(args.items);
-                    if (normalizedItemsRes.error !== null) {
-                        return errorResult(normalizedItemsRes.error);
-                    }
-                    const resolvedItemsRes = resolveMcpItemsAgainstCatalog(normalizedItemsRes.items, catalog.cocktails);
+                    const resolvedItemsRes = resolveMcpItemsAgainstCatalog(args.items, catalog.cocktails);
                     if (resolvedItemsRes.error !== null) {
                         return errorResult(resolvedItemsRes.error);
                     }
@@ -1605,56 +1429,44 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
         {
             description:
                 'Registra un pedido/venta directa de barriles desechables de 5L (despacho a domicilio o regiones vía Blue Express) y retorna el enlace web /cotizar/<token> con el resumen y transferencia.',
-            inputSchema: {
-                client: z.object({
-                    firstName: z.string().min(1).optional(),
-                    name: z.string().min(1).optional().describe('Alias de firstName'),
-                    lastName: z.string().optional().default(''),
-                    email: z.string().optional(),
-                    phone: z.string().optional(),
-                    address: z.string().optional().default(''),
-                    region: z.string().optional(),
-                    comuna: z.string().optional(),
-                    otherComuna: z.string().optional(),
-                    comments: z.string().optional(),
-                }),
-                event: z.object({
-                    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('Fecha solicitada de entrega (YYYY-MM-DD)'),
-                    startTime: z.string().optional(),
-                    comuna: z.string().optional().describe('Alias de client.comuna'),
-                    address: z.string().optional().describe('Alias de client.address'),
-                }),
-                items: z.array(McpItemInputSchema).min(1),
-                comments: z.string().optional(),
-                ctwaClid: z.string().optional(),
-                fbc: z.string().optional(),
-                fbp: z.string().optional(),
-            },
+            inputSchema: z.looseObject({
+                client: z
+                    .looseObject({
+                        firstName: z.string().optional(),
+                        lastName: z.string().optional(),
+                        email: z.string().optional(),
+                        phone: z.string().optional(),
+                        address: z.string().optional(),
+                        comuna: z.string().optional(),
+                    })
+                    .optional(),
+                event: z
+                    .looseObject({
+                        date: z.string().optional().describe('Fecha solicitada de entrega (YYYY-MM-DD)'),
+                        startTime: z.string().optional(),
+                    })
+                    .optional(),
+                items: z.array(z.looseObject({})).optional(),
+            }),
             annotations: { readOnlyHint: false },
         },
-        async (args) => {
+        async (rawArgs) => {
             try {
-                const normalizedItemsRes = normalizeMcpItemsInput(args.items);
-                if (normalizedItemsRes.error !== null) {
-                    return errorResult(normalizedItemsRes.error);
+                const norm = normalizeCreateDirectSaleArgs(rawArgs, { contactPhone: ctx.contactPhone });
+                if (!norm.ok) {
+                    return errorResult(norm.error);
                 }
-                const { firstName, lastName } = normalizeMcpClientName({
-                    firstName: args.client.firstName,
-                    lastName: args.client.lastName,
-                    name: args.client.name,
-                });
-                const resolvedComuna = (args.client.comuna || args.event.comuna || '').trim();
-                const resolvedAddress = (args.client.address || args.event.address || '').trim();
+                const args = norm.data;
                 const phoneFallback = normalizeContactPhone(args.client.phone) ?? normalizeContactPhone(ctx.contactPhone);
                 const parsed = IntegrationDirectSaleSchema.safeParse({
                     source: 'whatsapp',
                     client: {
-                        firstName,
-                        lastName,
+                        firstName: args.client.firstName,
+                        lastName: args.client.lastName,
                         email: args.client.email,
-                        address: resolvedAddress,
+                        address: args.client.address,
                         region: args.client.region,
-                        comuna: resolvedComuna,
+                        comuna: args.client.comuna,
                         otherComuna: args.client.otherComuna,
                         comments: args.client.comments,
                         ...(phoneFallback ? { phone: phoneFallback } : {}),
@@ -1663,7 +1475,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                         date: args.event.date,
                         startTime: args.event.startTime,
                     },
-                    items: normalizedItemsRes.items,
+                    items: args.items,
                     comments: args.comments,
                     ctwaClid: args.ctwaClid,
                     fbc: args.fbc,
@@ -1816,16 +1628,21 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
         {
             description:
                 'Verifica disponibilidad real de fechas para eventos (cupo diario, bloqueos y anticipación mínima).',
-            inputSchema: {
-                date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Usa YYYY-MM-DD').describe('YYYY-MM-DD'),
-                endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Usa YYYY-MM-DD').optional().describe('Fin rango (máx. 14 días)'),
-                dispenser: McpDispenserSchema.optional().default('portatil').describe('"portatil" o "muro"'),
-                kegCount: z.coerce.number().int().min(1).max(50).optional().describe('Total barriles 5L/10L'),
-            },
+            inputSchema: z.looseObject({
+                date: z.string().optional().describe('YYYY-MM-DD'),
+                endDate: z.string().optional().describe('Fin rango (máx. 14 días)'),
+                dispenser: z.string().optional().describe('"portatil" o "muro"'),
+                kegCount: z.union([z.number(), z.string()]).optional().describe('Total barriles 5L/10L'),
+            }),
             annotations: { readOnlyHint: true },
         },
-        async (args) => {
+        async (rawArgs) => {
             try {
+                const norm = normalizeAvailabilityArgs(rawArgs);
+                if (!norm.ok) {
+                    return errorResult(norm.error);
+                }
+                const args = norm.data;
                 const startDate = args.date;
                 const endDate = args.endDate || startDate;
                 const startMs = Date.parse(`${startDate}T00:00:00Z`);
@@ -1927,23 +1744,24 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
         {
             description:
                 'Recupera la cotización o reserva de evento más reciente del cliente (por token, teléfono o correo) para editar sin duplicar.',
-            inputSchema: {
+            inputSchema: z.looseObject({
                 token: z.string().optional(),
                 phone: z.string().optional(),
                 email: z.string().optional(),
-            },
+            }),
             annotations: { readOnlyHint: true },
         },
-        async (args) => {
+        async (rawArgs) => {
             try {
+                const args = normalizeGetActiveQuoteArgs(rawArgs);
                 const db = createServerClient();
                 const selectFields =
                     'id, token, status, service_type, dispenser, event_date, comuna_name, guests, total_liters, total_price, client_name, client_lastname, client_email, client_phone, created_at, updated_at, quote_items(product_id, product_name, size, quantity, variant, price_at_time, offer_price_at_time)';
 
                 let row: Record<string, unknown> | null = null;
 
-                if (args.token?.trim()) {
-                    const cleanToken = extractQuoteToken(args.token);
+                if (args.token) {
+                    const cleanToken = args.token;
                     const { data } = await db
                         .from('quotes')
                         .select(selectFields)

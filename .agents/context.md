@@ -41,6 +41,16 @@
 
 ## Ultimos Cambios
 
+### 10-12-2026 (2) — Capa de normalización universal MCP (`mcpInputNormalizer.ts` + `z.looseObject`)
+- **Nuevo módulo [`lib/mcp/mcpInputNormalizer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/mcpInputNormalizer.ts) y [`lib/mcp/cocktailsMcpServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/cocktailsMcpServer.ts):**
+  - Reemplazados los `inputSchema` estrictos de las herramientas MCP activas (`get_catalog_and_delivery`, `calculate_event_proposal`, `create_event_quote_or_reservation`, `update_event_quote`, `create_keg_direct_sale`, `check_event_availability`, `get_active_event_quote`) por `z.looseObject(...)` con campos canónicos livianos.
+  - Agregada normalización previa tolerante a campos extra, payloads planos o anidados, alias en español/inglés (`nombre`, `correo`, `comuna`, `fecha`, `invitados`, `coctel`, `variedad`, `litros`, etc.), números en texto (`"35 personas"`), fechas mixtas (`YYYY-MM-DD HH:mm`, `DD/MM/YYYY`), e ítems como string o JSON, devolviendo mensajes legibles cuando falta un dato real en vez de rechazos opacos `-32602`.
+  - Agregada suite unitaria [`tests/mcpInputNormalizer.test.ts`](file:///c:/Webs/cocktailsontap.cl/tests/mcpInputNormalizer.test.ts) (`npx tsc --noEmit` y `26/26` tests aprobados).
+
+### 10-12-2026 — Normalización de fechas con hora en herramientas MCP (`McpDateSchema`)
+- **Servidor MCP ([`lib/mcp/cocktailsMcpServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/cocktailsMcpServer.ts)):**
+  - Agregado `McpDateSchema` (`normalizeMcpDateValue`) en `create_event_quote_or_reservation`, `update_event_quote`, `create_keg_direct_sale` y `check_event_availability` para aceptar fechas con hora (`YYYY-MM-DD HH:mm` o ISO datetime) y extraer automáticamente `YYYY-MM-DD`, evitando rechazos de esquema Zod cuando el agente IA envía fecha y hora juntas.
+
 ### 09-12-2026 (2) — Alias en español para ítems MCP (`nombre`, `producto`, `litros`, `variante`)
 - **Servidor MCP ([`lib/mcp/cocktailsMcpServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/cocktailsMcpServer.ts)):**
   - Ampliados `McpItemInputSchema` y `normalizeMcpItemsInput` para aceptar también `nombre`, `producto`, `litros` y `variante` además de `productId` / `name` / `size` / `liters` / `variant`, evitando rechazos cuando un modelo IA envía claves traducidas al español.
