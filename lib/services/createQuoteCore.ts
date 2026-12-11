@@ -37,7 +37,7 @@ export interface CreateQuoteInput {
     confirmNow?: boolean;
     /** Canal explícito; si falta, admin → admin y web → web. API WhatsApp pasa whatsapp. */
     source?: QuoteSource;
-    overrides?: { shippingCost?: number; installationCost?: number; manualDiscount?: number; shippingLabel?: string | null };
+    overrides?: { shippingCost?: number; installationCost?: number; glasswareCost?: number; manualDiscount?: number; shippingLabel?: string | null };
     fbc?: string | null;
     fbp?: string | null;
     ctwaClid?: string | null;
@@ -81,6 +81,7 @@ function buildConfirmPayload(state: WizardState, token: string, items: QuoteItem
         comments: state.contact.comments?.trim() || null,
         dispenser: state.dispenser as 'portatil' | 'muro' | 'desechable',
         glassware_type: state.eventData.glasswareType || null,
+        glassware_quantity: state.eventData.glasswareQuantity ?? null,
         items: items.map((item) => ({
             product_id: item.product_id,
             size: item.size,

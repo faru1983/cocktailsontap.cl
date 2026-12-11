@@ -16,6 +16,7 @@ import {
 } from '@/lib/wizardLogic';
 import { isValidPhoneE164, normalizePhoneE164 } from '@/lib/phone';
 import { normalizeEmail, normalizePersonName } from '@/lib/utils';
+import { calculateGlasswareCost, normalizeDisposableGlasswareQty } from '@/lib/glassware';
 
 export interface UpdateDraftQuoteResult {
     success: boolean;
@@ -26,6 +27,8 @@ export interface UpdateDraftQuoteResult {
         total_offer_price: number;
         shipping_cost: number;
         installation_cost: number;
+        glassware_quantity: number;
+        glassware_cost: number;
         total_price: number;
         total_liters: number;
         shipping_label: string | null;
@@ -346,6 +349,18 @@ export async function updateDraftQuoteCore(formData: unknown): Promise<UpdateDra
               ? data.glassware_type || null
               : quote.glassware_type ?? null;
 
+        const nextGlasswareQuantity = isDirectSale
+            ? 0
+            : nextGlasswareType === 'disposable_pet'
+              ? normalizeDisposableGlasswareQty(
+                    data.glassware_quantity !== undefined ? data.glassware_quantity : quote.glassware_quantity,
+                    nextGuests
+                )
+              : 0;
+        const nextGlasswareCost = isDirectSale
+            ? 0
+            : calculateGlasswareCost(nextGlasswareType, nextGlasswareQuantity);
+
         // 3. Recalcular totales en servidor (Zero Trust)
         const summary = calculateSummaryData(
             {
@@ -359,6 +374,10 @@ export async function updateDraftQuoteCore(formData: unknown): Promise<UpdateDra
                     customName: i.product_name,
                 })),
                 serviceType: isDirectSale ? 'direct' : 'event',
+                consumption: {
+                    guests: nextGuests,
+                    drinksPerPerson: quote.drinks_per_person ?? 0,
+                },
                 contact: {
                     ...quote,
                     firstName: nextClientName,
@@ -379,6 +398,8 @@ export async function updateDraftQuoteCore(formData: unknown): Promise<UpdateDra
                     startTime: nextStartTime || '',
                     pickupDate: nextPickupDate || '',
                     pickupTime: nextPickupTime || '',
+                    glasswareType: nextGlasswareType || '',
+                    glasswareQuantity: nextGlasswareQuantity,
                 },
             } as unknown as Parameters<typeof calculateSummaryData>[0],
             catalogRes.cocktails,
@@ -412,7 +433,8 @@ export async function updateDraftQuoteCore(formData: unknown): Promise<UpdateDra
             0,
             summary.totalOfferPrice +
                 effectiveShippingCost +
-                effectiveInstallationCost -
+                effectiveInstallationCost +
+                nextGlasswareCost -
                 (quote.manual_discount || 0)
         );
 
@@ -467,6 +489,8 @@ export async function updateDraftQuoteCore(formData: unknown): Promise<UpdateDra
                 comments: nextComments,
                 dispenser: effectiveDispenser,
                 glassware_type: nextGlasswareType,
+                glassware_quantity: nextGlasswareQuantity,
+                glassware_cost: nextGlasswareCost,
                 total_normal_price: summary.totalNormalPrice,
                 total_offer_price: summary.totalOfferPrice,
                 shipping_cost: effectiveShippingCost,
@@ -590,6 +614,8 @@ export async function updateDraftQuoteCore(formData: unknown): Promise<UpdateDra
                 total_offer_price: summary.totalOfferPrice,
                 shipping_cost: effectiveShippingCost,
                 installation_cost: effectiveInstallationCost,
+                glassware_quantity: nextGlasswareQuantity,
+                glassware_cost: nextGlasswareCost,
                 total_price: effectiveTotal,
                 total_liters: summary.totalLiters,
                 shipping_label: effectiveShippingLabel,

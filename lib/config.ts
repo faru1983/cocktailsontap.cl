@@ -36,6 +36,12 @@ export const QR_ACTIVACION_REEL_URL = `https://www.instagram.com/reels/${QR_ACTI
 /** Costo de instalación del Muro de Coctelería (en CLP) */
 export const MURO_INSTALLATION_COST = 50_000;
 
+/** Costo unitario de vaso PET desechable 360 ml en eventos (en CLP) */
+export const DISPOSABLE_CUP_UNIT_PRICE = 200;
+
+/** Cantidad mínima permitida al elegir vasos PET desechables en eventos */
+export const MIN_DISPOSABLE_CUPS = 10;
+
 /** Litros mínimos para poder elegir el Muro de Coctelería */
 export const MURO_MIN_LITERS = 60;
 

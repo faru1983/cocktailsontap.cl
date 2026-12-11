@@ -190,6 +190,7 @@ export interface WizardState {
         pickupDate: string;
         pickupTime: string;
         glasswareType?: GlasswareType | '';
+        glasswareQuantity?: number;
     };
     consumption: {
         guests: number;
@@ -315,6 +316,8 @@ export interface Quote {
 
     // Modalidad de vasos (solo eventos)
     glassware_type?: GlasswareType | null;
+    glassware_quantity?: number | null;
+    glassware_cost?: number | null;
 
     // Precios
     total_normal_price: number;
@@ -382,6 +385,7 @@ export const CreateQuoteSchema = z
                     pickupDate: z.string().nullable().optional().or(z.literal('')),
                     pickupTime: z.string().nullable().optional().or(z.literal('')),
                     glasswareType: z.enum(['reusable', 'disposable_pet']).nullable().optional().or(z.literal('')),
+                    glasswareQuantity: z.coerce.number().int().min(0).max(50000).nullable().optional(),
                 }),
                 consumption: z.object({
                     guests: z.number().nullable().optional().or(z.number().min(0)),
@@ -496,6 +500,7 @@ export const ConfirmQuoteSchema = z.object({
     comments: z.string().nullable(),
     dispenser: z.enum(['portatil', 'muro', 'desechable']),
     glassware_type: z.enum(['reusable', 'disposable_pet']).nullable().optional(),
+    glassware_quantity: z.coerce.number().int().min(0).max(50000).nullable().optional(),
     items: z
         .array(
             z.object({
@@ -541,6 +546,7 @@ export const UpdateDraftQuoteSchema = z.object({
     comments: z.string().max(2000).nullable().optional(),
     dispenser: z.enum(['portatil', 'muro', 'desechable']),
     glassware_type: z.enum(['reusable', 'disposable_pet']).nullable().optional(),
+    glassware_quantity: z.coerce.number().int().min(0).max(50000).nullable().optional(),
     items: z
         .array(
             z.object({

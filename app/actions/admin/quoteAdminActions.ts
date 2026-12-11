@@ -138,6 +138,8 @@ export async function updateQuoteItemsAdmin(
         manual_discount: number;
         shipping_cost: number;
         installation_cost: number;
+        glassware_quantity?: number;
+        glassware_cost?: number;
         dispenser: string;
         shipping_label?: string | null;
     }
@@ -174,7 +176,9 @@ export async function updateQuoteItemsAdmin(
             }
         });
 
-        const newTotal = subtotal + Number(data.shipping_cost) + Number(data.installation_cost) - Number(data.manual_discount);
+        const glasswareCost = Math.max(0, Number(data.glassware_cost) || 0);
+        const glasswareQty = Math.max(0, Math.round(Number(data.glassware_quantity) || 0));
+        const newTotal = Math.max(0, subtotal + Number(data.shipping_cost) + Number(data.installation_cost) + glasswareCost - Number(data.manual_discount));
 
         const promises: Promise<any>[] = [];
 
@@ -223,6 +227,8 @@ export async function updateQuoteItemsAdmin(
             manual_discount: data.manual_discount,
             shipping_cost: data.shipping_cost,
             installation_cost: data.installation_cost,
+            ...(data.glassware_quantity !== undefined ? { glassware_quantity: glasswareQty } : {}),
+            ...(data.glassware_cost !== undefined ? { glassware_cost: glasswareCost } : {}),
             dispenser: data.dispenser,
             shipping_label: data.shipping_label ?? null,
             updated_at: new Date().toISOString()

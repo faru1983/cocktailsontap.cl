@@ -63,7 +63,7 @@ export const QuoteService = {
         cocktails: CocktailForWizard[],
         comunas: Comuna[],
         clientId: string | null,
-        overrides?: { shippingCost?: number; installationCost?: number; manualDiscount?: number; shippingLabel?: string | null },
+        overrides?: { shippingCost?: number; installationCost?: number; glasswareCost?: number; manualDiscount?: number; shippingLabel?: string | null },
         source: QuoteSource = 'web',
         isAdmin = false
     ): Promise<CreateQuoteResult> {
@@ -79,10 +79,14 @@ export const QuoteService = {
             effectiveOverrides?.installationCost !== undefined
                 ? effectiveOverrides.installationCost
                 : data.installationCost;
+        const finalGlasswareCost =
+            effectiveOverrides?.glasswareCost !== undefined
+                ? effectiveOverrides.glasswareCost
+                : data.glasswareCost;
         const finalDiscount =
             effectiveOverrides?.manualDiscount !== undefined ? effectiveOverrides.manualDiscount : 0;
         
-        const finalTotalPrice = data.totalOfferPrice + finalShipping + finalInstallation - finalDiscount;
+        const finalTotalPrice = Math.max(0, data.totalOfferPrice + finalShipping + finalInstallation + finalGlasswareCost - finalDiscount);
 
         const emailTrimmed = normalizeEmail(state.contact.email);
 
@@ -137,6 +141,8 @@ export const QuoteService = {
                 drinks_per_person: state.consumption.drinksPerPerson,
                 dispenser: state.dispenser,
                 glassware_type: state.serviceType === 'direct' ? null : (state.eventData.glasswareType || null),
+                glassware_quantity: state.serviceType === 'direct' ? 0 : data.glasswareQuantity,
+                glassware_cost: state.serviceType === 'direct' ? 0 : finalGlasswareCost,
 
                 total_normal_price: data.totalNormalPrice,
                 total_offer_price: data.totalOfferPrice,

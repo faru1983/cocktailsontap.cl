@@ -1,3 +1,5 @@
+import { DISPOSABLE_CUP_UNIT_PRICE, MIN_DISPOSABLE_CUPS } from '@/lib/config';
+
 export type GlasswareType = 'reusable' | 'disposable_pet';
 
 export interface GlasswareOption {
@@ -14,28 +16,6 @@ export interface GlasswareOption {
 
 export const GLASSWARE_OPTIONS: readonly GlasswareOption[] = [
     {
-        id: 'disposable_pet',
-        title: 'Vasos PET',
-        badge: 'Desechables · Incluido ($0)',
-        shortLabel: 'Vasos PET 360 ml (desechables)',
-        capacityNote: 'Vasos PET gruesos y firmes de 360 ml (12 oz)',
-        summary: 'Plástico PET grueso y firme de 360 ml con nuestro logo. Sin devolución al terminar.',
-        highlights: [
-            'Capacidad de 360 ml (12 oz), gruesos y transparentes',
-            'Con diseño oficial Cocktails on Tap',
-            'Sin devolución: cero preocupaciones al terminar el evento',
-        ],
-        conditionNote:
-            'Son desechables y no se devuelven al finalizar tu celebración (sin cobros por faltantes).',
-        images: [
-            {
-                src: '/assets/glassware/vaso-pet-360ml.webp',
-                alt: 'Vaso desechable PET de 360 ml con logo Cocktails on Tap',
-                label: 'Vaso PET 360 ml',
-            },
-        ],
-    },
-    {
         id: 'reusable',
         title: 'Vasos y Copas Reutilizables',
         badge: 'En préstamo · Incluido ($0)',
@@ -48,7 +28,7 @@ export const GLASSWARE_OPTIONS: readonly GlasswareOption[] = [
             'Look elegante de bar e irrompibles (seguros para pista o piscina)',
         ],
         conditionNote:
-            'Se entregan en préstamo y se retiran con el equipo. En caso de faltante o daño: $1.000 por vaso y $2.000 por copa.',
+            'Se entregan en préstamo sin costo adicional y se retiran con el equipo. En caso de faltante o daño: $1.000 por vaso y $2.000 por copa.',
         images: [
             {
                 src: '/assets/glassware/copa-reutilizable-480ml.webp',
@@ -62,20 +42,73 @@ export const GLASSWARE_OPTIONS: readonly GlasswareOption[] = [
             },
         ],
     },
+    {
+        id: 'disposable_pet',
+        title: 'Vasos PET',
+        badge: `Desechables · $${DISPOSABLE_CUP_UNIT_PRICE} c/u`,
+        shortLabel: 'Vasos PET 360 ml (desechables)',
+        capacityNote: 'Vasos PET gruesos y firmes de 360 ml (12 oz)',
+        summary: `Plástico PET grueso y firme de 360 ml con nuestro logo ($${DISPOSABLE_CUP_UNIT_PRICE} c/u). Sin devolución al terminar.`,
+        highlights: [
+            'Capacidad de 360 ml (12 oz), gruesos y transparentes',
+            'Con diseño oficial Cocktails on Tap',
+            'Sin devolución: cero preocupaciones al terminar el evento',
+        ],
+        conditionNote:
+            `Costo adicional de $${DISPOSABLE_CUP_UNIT_PRICE} por vaso (mínimo ${MIN_DISPOSABLE_CUPS} unid.). Son desechables y no se devuelven al finalizar tu celebración.`,
+        images: [
+            {
+                src: '/assets/glassware/vaso-pet-360ml.webp',
+                alt: 'Vaso desechable PET de 360 ml con logo Cocktails on Tap',
+                label: 'Vaso PET 360 ml',
+            },
+        ],
+    },
 ] as const;
 
 export function isGlasswareType(value: unknown): value is GlasswareType {
     return value === 'reusable' || value === 'disposable_pet';
 }
 
-export function formatGlasswareLabel(type?: string | null): string {
+export function resolveDefaultDisposableGlasswareQty(guests?: number | null): number {
+    const parsed = Math.round(Number(guests) || 0);
+    return Math.max(MIN_DISPOSABLE_CUPS, parsed);
+}
+
+export function normalizeDisposableGlasswareQty(
+    quantity?: number | null,
+    fallbackGuests?: number | null
+): number {
+    const parsed = Math.round(Number(quantity) || 0);
+    if (parsed >= MIN_DISPOSABLE_CUPS) return parsed;
+    return resolveDefaultDisposableGlasswareQty(fallbackGuests);
+}
+
+export function calculateGlasswareCost(
+    type?: string | null,
+    quantity?: number | null
+): number {
+    if (type !== 'disposable_pet') return 0;
+    const qty = Math.max(0, Math.round(Number(quantity) || 0));
+    return qty * DISPOSABLE_CUP_UNIT_PRICE;
+}
+
+export function formatGlasswareLabel(type?: string | null, quantity?: number | null): string {
     if (type === 'reusable') return 'Vasos y Copas Reutilizables (en préstamo)';
-    if (type === 'disposable_pet') return 'Vasos PET 360 ml (desechables)';
+    if (type === 'disposable_pet') {
+        const qty = Math.round(Number(quantity) || 0);
+        if (qty > 0) return `Vasos PET 360 ml (${qty} unid. · desechables)`;
+        return 'Vasos PET 360 ml (desechables)';
+    }
     return '';
 }
 
-export function formatGlasswareShortLabel(type?: string | null): string {
+export function formatGlasswareShortLabel(type?: string | null, quantity?: number | null): string {
     if (type === 'reusable') return 'Reutilizables (préstamo)';
-    if (type === 'disposable_pet') return 'Vasos PET (desechables)';
+    if (type === 'disposable_pet') {
+        const qty = Math.round(Number(quantity) || 0);
+        if (qty > 0) return `Vasos PET (${qty} unid.)`;
+        return 'Vasos PET (desechables)';
+    }
     return '';
 }

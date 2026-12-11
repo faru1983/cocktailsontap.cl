@@ -31,7 +31,7 @@ import PhoneInput from '@/components/ui/PhoneInput';
 import type { Comuna, Product, QuoteItem, Region, Quote } from '@/lib/types';
 import { DEFAULT_REGION_CODE } from '@/lib/types';
 import { resolveDispatchTrackingUrl } from '@/lib/directSaleFulfillment';
-import { formatGlasswareLabel } from '@/lib/glassware';
+import { formatGlasswareLabel, calculateGlasswareCost } from '@/lib/glassware';
 import { useState, type ReactNode } from 'react';
 
 const formatCLP = (n: number) =>
@@ -138,6 +138,8 @@ type EditCosts = {
     manual_discount: number;
     shipping_cost: number;
     installation_cost: number;
+    glassware_quantity: number;
+    glassware_cost: number;
     dispenser: string;
 };
 
@@ -507,6 +509,8 @@ export default function QuoteOperationalSummary({
         event_type_other?: string | null;
         dispenser?: string | null;
         glassware_type?: string | null;
+        glassware_quantity?: number | null;
+        glassware_cost?: number | null;
         service_type?: string | null;
         total_liters?: number | null;
         dispatch_estimated_date?: string | null;
@@ -536,9 +540,11 @@ export default function QuoteOperationalSummary({
     );
     const shipping = isEditing ? editCosts.shipping_cost : Number(q.shipping_cost) || 0;
     const installation = isEditing ? editCosts.installation_cost : Number(q.installation_cost) || 0;
+    const glasswareQuantity = isEditing ? editCosts.glassware_quantity : Number(q.glassware_quantity) || 0;
+    const glasswareCost = isEditing ? editCosts.glassware_cost : Number(q.glassware_cost) || 0;
     const discount = isEditing ? editCosts.manual_discount : Number(q.manual_discount) || 0;
     const total = isEditing
-        ? itemsSubtotal + shipping + installation - discount
+        ? Math.max(0, itemsSubtotal + shipping + installation + glasswareCost - discount)
         : Number(q.total_price) || 0;
     const totalPaid = Math.max(0, total - balance);
     const isPaid = balance <= 0;
@@ -891,7 +897,7 @@ export default function QuoteOperationalSummary({
                                         </Field>
                                         <Field label="Temática">{formatTheme(q)}</Field>
                                         <Field label="Invitados">{q.guests ?? '—'}</Field>
-                                        <Field label="Vasos">{formatGlasswareLabel(q.glassware_type) || 'Por definir'}</Field>
+                                        <Field label="Vasos">{formatGlasswareLabel(q.glassware_type, q.glassware_quantity) || 'Por definir'}</Field>
                                     </>
                                 )}
                                 {isDirectSale && <Field label="Formato">{dispenserLabel(q)}</Field>}
@@ -1455,6 +1461,47 @@ export default function QuoteOperationalSummary({
                                                     setEditCosts((p) => ({
                                                         ...p,
                                                         installation_cost: Number(e.target.value),
+                                                    }))
+                                                }
+                                                style={{ ...inputStyle, width: '100px', textAlign: 'right' }}
+                                            />
+                                        </div>
+                                    ) : undefined
+                                }
+                            />
+                        )}
+                                                {(!isDirectSale && (glasswareCost > 0 || isEditing)) && (
+                            <CostRow
+                                label={glasswareQuantity > 0 && !isEditing ? `Vasos desechables (${glasswareQuantity} unid.)` : 'Vasos desechables'}
+                                value={formatCLP(glasswareCost)}
+                                editNode={
+                                    isEditing ? (
+                                        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                                            <input
+                                                type="number"
+                                                min={0}
+                                                title="Cantidad de vasos desechables"
+                                                placeholder="Cant."
+                                                value={editCosts.glassware_quantity}
+                                                onChange={(e) => {
+                                                    const qty = Math.max(0, parseInt(e.target.value, 10) || 0);
+                                                    setEditCosts((p) => ({
+                                                        ...p,
+                                                        glassware_quantity: qty,
+                                                        glassware_cost: calculateGlasswareCost('disposable_pet', qty),
+                                                    }));
+                                                }}
+                                                style={{ ...inputStyle, width: '76px', textAlign: 'right' }}
+                                            />
+                                            <input
+                                                type="number"
+                                                min={0}
+                                                title="Costo total vasos (CLP)"
+                                                value={editCosts.glassware_cost}
+                                                onChange={(e) =>
+                                                    setEditCosts((p) => ({
+                                                        ...p,
+                                                        glassware_cost: Math.max(0, Number(e.target.value) || 0),
                                                     }))
                                                 }
                                                 style={{ ...inputStyle, width: '100px', textAlign: 'right' }}

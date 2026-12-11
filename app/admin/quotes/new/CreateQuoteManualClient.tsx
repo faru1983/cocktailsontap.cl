@@ -11,7 +11,7 @@ import { DEFAULT_REGION_CODE } from '@/lib/types';
 import { calculateSummaryData, calculateMaxPickupDate } from '@/lib/wizardLogic';
 import { getDirectSaleDateFieldCopy } from '@/lib/blueExpress';
 import { validateConfirmNowState } from '@/lib/confirmNowValidation';
-import { SITE_URL, MURO_INSTALLATION_COST } from '@/lib/config';
+import { SITE_URL, MURO_INSTALLATION_COST, DISPOSABLE_CUP_UNIT_PRICE, MIN_DISPOSABLE_CUPS } from '@/lib/config';
 import PhoneInput from '@/components/ui/PhoneInput';
 import RegionComunaFields from '@/components/ui/RegionComunaFields';
 import { isValidPhoneE164, toWhatsAppDigits, normalizePhoneE164 } from '@/lib/phone';
@@ -126,6 +126,7 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
         pickupDate: '',
         pickupTime: '',
         glasswareType: '' as '' | 'reusable' | 'disposable_pet',
+        glasswareQuantity: 0,
     });
 
     const [consumption, setConsumption] = useState({
@@ -199,7 +200,7 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
 
     const finalShipping = shippingOverride !== undefined ? shippingOverride : summary.shippingCost;
     const finalInstallation = installationOverride !== undefined ? installationOverride : suggestedInstallation;
-    const finalTotal = summary.totalOfferPrice + finalShipping + finalInstallation - discountOverride;
+    const finalTotal = Math.max(0, summary.totalOfferPrice + finalShipping + finalInstallation + summary.glasswareCost - discountOverride);
     const activeMinLiters =
         currentWizardState.dispenser === 'muro' ? summary.minMuroLiters : summary.minPortatilLiters;
     const belowEventMinLiters =
@@ -690,16 +691,44 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                         )}
                                     </div>
 
-                                    <Field label="Vasos y Copas (incluido)" className="md:col-span-2">
-                                        <select
-                                            value={eventData.glasswareType}
-                                            onChange={e => setEventData(d => ({ ...d, glasswareType: e.target.value as '' | 'reusable' | 'disposable_pet' }))}
-                                            className="admin-input"
-                                        >
-                                            <option value="">Por definir (lo elige el cliente al reservar)</option>
-                                            <option value="reusable">Vasos y Copas Reutilizables (en préstamo · 450/480 ml)</option>
-                                            <option value="disposable_pet">Vasos PET 360 ml (desechables · sin devolución)</option>
-                                        </select>
+                                    <Field label="Vasos y Copas" className="md:col-span-2">
+                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                            <select
+                                                value={eventData.glasswareType}
+                                                onChange={e => {
+                                                    const nextType = e.target.value as '' | 'reusable' | 'disposable_pet';
+                                                    setEventData(d => ({
+                                                        ...d,
+                                                        glasswareType: nextType,
+                                                        glasswareQuantity:
+                                                            nextType === 'disposable_pet'
+                                                                ? Math.max(MIN_DISPOSABLE_CUPS, d.glasswareQuantity || consumption.guests || MIN_DISPOSABLE_CUPS)
+                                                                : 0,
+                                                    }));
+                                                }}
+                                                className="admin-input sm:col-span-2"
+                                            >
+                                                <option value="">Por definir (lo elige el cliente al reservar)</option>
+                                                <option value="reusable">Vasos y Copas Reutilizables (en préstamo · $0)</option>
+                                                <option value="disposable_pet">Vasos PET 360 ml (desechables · ${DISPOSABLE_CUP_UNIT_PRICE} c/u)</option>
+                                            </select>
+                                            {eventData.glasswareType === 'disposable_pet' && (
+                                                <input
+                                                    type="number"
+                                                    min={MIN_DISPOSABLE_CUPS}
+                                                    value={eventData.glasswareQuantity || ''}
+                                                    onChange={e => setEventData(d => ({ ...d, glasswareQuantity: Math.max(0, parseInt(e.target.value, 10) || 0) }))}
+                                                    placeholder="Cant. vasos"
+                                                    title="Cantidad de vasos desechables"
+                                                    className="admin-input"
+                                                />
+                                            )}
+                                        </div>
+                                        {eventData.glasswareType === 'disposable_pet' && summary.glasswareCost > 0 && (
+                                            <p className="mt-1.5 text-xs font-bold text-[#E2A049]">
+                                                Adicional vasos desechables: {summary.glasswareQuantity} unid. × ${DISPOSABLE_CUP_UNIT_PRICE} = +${summary.glasswareCost.toLocaleString('es-CL')}
+                                            </p>
+                                        )}
                                     </Field>
                                 </div>
                             </SectionBox>

@@ -55,9 +55,13 @@ import {
     GLASSWARE_OPTIONS,
     formatGlasswareLabel,
     isGlasswareType,
+    calculateGlasswareCost,
+    resolveDefaultDisposableGlasswareQty,
 } from '@/lib/glassware';
 import {
     MURO_INSTALLATION_COST,
+    DISPOSABLE_CUP_UNIT_PRICE,
+    MIN_DISPOSABLE_CUPS,
     GOOGLE_MAPS_API_KEY,
 } from '@/lib/config';
 import { resolveEventMinLiters } from '@/lib/wizardLogic';
@@ -74,6 +78,7 @@ import ShippingDatePicker from '@/components/ui/ShippingDatePicker';
 import PhoneInput from '@/components/ui/PhoneInput';
 import DraftSaveBadge from '@/components/quote/DraftSaveBadge';
 import QuoteSummaryTotals from '@/components/quote/QuoteSummaryTotals';
+import DisposableGlasswareQuantityBox from '@/components/quote/DisposableGlasswareQuantityBox';
 import type { QuoteSummaryData } from '@/components/quote/QuoteSummaryProducts';
 
 interface Props {
@@ -145,9 +150,23 @@ export default function EventReservationFlow({
     const [pickupDate, setPickupDate] = useState(quote.pickup_date ?? '');
     const [pickupTime, setPickupTime] = useState(quote.pickup_time ?? '');
     const [glasswareType, setGlasswareType] = useState<GlasswareType | ''>(
-        isGlasswareType(quote.glassware_type) ? quote.glassware_type : 'disposable_pet'
+        isGlasswareType(quote.glassware_type) ? quote.glassware_type : 'reusable'
     );
     const [guests, setGuests] = useState(quote.guests ?? 0);
+    const [glasswareQuantity, setGlasswareQuantity] = useState<number>(() => {
+        if (quote.glassware_quantity && quote.glassware_quantity >= MIN_DISPOSABLE_CUPS) {
+            return quote.glassware_quantity;
+        }
+        return resolveDefaultDisposableGlasswareQty(quote.guests);
+    });
+    const [glasswareQtyManuallyEdited, setGlasswareQtyManuallyEdited] = useState<boolean>(() =>
+        Boolean(
+            quote.glassware_type === 'disposable_pet' &&
+                quote.glassware_quantity &&
+                quote.glassware_quantity >= MIN_DISPOSABLE_CUPS &&
+                quote.glassware_quantity !== resolveDefaultDisposableGlasswareQty(quote.guests)
+        )
+    );
     const [eventType, setEventType] = useState(
         quote.event_type_id ?? (quote.event_type_other ? 'Otro' : '')
     );
@@ -257,9 +276,12 @@ export default function EventReservationFlow({
         }
 
         const installationCost = dispenser === 'muro' ? MURO_INSTALLATION_COST : 0;
+        const effectiveGlasswareQty =
+            glasswareType === 'disposable_pet' ? Math.max(0, Math.round(glasswareQuantity || 0)) : 0;
+        const glasswareCost = calculateGlasswareCost(glasswareType, effectiveGlasswareQty);
         const totalFinal = Math.max(
             0,
-            totalOffer + shipping + installationCost - (quote.manual_discount || 0)
+            totalOffer + shipping + installationCost + glasswareCost - (quote.manual_discount || 0)
         );
         const totalDiscount = totalNormal - totalOffer;
         const totalCocktails = totalLiters * 5;
@@ -274,6 +296,8 @@ export default function EventReservationFlow({
             shippingLabel,
             totalDiscount,
             installationCost,
+            glasswareQuantity: effectiveGlasswareQty,
+            glasswareCost,
             shippingCarrier: resolved.shippingCarrier,
         };
     }, [
@@ -284,6 +308,8 @@ export default function EventReservationFlow({
         comunas,
         savedMeta,
         dispenser,
+        glasswareType,
+        glasswareQuantity,
         quote.manual_discount,
     ]);
 
@@ -354,6 +380,10 @@ export default function EventReservationFlow({
             comments,
             dispenser,
             glassware_type: glasswareType || null,
+            glassware_quantity:
+                glasswareType === 'disposable_pet'
+                    ? Math.max(MIN_DISPOSABLE_CUPS, Math.round(glasswareQuantity || 0))
+                    : 0,
             items: items
                 .filter((i) => i.quantity > 0)
                 .map((i) => ({
@@ -386,6 +416,7 @@ export default function EventReservationFlow({
             comments,
             dispenser,
             glasswareType,
+            glasswareQuantity,
             items,
         ]
     );
@@ -539,6 +570,12 @@ export default function EventReservationFlow({
             setStepError('Selecciona una de las dos opciones de vasos para continuar.');
             return false;
         }
+        if (glasswareType === 'disposable_pet' && glasswareQuantity < MIN_DISPOSABLE_CUPS) {
+            const msg = `La cantidad mínima de vasos desechables es ${MIN_DISPOSABLE_CUPS} unidades.`;
+            setErrors({ glasswareQuantity: msg });
+            setStepError(msg);
+            return false;
+        }
         setErrors({});
         setStepError('');
         return true;
@@ -659,6 +696,10 @@ export default function EventReservationFlow({
             comments: comments.trim() || null,
             dispenser,
             glassware_type: glasswareType || null,
+            glassware_quantity:
+                glasswareType === 'disposable_pet'
+                    ? Math.max(MIN_DISPOSABLE_CUPS, Math.round(glasswareQuantity || 0))
+                    : 0,
             items: items.map((item) => ({
                 product_id: item.product_id || null,
                 size: item.size,
@@ -735,6 +776,8 @@ export default function EventReservationFlow({
             shippingLabel: totals.shippingLabel,
             shippingCarrier: totals.shippingCarrier,
             installationCost: totals.installationCost,
+            glasswareQuantity: totals.glasswareQuantity,
+            glasswareCost: totals.glasswareCost,
             dispenserLabel: dispenser === 'muro' ? 'Muro de Coctelería' : 'Dispensador Portátil',
             manualDiscount: quote.manual_discount || 0,
             totalPrice: totals.totalFinal,
@@ -1337,6 +1380,23 @@ export default function EventReservationFlow({
                         </div>
                     </fieldset>
 
+                    {glasswareType === 'disposable_pet' && (
+                        <DisposableGlasswareQuantityBox
+                            quantity={glasswareQuantity}
+                            guests={guests}
+                            onChange={(nextQty, isManual) => {
+                                setGlasswareQuantity(nextQty);
+                                setGlasswareQtyManuallyEdited(Boolean(isManual));
+                                if (nextQty >= MIN_DISPOSABLE_CUPS) {
+                                    clearError('glasswareQuantity');
+                                }
+                            }}
+                            onBlur={flushOnBlur}
+                            error={errors.glasswareQuantity}
+                            inputId="res-glasswareQuantity"
+                        />
+                    )}
+
                     {stepError && (
                         <div
                             role="alert"
@@ -1376,7 +1436,7 @@ export default function EventReservationFlow({
                     <div className="mb-6">
                         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-black uppercase tracking-wider mb-3">
                             <GlassWater className="w-3.5 h-3.5" />
-                            <span>Paso 3 de 4 · Vasos incluidos ($0)</span>
+                            <span>Paso 3 de 4 · Elección de vasos</span>
                         </div>
                         <h1
                             ref={stepHeadingRef}
@@ -1386,7 +1446,7 @@ export default function EventReservationFlow({
                             ¿Qué vasos prefieres para tu evento?
                         </h1>
                         <p className="text-sm text-brand-text-muted m-0">
-                            Ambas opciones están incluidas sin costo adicional. Elige la que mejor se adapte al estilo de tu celebración.
+                            Los vasos y copas reutilizables en préstamo están incluidos ($0). Si prefieres vasos PET desechables, tienen un valor adicional de {formatCurrency(DISPOSABLE_CUP_UNIT_PRICE)} c/u.
                         </p>
                     </div>
 
@@ -1415,7 +1475,14 @@ export default function EventReservationFlow({
                                             checked={isSelected}
                                             onChange={() => {
                                                 setGlasswareType(opt.id);
+                                                if (
+                                                    opt.id === 'disposable_pet' &&
+                                                    (!glasswareQtyManuallyEdited || glasswareQuantity < MIN_DISPOSABLE_CUPS)
+                                                ) {
+                                                    setGlasswareQuantity(resolveDefaultDisposableGlasswareQty(guests));
+                                                }
                                                 clearError('glasswareType');
+                                                clearError('glasswareQuantity');
                                             }}
                                             className="sr-only"
                                         />
@@ -1513,6 +1580,23 @@ export default function EventReservationFlow({
                             })}
                         </div>
                     </fieldset>
+
+                    {glasswareType === 'disposable_pet' && (
+                        <DisposableGlasswareQuantityBox
+                            quantity={glasswareQuantity}
+                            guests={guests}
+                            onChange={(nextQty, isManual) => {
+                                setGlasswareQuantity(nextQty);
+                                setGlasswareQtyManuallyEdited(Boolean(isManual));
+                                if (nextQty >= MIN_DISPOSABLE_CUPS) {
+                                    clearError('glasswareQuantity');
+                                }
+                            }}
+                            onBlur={flushOnBlur}
+                            error={errors.glasswareQuantity}
+                            inputId="res-glasswareQuantity"
+                        />
+                    )}
 
                     {stepError && (
                         <div
@@ -1642,7 +1726,9 @@ export default function EventReservationFlow({
                                 <div className="flex items-center justify-between gap-2 mb-1">
                                     <span className="text-[0.68rem] font-black uppercase tracking-wider text-brand-text-muted flex items-center gap-1.5">
                                         <GlassWater className="w-3.5 h-3.5 text-primary" />
-                                        Vasos ($0)
+                                        {totals.glasswareCost > 0
+                                            ? `Vasos (+${formatCurrency(totals.glasswareCost)})`
+                                            : 'Vasos ($0)'}
                                     </span>
                                     <button
                                         type="button"
@@ -1653,7 +1739,7 @@ export default function EventReservationFlow({
                                     </button>
                                 </div>
                                 <p className="text-sm font-extrabold text-brand-text m-0 leading-snug">
-                                    {formatGlasswareLabel(glasswareType)}
+                                    {formatGlasswareLabel(glasswareType, totals.glasswareQuantity)}
                                 </p>
                             </div>
                         </div>
@@ -1815,7 +1901,11 @@ export default function EventReservationFlow({
                                         min={1}
                                         value={guests || ''}
                                         onChange={(e) => {
-                                            setGuests(parseInt(e.target.value, 10) || 0);
+                                            const nextGuests = parseInt(e.target.value, 10) || 0;
+                                            setGuests(nextGuests);
+                                            if (!glasswareQtyManuallyEdited) {
+                                                setGlasswareQuantity(resolveDefaultDisposableGlasswareQty(nextGuests));
+                                            }
                                             clearError('guests');
                                         }}
                                         onBlur={flushOnBlur}

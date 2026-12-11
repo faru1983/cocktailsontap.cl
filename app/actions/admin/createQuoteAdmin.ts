@@ -14,6 +14,7 @@ export interface AdminCreateQuoteInput {
     overrides?: {
         shippingCost?: number;
         installationCost?: number;
+        glasswareCost?: number;
         manualDiscount?: number;
         shippingLabel?: string | null;
     };

@@ -84,6 +84,16 @@ export default function QuoteSummaryTotals({
                     </span>
                 </div>
             )}
+            {!isDesechable && (data.glasswareCost ?? 0) > 0 && (
+                <div className="flex justify-between py-1 text-[0.95rem] font-medium text-brand-text-muted gap-3">
+                    <span>
+                        Vasos desechables{(data.glasswareQuantity ?? 0) > 0 ? ` (${data.glasswareQuantity} unid.)` : ''}
+                    </span>
+                    <span className="font-bold text-brand-text">
+                        {formatCurrency(data.glasswareCost ?? 0)}
+                    </span>
+                </div>
+            )}
             <div
                 className={`flex justify-between items-center ${
                     compact ? 'pt-3 mt-2 border-t border-primary/20' : 'pt-4 mt-2 border-t-2 border-primary'

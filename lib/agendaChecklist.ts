@@ -78,6 +78,7 @@ export interface AgendaQuoteInput {
     service_type: string | null;
     dispenser: string | null;
     glassware_type: string | null;
+    glassware_quantity?: number | null;
     event_date: string | null;
     start_time: string | null;
     pickup_date: string | null;
@@ -556,7 +557,8 @@ export function calculateOrderBreakdown(
 
     if (lane !== 'direct' && guestsUsed > 0) {
         if (glassMode === 'disposable_pet') {
-            pet360 = guestsUsed;
+            const explicitQty = Math.round(Number(quote.glassware_quantity) || 0);
+            pet360 = explicitQty > 0 ? explicitQty : guestsUsed;
         } else {
             // Excepción Sangría + Copas (sin otros cócteles de vaso 450 ni sour 200)
             if (glassLiters.copa_480 > 0 && glassLiters.sour_200 === 0 && glassLiters.vaso_450 > 0 && !nonSangriaInVaso450) {

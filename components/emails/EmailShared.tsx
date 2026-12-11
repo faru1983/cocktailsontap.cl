@@ -182,6 +182,12 @@ export const PriceBreakdownSection: React.FC<{ quote: Quote, isDirect?: boolean 
             <td style={{ fontSize: '13px', color: quote.installation_cost === 0 ? greenColor : gray, textAlign: 'right' }}>{quote.installation_cost === 0 ? '¡Gratis!' : formatCurrency(quote.installation_cost)}</td>
           </tr>
         )}
+        {!isDirect && (quote.glassware_cost || 0) > 0 && (
+          <tr>
+            <td style={{ fontSize: '13px', color: gray, padding: '3px 0' }}>Vasos desechables{(quote.glassware_quantity || 0) > 0 ? ` (${quote.glassware_quantity} unid.)` : ''}</td>
+            <td style={{ fontSize: '13px', color: gray, textAlign: 'right' }}>{formatCurrency(quote.glassware_cost || 0)}</td>
+          </tr>
+        )}
         <tr style={{ borderTop: `1px solid ${borderColor}` }}>
           <td style={{ fontSize: '17px', color: brandDark, fontWeight: 900, padding: '10px 0 0' }}>TOTAL</td>
           <td style={{ fontSize: '17px', color: brandDark, fontWeight: 900, textAlign: 'right', padding: '10px 0 0' }}>{formatCurrency(quote.total_price)}</td>
@@ -232,7 +238,7 @@ export const ReservationInfoSection: React.FC<{ quote: Quote, isDirect?: boolean
               <Row label="Fecha de entrega" value={eventDate} />
             )}
             {!directMode && quote.pickup_date && <Row label="Retiro" value={`${new Date(quote.pickup_date + 'T12:00:00').toLocaleDateString('es-CL', { day: '2-digit', month: 'long', year: 'numeric' })}${quote.pickup_time ? ` • ${quote.pickup_time}` : ''}`} />}
-            {!directMode && quote.glassware_type && <Row label="Vasos" value={formatGlasswareLabel(quote.glassware_type)} />}
+            {!directMode && quote.glassware_type && <Row label="Vasos" value={formatGlasswareLabel(quote.glassware_type, quote.glassware_quantity)} />}
           </tbody>
         </table>
       </Section>

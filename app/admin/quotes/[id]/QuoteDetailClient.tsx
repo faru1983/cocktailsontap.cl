@@ -148,6 +148,8 @@ export default function QuoteDetailClient({
         manual_discount: Number(initial.manual_discount) || 0,
         shipping_cost: Number(initial.shipping_cost) || 0,
         installation_cost: Number(initial.installation_cost) || 0,
+        glassware_quantity: Number(initial.glassware_quantity) || 0,
+        glassware_cost: Number(initial.glassware_cost) || 0,
         dispenser: String(initial.dispenser || 'portatil'),
     });
     const [editShippingPorPagar, setEditShippingPorPagar] = useState(initial.shipping_label === 'Por Pagar');
@@ -479,6 +481,8 @@ export default function QuoteDetailClient({
             manual_discount: Number(quote.manual_discount) || 0,
             shipping_cost: Number(quote.shipping_cost) || 0,
             installation_cost: Number(quote.installation_cost) || 0,
+            glassware_quantity: Number(quote.glassware_quantity) || 0,
+            glassware_cost: Number(quote.glassware_cost) || 0,
             dispenser: String(quote.dispenser || 'portatil'),
         });
         setEditShippingPorPagar(quote.shipping_label === 'Por Pagar');
@@ -515,6 +519,8 @@ export default function QuoteDetailClient({
                 manual_discount: Number(editCosts.manual_discount),
                 shipping_cost: editShippingPorPagar ? 0 : Number(editCosts.shipping_cost),
                 installation_cost: Number(editCosts.installation_cost),
+                glassware_quantity: Number(editCosts.glassware_quantity) || 0,
+                glassware_cost: Number(editCosts.glassware_cost) || 0,
                 dispenser: editCosts.dispenser as 'portatil' | 'muro' | 'desechable',
                 shipping_label: editShippingPorPagar ? 'Por Pagar' : null,
             });

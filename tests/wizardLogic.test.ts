@@ -144,4 +144,81 @@ describe('wizardLogic', () => {
         expect(summary.totalOfferPrice).toBe(479980);
         expect(summary.totalPrice).toBe(479980 + 50000);
     });
+
+    it('calcula costo adicional de vasos PET desechables ($200 c/u) precargando invitados y soportando edición manual sin afectar envío gratis', () => {
+        const cocktail = makeCocktail();
+        const comuna = makeComuna({ cost: 20000, freeFrom: 200000 });
+
+        // 1. Por defecto con 200 invitados y vasos desechables (sin cantidad explícita) -> 200 * $200 = $40.000
+        const withDefaultQty = calculateSummaryData(
+            baseState({
+                consumption: { guests: 200, drinksPerPerson: 2 },
+                selections: [{ id: cocktail.id, size: '10L', quantity: 1 }], // 109.990 (< 200.000 freeFrom)
+                eventData: {
+                    type: 'Cumpleaños',
+                    otherType: '',
+                    date: '2026-12-20',
+                    startTime: '20:00',
+                    pickupDate: '2026-12-21',
+                    pickupTime: '12:00 a 14:00',
+                    glasswareType: 'disposable_pet',
+                },
+            }),
+            [cocktail],
+            [comuna]
+        );
+
+        expect(withDefaultQty.glasswareQuantity).toBe(200);
+        expect(withDefaultQty.glasswareCost).toBe(40000);
+        expect(withDefaultQty.shippingCost).toBe(20000); // envío gratis se evalúa solo sobre cócteles
+        expect(withDefaultQty.totalPrice).toBe(109990 + 20000 + 40000);
+
+        // 2. Cantidad editada manualmente a 250 vasos -> 250 * $200 = $50.000
+        const withManualQty = calculateSummaryData(
+            baseState({
+                consumption: { guests: 200, drinksPerPerson: 2 },
+                selections: [{ id: cocktail.id, size: '10L', quantity: 1 }],
+                eventData: {
+                    type: 'Cumpleaños',
+                    otherType: '',
+                    date: '2026-12-20',
+                    startTime: '20:00',
+                    pickupDate: '2026-12-21',
+                    pickupTime: '12:00 a 14:00',
+                    glasswareType: 'disposable_pet',
+                    glasswareQuantity: 250,
+                },
+            }),
+            [cocktail],
+            [comuna]
+        );
+
+        expect(withManualQty.glasswareQuantity).toBe(250);
+        expect(withManualQty.glasswareCost).toBe(50000);
+        expect(withManualQty.totalPrice).toBe(109990 + 20000 + 50000);
+
+        // 3. Vasos reutilizables -> $0
+        const withReusable = calculateSummaryData(
+            baseState({
+                consumption: { guests: 200, drinksPerPerson: 2 },
+                selections: [{ id: cocktail.id, size: '10L', quantity: 1 }],
+                eventData: {
+                    type: 'Cumpleaños',
+                    otherType: '',
+                    date: '2026-12-20',
+                    startTime: '20:00',
+                    pickupDate: '2026-12-21',
+                    pickupTime: '12:00 a 14:00',
+                    glasswareType: 'reusable',
+                    glasswareQuantity: 250,
+                },
+            }),
+            [cocktail],
+            [comuna]
+        );
+
+        expect(withReusable.glasswareQuantity).toBe(0);
+        expect(withReusable.glasswareCost).toBe(0);
+        expect(withReusable.totalPrice).toBe(109990 + 20000);
+    });
 });

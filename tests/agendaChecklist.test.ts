@@ -83,4 +83,31 @@ describe('agendaChecklist', () => {
         expect(res.glasses.copa480).toBe(50);
         expect(res.glasses.vaso450).toBe(0);
     });
+
+    it('usa glassware_quantity exacto para vasos PET desechables cuando está definido', () => {
+        const res = calculateOrderBreakdown(
+            makeQuote({
+                guests: 200,
+                glassware_type: 'disposable_pet',
+                glassware_quantity: 250,
+                quote_items: [
+                    {
+                        id: 'i-1',
+                        product_id: 'p-mojito',
+                        product_name: 'Mojito',
+                        size: '10L',
+                        size_value: 10,
+                        quantity: 2,
+                        is_disposable: false,
+                        variant: null,
+                    },
+                ],
+            }),
+            DEFAULT_AGENDA_CHECKLIST_CONFIG,
+            catalog
+        );
+
+        expect(res.glasses.mode).toBe('disposable_pet');
+        expect(res.glasses.pet360).toBe(250);
+    });
 });

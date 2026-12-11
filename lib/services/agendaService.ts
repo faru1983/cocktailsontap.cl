@@ -54,6 +54,7 @@ export async function getAgendaDataForRange(
                 service_type,
                 dispenser,
                 glassware_type,
+                glassware_quantity,
                 event_date,
                 start_time,
                 pickup_date,

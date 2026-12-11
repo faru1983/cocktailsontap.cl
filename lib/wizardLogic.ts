@@ -1,7 +1,7 @@
 ﻿import type { CocktailForWizard, Comuna, Region, WizardState, WizardSelection, Quote, QuoteItem } from './types';
 import { formatCurrency } from './utils';
 import { formatQuoteAddress } from './geo';
-import { formatGlasswareLabel } from './glassware';
+import { formatGlasswareLabel, calculateGlasswareCost, normalizeDisposableGlasswareQty } from './glassware';
 import { SITE_URL, WHATSAPP_URL, MURO_INSTALLATION_COST, MURO_COMPATIBLE_SIZES, MURO_MIN_LITERS, PORTATIL_COMPATIBLE_SIZES, PORTATIL_MIN_LITERS, PROJECT_TIMEZONE, COCKTAILS_PER_LITER } from './config';
 import {
     barrelsFromLiters,
@@ -637,6 +637,8 @@ export interface SummaryData {
     shippingLabel: string;
     shippingCarrier: ShippingCarrier;
     installationCost: number;
+    glasswareQuantity: number;
+    glasswareCost: number;
     totalPrice: number;
     eventTypeDisplay: string;
     comunaDisplay: string;
@@ -750,6 +752,12 @@ export function calculateSummaryData(
     if (state.serviceType === 'direct') dispenserLabel = 'Barril Desechable';
 
     const installationCost = (state.dispenser === 'muro') ? MURO_INSTALLATION_COST : 0;
+    const isDirect = state.serviceType === 'direct' || state.dispenser === 'desechable';
+    const glasswareQuantity =
+        !isDirect && state.eventData.glasswareType === 'disposable_pet'
+            ? normalizeDisposableGlasswareQty(state.eventData.glasswareQuantity, state.consumption?.guests)
+            : 0;
+    const glasswareCost = isDirect ? 0 : calculateGlasswareCost(state.eventData.glasswareType, glasswareQuantity);
 
     return {
         items, 
@@ -761,7 +769,9 @@ export function calculateSummaryData(
         shippingLabel,
         shippingCarrier,
         installationCost,
-        totalPrice: totalOfferPrice + (shippingCost || 0) + installationCost,
+        glasswareQuantity,
+        glasswareCost,
+        totalPrice: totalOfferPrice + (shippingCost || 0) + installationCost + glasswareCost,
         eventTypeDisplay, 
         comunaDisplay,
         dispenserLabel,
@@ -860,7 +870,7 @@ export function buildWhatsAppMessage(state: WizardState, data: SummaryData, toke
             detailLines.push(`🍸 Formato: ${data.dispenserLabel}`);
         }
         if (state.eventData.glasswareType) {
-            detailLines.push(`🥂 Vasos: ${formatGlasswareLabel(state.eventData.glasswareType)}`);
+            detailLines.push(`🥂 Vasos: ${formatGlasswareLabel(state.eventData.glasswareType, data.glasswareQuantity)}`);
         }
     }
 
@@ -883,6 +893,9 @@ export function buildWhatsAppMessage(state: WizardState, data: SummaryData, toke
     msg += `*${isDirect ? 'Despacho' : 'Traslados'}:* ${data.shippingLabel}\n`;
     if (!isDirect) {
         msg += `*${data.dispenserLabel}:* ${data.installationCost === 0 ? '¡Gratis!' : formatCurrency(data.installationCost)}\n`;
+        if (data.glasswareCost > 0) {
+            msg += `*Vasos desechables (${data.glasswareQuantity} unid.):* ${formatCurrency(data.glasswareCost)}\n`;
+        }
     }
     msg += `*TOTAL: ${formatCurrency(data.totalPrice)}*\n`;
     msg += `_Valores netos. No incluyen IVA._\n\n`;
@@ -983,7 +996,7 @@ export function buildWhatsAppMessageFromQuote(quote: Quote & { quote_items: Quot
             detailLines.push(`🍸 Formato: ${dispenserLabel}`);
         }
         if (quote.glassware_type) {
-            detailLines.push(`🥂 Vasos: ${formatGlasswareLabel(quote.glassware_type)}`);
+            detailLines.push(`🥂 Vasos: ${formatGlasswareLabel(quote.glassware_type, quote.glassware_quantity)}`);
         }
     }
 
@@ -1015,6 +1028,10 @@ export function buildWhatsAppMessageFromQuote(quote: Quote & { quote_items: Quot
     msg += `*${isDirect ? 'Despacho' : 'Traslados'}:* ${shippingLabel}\n`;
     if (!isDirect) {
         msg += `*${dispenserLabel}:* ${quote.installation_cost === 0 ? '¡Gratis!' : formatCurrency(quote.installation_cost || 0)}\n`;
+        if ((quote.glassware_cost || 0) > 0) {
+            const qtyLabel = (quote.glassware_quantity || 0) > 0 ? ` (${quote.glassware_quantity} unid.)` : '';
+            msg += `*Vasos desechables${qtyLabel}:* ${formatCurrency(quote.glassware_cost || 0)}\n`;
+        }
     }
     msg += `*TOTAL: ${formatCurrency(quote.total_price || 0)}*\n`;
     msg += `_Valores netos. No incluyen IVA._\n\n`;

@@ -19,8 +19,16 @@ import {
     isAllowedEventPickupDate,
     EVENT_DEFAULT_NEXT_DAY_PICKUP_TIME,
 } from '@/lib/wizardLogic';
-import { GLASSWARE_OPTIONS, formatGlasswareLabel } from '@/lib/glassware';
-import { GOOGLE_MAPS_API_KEY } from '@/lib/config';
+import {
+    GLASSWARE_OPTIONS,
+    formatGlasswareLabel,
+    resolveDefaultDisposableGlasswareQty,
+} from '@/lib/glassware';
+import {
+    GOOGLE_MAPS_API_KEY,
+    DISPOSABLE_CUP_UNIT_PRICE,
+    MIN_DISPOSABLE_CUPS,
+} from '@/lib/config';
 import { formatOffsetShortLabel, validateShippingDate } from '@/lib/shippingMethods';
 import { countPortableKegs } from '@/lib/eventCapacity';
 import { AddressAutocomplete } from '@/components/ui/AddressAutocomplete';
@@ -28,6 +36,7 @@ import RegionComunaFields from '@/components/ui/RegionComunaFields';
 import ShippingDatePicker from '@/components/ui/ShippingDatePicker';
 import PhoneInput from '@/components/ui/PhoneInput';
 import QuoteSummaryTotals from '@/components/quote/QuoteSummaryTotals';
+import DisposableGlasswareQuantityBox from '@/components/quote/DisposableGlasswareQuantityBox';
 import {
     ArrowLeft,
     ArrowRight,
@@ -100,7 +109,7 @@ export default function EventWizardReserveFlow({
 
     useEffect(() => {
         if (!state.eventData.glasswareType) {
-            updateEventData('glasswareType', 'disposable_pet');
+            updateEventData('glasswareType', 'reusable');
         }
     }, [state.eventData.glasswareType, updateEventData]);
 
@@ -115,7 +124,15 @@ export default function EventWizardReserveFlow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     const summaryData = useMemo(
         () => wizard.calculateSummaryData(),
-        [state.selections, state.dispenser, state.contact.comuna, state.contact.region]
+        [
+            state.selections,
+            state.dispenser,
+            state.contact.comuna,
+            state.contact.region,
+            state.eventData.glasswareType,
+            state.eventData.glasswareQuantity,
+            state.consumption.guests,
+        ]
     );
 
     const summaryForTotals = {
@@ -242,6 +259,13 @@ export default function EventWizardReserveFlow({
         if (!glasswareType) {
             setErrors({ glasswareType: 'Elige el tipo de vasos para tu evento.' });
             setStepError('Selecciona una de las dos opciones de vasos para continuar.');
+            return false;
+        }
+        const qty = state.eventData.glasswareQuantity ?? 0;
+        if (glasswareType === 'disposable_pet' && qty < MIN_DISPOSABLE_CUPS) {
+            const msg = `La cantidad mínima de vasos desechables es ${MIN_DISPOSABLE_CUPS} unidades.`;
+            setErrors({ glasswareQuantity: msg });
+            setStepError(msg);
             return false;
         }
         setErrors({});
@@ -820,6 +844,21 @@ export default function EventWizardReserveFlow({
                         </div>
                     </fieldset>
 
+                    {glasswareType === 'disposable_pet' && (
+                        <DisposableGlasswareQuantityBox
+                            quantity={state.eventData.glasswareQuantity ?? resolveDefaultDisposableGlasswareQty(state.consumption.guests)}
+                            guests={state.consumption.guests}
+                            onChange={(nextQty) => {
+                                updateEventData('glasswareQuantity', nextQty);
+                                if (nextQty >= MIN_DISPOSABLE_CUPS) {
+                                    clearError('glasswareQuantity');
+                                }
+                            }}
+                            error={errors.glasswareQuantity}
+                            inputId="wres-glasswareQuantity"
+                        />
+                    )}
+
                     {stepError && (
                         <div role="alert" className="mt-4 bg-red-50 border border-red-200 text-red-600 rounded-xl px-4 py-3 text-xs sm:text-sm font-bold flex items-center gap-2">
                             <AlertCircle className="w-4 h-4 shrink-0" />
@@ -856,7 +895,7 @@ export default function EventWizardReserveFlow({
                     <div className="mb-6">
                         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-black uppercase tracking-wider mb-3">
                             <GlassWater className="w-3.5 h-3.5" />
-                            <span>Paso 3 de 4 · Vasos incluidos ($0)</span>
+                            <span>Paso 3 de 4 · Elección de vasos</span>
                         </div>
                         <h1
                             ref={stepHeadingRef}
@@ -866,7 +905,7 @@ export default function EventWizardReserveFlow({
                             ¿Qué vasos prefieres para tu evento?
                         </h1>
                         <p className="text-sm text-brand-text-muted m-0">
-                            Ambas opciones están incluidas sin costo adicional. Elige la que mejor se adapte a tu celebración.
+                            Los vasos y copas reutilizables en préstamo están incluidos ($0). Si prefieres vasos PET desechables, tienen un valor adicional de {formatCurrency(DISPOSABLE_CUP_UNIT_PRICE)} c/u.
                         </p>
                     </div>
 
@@ -895,7 +934,19 @@ export default function EventWizardReserveFlow({
                                             checked={isSelected}
                                             onChange={() => {
                                                 updateEventData('glasswareType', opt.id);
+                                                if (opt.id === 'disposable_pet') {
+                                                    const currentQty = state.eventData.glasswareQuantity ?? 0;
+                                                    if (currentQty < MIN_DISPOSABLE_CUPS) {
+                                                        updateEventData(
+                                                            'glasswareQuantity',
+                                                            resolveDefaultDisposableGlasswareQty(state.consumption.guests)
+                                                        );
+                                                    }
+                                                } else {
+                                                    updateEventData('glasswareQuantity', 0);
+                                                }
                                                 clearError('glasswareType');
+                                                clearError('glasswareQuantity');
                                             }}
                                             className="sr-only"
                                         />
@@ -990,6 +1041,21 @@ export default function EventWizardReserveFlow({
                             })}
                         </div>
                     </fieldset>
+
+                    {glasswareType === 'disposable_pet' && (
+                        <DisposableGlasswareQuantityBox
+                            quantity={state.eventData.glasswareQuantity ?? resolveDefaultDisposableGlasswareQty(state.consumption.guests)}
+                            guests={state.consumption.guests}
+                            onChange={(nextQty) => {
+                                updateEventData('glasswareQuantity', nextQty);
+                                if (nextQty >= MIN_DISPOSABLE_CUPS) {
+                                    clearError('glasswareQuantity');
+                                }
+                            }}
+                            error={errors.glasswareQuantity}
+                            inputId="wres-glasswareQuantity"
+                        />
+                    )}
 
                     {stepError && (
                         <div role="alert" className="mt-4 bg-red-50 border border-red-200 text-red-600 rounded-xl px-4 py-3 text-xs sm:text-sm font-bold flex items-center gap-2">
@@ -1106,7 +1172,9 @@ export default function EventWizardReserveFlow({
                             <div className="min-w-0 flex-1">
                                 <div className="flex items-center justify-between gap-1 mb-0.5">
                                     <span className="text-[0.66rem] font-black uppercase tracking-wider text-brand-text-muted">
-                                        Vasos ($0)
+                                        {summaryData.glasswareCost > 0
+                                            ? `Vasos (+${formatCurrency(summaryData.glasswareCost)})`
+                                            : 'Vasos ($0)'}
                                     </span>
                                     <button
                                         type="button"
@@ -1117,7 +1185,7 @@ export default function EventWizardReserveFlow({
                                     </button>
                                 </div>
                                 <p className="text-xs font-extrabold text-brand-text m-0 leading-snug">
-                                    {formatGlasswareLabel(glasswareType)}
+                                    {formatGlasswareLabel(glasswareType, summaryData.glasswareQuantity)}
                                 </p>
                             </div>
                         </div>

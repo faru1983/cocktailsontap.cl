@@ -27,6 +27,8 @@ import { normalizePhoneE164 } from '@/lib/phone';
 import { countPortableKegs } from '@/lib/eventCapacity';
 import { checkEventDateAvailability } from '@/lib/services/eventCapacityService';
 import { validateShippingDate } from '@/lib/shippingMethods';
+import { calculateGlasswareCost, normalizeDisposableGlasswareQty } from '@/lib/glassware';
+import { MIN_DISPOSABLE_CUPS } from '@/lib/config';
 
 export interface ConfirmQuoteResult {
     success: boolean;
@@ -129,6 +131,36 @@ export async function confirmQuoteCore(
 
         const resolvedItems = [...resolvedCatalogItems, ...resolvedCustomItems];
 
+        const resolvedGlasswareType = isDirectSale
+            ? null
+            : (data.glassware_type ?? quote.glassware_type ?? null);
+
+        if (
+            !isDirectSale &&
+            resolvedGlasswareType === 'disposable_pet' &&
+            data.glassware_quantity !== undefined &&
+            data.glassware_quantity !== null &&
+            data.glassware_quantity < MIN_DISPOSABLE_CUPS
+        ) {
+            return {
+                success: false,
+                error: `La cantidad mínima de vasos desechables es ${MIN_DISPOSABLE_CUPS} unidades.`,
+            };
+        }
+
+        const resolvedGlasswareQuantity =
+            isDirectSale || resolvedGlasswareType !== 'disposable_pet'
+                ? 0
+                : normalizeDisposableGlasswareQty(
+                      data.glassware_quantity !== undefined
+                          ? data.glassware_quantity
+                          : quote.glassware_quantity,
+                      data.guests
+                  );
+        const resolvedGlasswareCost = isDirectSale
+            ? 0
+            : calculateGlasswareCost(resolvedGlasswareType, resolvedGlasswareQuantity);
+
         const summary = calculateSummaryData(
             {
                 ...quote,
@@ -140,6 +172,10 @@ export async function confirmQuoteCore(
                     customName: i.product_name,
                 })),
                 serviceType: isDirectSale ? 'direct' : 'event',
+                consumption: {
+                    guests: data.guests,
+                    drinksPerPerson: quote.drinks_per_person ?? 0,
+                },
                 contact: {
                     ...quote,
                     lastName: data.client_lastname,
@@ -157,6 +193,8 @@ export async function confirmQuoteCore(
                     startTime: data.start_time,
                     pickupDate: data.pickup_date,
                     pickupTime: data.pickup_time,
+                    glasswareType: resolvedGlasswareType || '',
+                    glasswareQuantity: resolvedGlasswareQuantity,
                 },
             } as unknown as Parameters<typeof calculateSummaryData>[0],
             catalogRes.cocktails,
@@ -219,11 +257,14 @@ export async function confirmQuoteCore(
             if (dateErr) return { success: false, error: dateErr };
         }
 
-        const total =
+        const total = Math.max(
+            0,
             summary.totalOfferPrice +
-            summary.shippingCost +
-            summary.installationCost -
-            (quote.manual_discount || 0);
+                summary.shippingCost +
+                summary.installationCost +
+                resolvedGlasswareCost -
+                (quote.manual_discount || 0)
+        );
 
         const normalizedPhone = normalizePhoneE164(data.client_phone) || data.client_phone;
         const resolvedClientName = data.client_name?.trim()
@@ -263,7 +304,9 @@ export async function confirmQuoteCore(
                     : data.pickup_time || EVENT_DEFAULT_NEXT_DAY_PICKUP_TIME,
             comments: data.comments,
             dispenser: data.dispenser,
-            glassware_type: isDirectSale ? null : (data.glassware_type ?? quote.glassware_type ?? null),
+            glassware_type: resolvedGlasswareType,
+            glassware_quantity: resolvedGlasswareQuantity,
+            glassware_cost: resolvedGlasswareCost,
             total_price: total,
             total_liters: summary.totalLiters,
             total_normal_price: summary.totalNormalPrice,

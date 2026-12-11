@@ -27,6 +27,8 @@ export interface QuoteSummaryData {
     shippingLabel: string;
     shippingCarrier?: 'own' | 'blue_express';
     installationCost: number;
+    glasswareQuantity?: number;
+    glasswareCost?: number;
     dispenserLabel: string;
     manualDiscount: number;
     totalPrice: number;

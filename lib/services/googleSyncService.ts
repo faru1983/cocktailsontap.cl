@@ -175,7 +175,9 @@ export const GoogleSyncService = {
             const itemsText = quote.quote_items?.map((item) => formatQuoteItemCalendarLine(item)).join('\n') || 'Sin productos';
 
             const dispenserLabel = quote.dispenser === 'muro' ? 'Muro' : 'Portátil';
-            const glasswareLabel = formatGlasswareLabel(quote.glassware_type) || 'Por definir';
+            const glasswareBaseLabel = formatGlasswareLabel(quote.glassware_type, quote.glassware_quantity) || 'Por definir';
+            const glasswareCostVal = Number(quote.glassware_cost) || 0;
+            const glasswareLabel = glasswareCostVal > 0 ? `${glasswareBaseLabel} · ${formatClp(glasswareCostVal)}` : glasswareBaseLabel;
             const glasswareLine = quote.glassware_type ? `Vasos: ${glasswareLabel}\n` : '';
             
             const commentsText = quote.comments ? `Comentarios: ${quote.comments}\n` : '';
@@ -206,6 +208,7 @@ export const GoogleSyncService = {
                 shipping_cost: formatClp(quote.shipping_cost || 0),
                 dispenser_label: dispenserLabel,
                 installation_cost: formatClp(quote.installation_cost || 0),
+                glassware_cost: formatClp(glasswareCostVal),
                 total_price: formatClp(quote.total_price || 0),
                 payments_summary: paymentsSummary,
                 // NUEVAS VARIABLES SOLICITADAS:

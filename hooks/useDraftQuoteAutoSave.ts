@@ -34,6 +34,8 @@ function serializeImmediatePart(p: UpdateDraftQuoteInput): string {
         start_time: p.start_time ?? '',
         pickup_date: p.pickup_date ?? '',
         pickup_time: p.pickup_time ?? '',
+        glassware_type: p.glassware_type ?? '',
+        glassware_quantity: p.glassware_quantity ?? 0,
         // Excluir `id` temporal para que sincronizar UUIDs reales no dispare un segundo guardado
         items: p.items.map((i) => ({
             product_id: i.product_id ?? null,

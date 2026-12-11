@@ -24,6 +24,7 @@ const INITIAL_STATE: WizardState = {
         pickupDate: '',
         pickupTime: '',
         glasswareType: '',
+        glasswareQuantity: 0,
     },
     consumption: {
         guests: 0,
@@ -93,7 +94,7 @@ export function useWizard(cocktails: CocktailForWizard[], comunas: Comuna[], cat
         if (cats.length > 0) setState(prev => ({ ...prev, expandedCategoryId: prev.expandedCategoryId || cats[0] }));
     }, []);
 
-    const updateEventData = useCallback((key: keyof WizardState['eventData'], value: string) => {
+    const updateEventData = useCallback(<K extends keyof WizardState['eventData']>(key: K, value: WizardState['eventData'][K]) => {
         setState((prev) => ({ ...prev, eventData: { ...prev.eventData, [key]: value } }));
     }, []);
 
