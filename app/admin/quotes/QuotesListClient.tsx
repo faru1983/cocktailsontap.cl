@@ -6,7 +6,7 @@ import { SITE_URL } from '@/lib/config';
 import SortSelect from '@/components/admin/SortSelect';
 import AdminSearchForm from '@/components/admin/AdminSearchForm';
 import { bulkUpdateQuoteStatus } from '@/app/actions/admin/quoteAdminActions';
-import { Plus, Star, ChevronDown, Calendar, Package } from 'lucide-react';
+import { Plus, Star, ChevronDown, Calendar, Package, X } from 'lucide-react';
 import { sourceBadge, normalizeQuoteSource } from '@/lib/quoteSource';
 import { isDirectSalePaymentPending, DIRECT_SALE_PAYMENT_PENDING_BADGE } from '@/lib/directSaleFulfillment';
 
@@ -240,7 +240,7 @@ export default function QuotesListClient({
                 </AdminSearchForm>
             </div>
 
-            {/* Filters & Bulk Menu */}
+            {/* Filters */}
             <div className="flex justify-between items-center mb-4.5 flex-wrap gap-3">
                 <div className="flex gap-1.5 flex-wrap">
                     {filters.map(f => {
@@ -283,17 +283,50 @@ export default function QuotesListClient({
                         );
                     })}
                 </div>
+            </div>
 
-                {selectedIds.length > 0 && (
-                    <div className="flex gap-2.5 items-center px-4 py-2.5 bg-[#E2A049]/10 border border-[#E2A049]/20 rounded-xl mb-3.5">
-                        <span style={{ fontSize: '12px', color: '#E2A049', fontWeight: 800 }}>{selectedIds.length} seleccionadas</span>
-                        <div style={{ display: 'flex', gap: '6px' }}>
-                            <button onClick={() => handleBulkStatus('completed')} className="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border-none transition-all disabled:opacity-50 disabled:cursor-not-allowed" style={{ background: '#a78bfa', color: '#2e1065' }}>Completar</button>
-                            <button onClick={() => handleBulkStatus('cancelled')} className="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border-none transition-all disabled:opacity-50 disabled:cursor-not-allowed" style={{ background: '#f87171', color: '#450a0a' }}>Cancelar</button>
+            {selectedIds.length > 0 && (
+                <div className="fixed inset-x-3 top-[calc(3.75rem+env(safe-area-inset-top))] lg:top-4 lg:left-60 lg:right-0 z-30 flex justify-center pointer-events-none">
+                    <div
+                        role="toolbar"
+                        aria-label="Acciones masivas de cotizaciones"
+                        className="pointer-events-auto flex flex-wrap items-center justify-center gap-2.5 px-4 py-2.5 bg-admin-surface/95 backdrop-blur-md border border-[#E2A049]/40 rounded-2xl shadow-[0_12px_36px_rgba(0,0,0,0.28)] admin-dark:shadow-[0_12px_36px_rgba(0,0,0,0.65)] max-w-full"
+                    >
+                        <span className="text-xs font-extrabold text-[#E2A049] whitespace-nowrap">
+                            {selectedIds.length} {selectedIds.length === 1 ? 'seleccionada' : 'seleccionadas'}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                            <button
+                                type="button"
+                                disabled={isPending}
+                                onClick={() => handleBulkStatus('completed')}
+                                className="min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer border-none transition-all disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-90"
+                                style={{ background: '#a78bfa', color: '#2e1065' }}
+                            >
+                                Completar
+                            </button>
+                            <button
+                                type="button"
+                                disabled={isPending}
+                                onClick={() => handleBulkStatus('cancelled')}
+                                className="min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer border-none transition-all disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-90"
+                                style={{ background: '#f87171', color: '#450a0a' }}
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setSelectedIds([])}
+                                aria-label="Limpiar selección"
+                                title="Limpiar selección"
+                                className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg bg-transparent border border-admin-border text-admin-muted hover:text-admin-fg hover:bg-admin-elevated cursor-pointer transition-colors"
+                            >
+                                <X size={15} aria-hidden="true" />
+                            </button>
                         </div>
                     </div>
-                )}
-            </div>
+                </div>
+            )}
 
             {/* ── MOBILE: cards ── */}
             <div className="flex flex-col gap-2.5 md:hidden">
