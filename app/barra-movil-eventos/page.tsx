@@ -42,8 +42,8 @@ export default function BarraMovilEventosPage() {
                     description: 'Incluimos hielo suficiente para todo tu evento y decoraciones deshidratadas (naranja, limón o menta) para cada copa o vaso.',
                 },
                 {
-                    title: 'Vasos PET o copas en préstamo',
-                    description: 'Incluye vasos PET firmes de 360 ml sin devolución, o préstamo gratuito de vasos de 450 ml y copas de 480 ml para Spritz.',
+                    title: 'Préstamo de vasos y copas incluido',
+                    description: 'Incluye préstamo gratuito de vasos reutilizables de 450 ml y copas de 480 ml para Spritz. Si prefieres sin devolución, puedes sumar vasos PET desechables de 360 ml ($200 c/u).',
                 },
                 {
                     title: 'Instalación y retiro coordinado',

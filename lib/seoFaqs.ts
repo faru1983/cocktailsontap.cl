@@ -15,7 +15,7 @@ export const HOME_FAQS: FaqItem[] = [
     },
     {
         question: '¿Qué incluye el servicio de barra móvil para eventos?',
-        answer: 'Sin costo adicional incluye el dispensador autoservicio, hielo suficiente para todo el evento, decoraciones deshidratadas, vasos PET de 360 ml (o préstamo de vasos de 450 ml y copas de 480 ml para Spritz), accesorios de bar (hieleras, palas, pinzas), instalación y retiro.',
+        answer: 'Sin costo adicional incluye el dispensador autoservicio, hielo suficiente para todo el evento, decoraciones deshidratadas, bombillas, préstamo gratuito de vasos reutilizables de 450 ml y copas de 480 ml para Spritz (con opción adicional de vasos PET desechables de 360 ml a $200 c/u), accesorios de bar (hieleras, palas, pinzas), instalación y retiro.',
     },
     {
         question: '¿En qué comunas y regiones tienen cobertura?',
@@ -57,7 +57,7 @@ export const BARTENDER_FAQS: FaqItem[] = [
     },
     {
         question: '¿Necesito comprar hielo, vasos o frutas aparte?',
-        answer: 'No. El servicio de eventos incluye hielo suficiente, vasos PET de 360 ml (o préstamo de vasos/copas reutilizables), garnish deshidratado y accesorios de bar.',
+        answer: 'No. El servicio de eventos incluye hielo suficiente, préstamo gratuito de vasos y copas reutilizables (o vasos PET desechables de 360 ml como opción adicional a $200 c/u), garnish deshidratado y accesorios de bar.',
     },
 ];
 

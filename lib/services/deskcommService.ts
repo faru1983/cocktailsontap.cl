@@ -633,29 +633,21 @@ async function syncQuoteLeadToDeskcomm(
     if (!leadId) return null;
 
     const totalClp = Math.max(0, Math.round(quote.total_price || 0));
-    const patchBody: Record<string, unknown> = {
+    const updateRes = await callDeskcommMcpTool(config, 'crm_update_lead', {
+        lead_id: leadId,
         title: getQuoteTitle(quote),
         value_cents: totalClp * 100,
         currency: 'CLP',
         ...(quote.event_date ? { expected_close_date: quote.event_date } : {}),
-    };
-
-    const patchRes = await fetchJsonWithTimeout(`${config.crmUrl}/api/v1/leads/${leadId}`, {
-        method: 'PATCH',
-        headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${config.apiToken}`,
-        },
-        body: JSON.stringify(patchBody),
     });
-    if (!patchRes.ok) {
-        console.warn('[DeskcommCRM] Error actualizando lead PATCH:', patchRes.status, patchRes.rawText.slice(0, 300));
+    if (!updateRes.ok) {
+        console.warn('[DeskcommCRM] Error actualizando lead vía MCP crm_update_lead:', leadId);
     }
 
-    const patchedLead = unwrapData(patchRes.data);
+    const updatedLead = (updateRes.parsed?.lead ?? updateRes.parsed) as Record<string, unknown> | null;
     const contactId =
-        typeof patchedLead?.contact_id === 'string' && UUID_REGEX.test(patchedLead.contact_id)
-            ? patchedLead.contact_id
+        typeof updatedLead?.contact_id === 'string' && UUID_REGEX.test(updatedLead.contact_id)
+            ? updatedLead.contact_id
             : typeof whData?.contact_id === 'string' && UUID_REGEX.test(whData.contact_id)
               ? whData.contact_id
               : null;
@@ -673,23 +665,18 @@ async function syncQuoteLeadToDeskcomm(
     const hasValidMetaCtwa = await hasDeskcommContactMetaCtwa(
         config,
         contactId,
-        patchedLead?.source_metadata
+        updatedLead?.source_metadata
     );
 
     if (targetStage === 'won') {
         if (isDirect && hasValidMetaCtwa) {
             // Barriles 5L ya reportó Purchase al crear el pedido en la web:
             // evitar mover a etapa is_won en DeskcommCRM para contactos CTWA y así bloquear un 2º Purchase duplicado.
-            await fetchJsonWithTimeout(`${config.crmUrl}/api/v1/leads/${leadId}`, {
-                method: 'PATCH',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${config.apiToken}`,
-                },
-                body: JSON.stringify({
-                    tags: ['barril_5l_pagado_web'],
-                    description: `Pedido Barriles 5L pagado en cocktailsontap.cl (Purchase reportado en Web; no movido a won para evitar duplicado CAPI CTWA).`,
-                }),
+            await callDeskcommMcpTool(config, 'crm_update_lead', {
+                lead_id: leadId,
+                tags_adicionar: ['barril_5l_pagado_web'],
+                description:
+                    'Pedido Barriles 5L pagado en cocktailsontap.cl (Purchase reportado en Web; no movido a won para evitar duplicado CAPI CTWA).',
             });
         } else {
             await moveLeadStageViaMcp(

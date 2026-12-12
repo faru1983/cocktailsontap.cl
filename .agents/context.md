@@ -41,6 +41,11 @@
 
 ## Ultimos Cambios
 
+### 12-12-2026 (5) — Blindaje MCP en `syncQuoteLeadToDeskcomm`, confirmación manual `/admin` y textos SEO vasos PET
+- **[`lib/services/deskcommService.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/deskcommService.ts):** migrados los dos `PATCH /api/v1/leads/:id` en `syncQuoteLeadToDeskcomm` a la herramienta MCP `crm_update_lead`, unificando todas las mutaciones de leads en el canal MCP oficial y preservando el orden estricto antes de `moveLeadStageViaMcp(..., won)`.
+- **[`app/actions/admin/quoteAdminActions.ts`](file:///c:/Webs/cocktailsontap.cl/app/actions/admin/quoteAdminActions.ts):** agregado `syncAdminConfirmedQuotes` al pasar cotizaciones de `draft` → `confirmed` en `updateQuoteStatus` y `bulkUpdateQuoteStatus`, sincronizando primero con DeskcommCRM y avanzando `advanceClientStage` (`customer` + Meta CAPI `Purchase`) respetando la supresión anti-duplicación CTWA.
+- **[`lib/seoFaqs.ts`](file:///c:/Webs/cocktailsontap.cl/lib/seoFaqs.ts) y [`app/barra-movil-eventos/page.tsx`](file:///c:/Webs/cocktailsontap.cl/app/barra-movil-eventos/page.tsx):** alineados los textos públicos sobre vasos (préstamo gratuito de vasos `450 ml` y copas `480 ml` Spritz incluido `$0`; vasos PET desechables `360 ml` opcionales a `$200 c/u`).
+
 ### 12-12-2026 (4) — Fix HTTP 405 al buscar leads en DeskcommCRM y deduplicación Pixel en `confirmNow`
 - **[`lib/services/deskcommService.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/deskcommService.ts):**
   - Reemplazadas las llamadas `GET /api/v1/leads?contact_id=...` (que devolvían `HTTP 405 Method Not Allowed` en DeskcommCRM) por el helper paginado `listOpenPipelineLeadsViaMcp` usando la herramienta MCP oficial `crm_list_leads` en `syncMcpEventQuoteToDeskcomm` y `syncCancelledQuotesToDeskcomm`.

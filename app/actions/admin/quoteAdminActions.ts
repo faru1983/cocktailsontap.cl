@@ -23,6 +23,75 @@ const AddPaymentInputSchema = z.object({
     note: z.string().max(250).optional().default(''),
 });
 
+/**
+ * Sincroniza hacia DeskcommCRM + ciclo de vida / Meta CAPI las cotizaciones que
+ * pasan manualmente de `draft` -> `confirmed` desde `/admin`.
+ * Mantiene la misma regla anti-duplicación CTWA que `confirmQuoteCore`:
+ * si DeskcommCRM reporta Purchase CTWA, suprime Web CAPI `Purchase`.
+ */
+async function syncAdminConfirmedQuotes(
+    draftQuotes: Array<Record<string, unknown>>,
+    reason: string
+): Promise<void> {
+    if (!draftQuotes.length) return;
+    try {
+        const [{ syncConfirmedEventLeadToDeskcomm }, { advanceClientStage }] = await Promise.all([
+            import('@/lib/services/deskcommService'),
+            import('@/lib/services/clientLifecycleService'),
+        ]);
+
+        for (const q of draftQuotes) {
+            const isDirect = q.service_type === 'direct' || q.dispenser === 'desechable';
+            let skipWebPurchaseCapi = false;
+
+            if (!isDirect) {
+                try {
+                    const syncRes = await syncConfirmedEventLeadToDeskcomm({
+                        ...(q as unknown as import('@/lib/types').Quote),
+                        status: 'confirmed',
+                    });
+                    skipWebPurchaseCapi = syncRes.handledByDeskcommMetaCapi;
+                } catch (crmErr) {
+                    console.error('[syncAdminConfirmedQuotes] DeskcommCRM sync error:', crmErr);
+                }
+            }
+
+            const clientId = typeof q.client_id === 'string' ? q.client_id : null;
+            const token = typeof q.token === 'string' ? q.token : null;
+            if (!clientId || !token) continue;
+
+            const comuna =
+                typeof q.comuna_name === 'string' && q.comuna_name !== 'Otra'
+                    ? q.comuna_name
+                    : typeof q.comuna_other === 'string'
+                      ? q.comuna_other
+                      : null;
+            const quoteItems = Array.isArray(q.quote_items)
+                ? (q.quote_items as import('@/lib/services/metaCapiService').MetaQuoteLineItem[])
+                : [];
+
+            try {
+                await advanceClientStage(clientId, 'customer', {
+                    reason,
+                    source: 'admin',
+                    quoteId: typeof q.id === 'string' ? q.id : null,
+                    quoteToken: token,
+                    fireCapi: !skipWebPurchaseCapi,
+                    value: typeof q.total_price === 'number' ? q.total_price : Number(q.total_price) || 0,
+                    contentName: isDirect ? 'Pedido Barriles' : 'Reserva Eventos Confirmada',
+                    intent: isDirect ? 'direct' : 'event',
+                    contents: quoteItems,
+                    city: comuna,
+                });
+            } catch (stageErr) {
+                console.error('[syncAdminConfirmedQuotes] advanceClientStage error:', stageErr);
+            }
+        }
+    } catch (err) {
+        console.error('[syncAdminConfirmedQuotes] error general:', err);
+    }
+}
+
 // ── Update Quote Status ──────────────────────────────────────────────────────
 export async function updateQuoteStatus(
     quoteId: string,
@@ -37,14 +106,28 @@ export async function updateQuoteStatus(
 
     // Al cancelar: borrar eventos de Google Calendar antes/después del update (no bloquea)
     let cancelledClientId: string | null = null;
+    let draftToConfirm: Record<string, unknown> | null = null;
     if (status === 'cancelled') {
         const { data: qRow } = await db.from('quotes').select('client_id').eq('id', quoteId).maybeSingle();
         cancelledClientId = qRow?.client_id ?? null;
         await removeGoogleCalendarForCancelledQuotes([quoteId], db);
+    } else if (status === 'confirmed') {
+        const { data: qRow } = await db
+            .from('quotes')
+            .select('*, quote_items(*)')
+            .eq('id', quoteId)
+            .eq('status', 'draft')
+            .maybeSingle();
+        draftToConfirm = qRow ?? null;
     }
 
     const { error } = await db.from('quotes').update({ status, updated_at: new Date().toISOString() }).eq('id', quoteId);
     if (error) return { success: false, error: error.message };
+
+    if (status === 'confirmed' && draftToConfirm) {
+        await syncAdminConfirmedQuotes([draftToConfirm], 'Event/Direct quote confirmed in admin');
+        revalidatePath('/admin/clients');
+    }
 
     if (status === 'cancelled') {
         const [{ markClientsLostIfNoActiveOrWonQuotes }, { syncCancelledQuotesToDeskcomm }] = await Promise.all([
@@ -802,10 +885,18 @@ export async function bulkUpdateQuoteStatus(ids: string[], status: string) {
 
     // Cancelar masivo: borrar reserva/retiro o venta directa de Google Calendar
     let cancelledClientIds: Array<string | null> = [];
+    let draftsToConfirm: Array<Record<string, unknown>> = [];
     if (status === 'cancelled') {
         const { data: qRows } = await db.from('quotes').select('client_id').in('id', ids);
         cancelledClientIds = (qRows || []).map((r) => r.client_id);
         await removeGoogleCalendarForCancelledQuotes(ids, db);
+    } else if (status === 'confirmed') {
+        const { data: qRows } = await db
+            .from('quotes')
+            .select('*, quote_items(*)')
+            .in('id', ids)
+            .eq('status', 'draft');
+        draftsToConfirm = (qRows || []) as Array<Record<string, unknown>>;
     }
 
     const { error } = await db.from('quotes')
@@ -813,6 +904,11 @@ export async function bulkUpdateQuoteStatus(ids: string[], status: string) {
         .in('id', ids);
         
     if (error) throw new Error(error.message);
+
+    if (status === 'confirmed' && draftsToConfirm.length) {
+        await syncAdminConfirmedQuotes(draftsToConfirm, 'Quotes bulk confirmed in admin');
+        revalidatePath('/admin/clients');
+    }
 
     if (status === 'cancelled') {
         const [{ markClientsLostIfNoActiveOrWonQuotes }, { syncCancelledQuotesToDeskcomm }] = await Promise.all([
