@@ -1756,7 +1756,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 const args = normalizeGetActiveQuoteArgs(rawArgs);
                 const db = createServerClient();
                 const selectFields =
-                    'id, token, status, service_type, dispenser, event_date, comuna_name, guests, total_liters, total_price, client_name, client_lastname, client_email, client_phone, created_at, updated_at, quote_items(product_id, product_name, size, quantity, variant, price_at_time, offer_price_at_time)';
+                    'id, token, status, service_type, dispenser, event_date, event_type_other, event_types(name), comuna_name, comuna_other, region_name, guests, total_liters, total_normal_price, total_offer_price, shipping_cost, installation_cost, total_price, client_name, client_lastname, client_email, client_phone, created_at, updated_at, quote_items(product_id, product_name, size, quantity, variant, price_at_time, offer_price_at_time)';
 
                 let row: Record<string, unknown> | null = null;
 
@@ -1813,6 +1813,58 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 const status = String(row.status ?? 'draft');
                 const token = String(row.token ?? '');
                 const items = Array.isArray(row.quote_items) ? row.quote_items : [];
+                const dispenser: 'portatil' | 'muro' = row.dispenser === 'muro' ? 'muro' : 'portatil';
+                const totalLiters = Number(row.total_liters ?? 0);
+                const totalCocktails = Math.round(totalLiters * 5);
+                const mappedItems = items.map((it: Record<string, unknown>) => {
+                    const quantity = Number(it.quantity ?? 1);
+                    const unitNormal = Number(it.price_at_time ?? 0);
+                    const unitOffer = Number(it.offer_price_at_time ?? it.price_at_time ?? 0);
+                    return {
+                        id: it.product_id,
+                        name: String(it.product_name ?? ''),
+                        size: String(it.size ?? ''),
+                        quantity,
+                        ...(it.variant ? { variant: String(it.variant) } : {}),
+                        totalNormalPrice: unitNormal * quantity,
+                        totalOfferPrice: unitOffer * quantity,
+                    };
+                });
+                const productsNormalSubtotalClp = Number(
+                    row.total_normal_price ?? mappedItems.reduce((sum, i) => sum + i.totalNormalPrice, 0)
+                );
+                const productsOfferSubtotalClp = Number(
+                    row.total_offer_price ?? mappedItems.reduce((sum, i) => sum + i.totalOfferPrice, 0)
+                );
+                const discountClp = Math.max(0, productsNormalSubtotalClp - productsOfferSubtotalClp);
+                const shippingCostClp = Number(row.shipping_cost ?? 0);
+                const installationCostClp = Number(row.installation_cost ?? 0);
+                const totalPriceClp = Number(row.total_price ?? 0);
+                const eventTypeJoin = row.event_types as { name?: string } | { name?: string }[] | null | undefined;
+                const joinedEventTypeName = Array.isArray(eventTypeJoin) ? eventTypeJoin[0]?.name : eventTypeJoin?.name;
+                const resolvedEventType =
+                    (row.event_type_other ? String(row.event_type_other).trim() : '') ||
+                    (joinedEventTypeName && joinedEventTypeName !== 'Otro' ? joinedEventTypeName : '') ||
+                    null;
+                const resolvedComuna = String(row.comuna_name ?? row.comuna_other ?? '').trim() || null;
+                const resolvedRegion = row.region_name ? String(row.region_name).trim() : null;
+                const guests = typeof row.guests === 'number' ? row.guests : Number(row.guests ?? 0) || null;
+                const formattedQuoteText = formatMcpEventQuoteText({
+                    eventDate: row.event_date ? String(row.event_date) : null,
+                    comuna: resolvedComuna,
+                    regionName: resolvedRegion,
+                    eventType: resolvedEventType,
+                    guests,
+                    dispenser,
+                    items: mappedItems,
+                    productsNormalSubtotalClp,
+                    discountClp,
+                    shippingCostClp,
+                    installationCostClp,
+                    totalPriceClp,
+                    totalLiters,
+                    totalCocktails,
+                });
 
                 return okResult({
                     found: true,
@@ -1829,16 +1881,18 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                           }
                         : {}),
                     eventDate: row.event_date,
-                    comuna: row.comuna_name,
-                    guests: row.guests,
-                    dispenser: row.dispenser,
-                    totalLiters: Number(row.total_liters ?? 0),
-                    totalPriceClp: Number(row.total_price ?? 0),
+                    comuna: resolvedComuna,
+                    guests,
+                    dispenser,
+                    totalLiters,
+                    totalCocktails,
+                    totalPriceClp,
+                    formattedQuoteText,
                     clientName: [row.client_name, row.client_lastname].filter(Boolean).join(' ').trim(),
                     clientEmail: row.client_email,
-                    items: items.map((it: Record<string, unknown>) => ({
-                        id: it.product_id,
-                        name: it.product_name,
+                    items: mappedItems.map((it) => ({
+                        id: it.id,
+                        name: it.name,
                         size: it.size,
                         quantity: it.quantity,
                         ...(it.variant ? { variant: it.variant } : {}),

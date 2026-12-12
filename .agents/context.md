@@ -41,6 +41,10 @@
 
 ## Ultimos Cambios
 
+### 11-12-2026 (2) — MCP `get_active_event_quote` incluye `formattedQuoteText` oficial
+- **Servidor MCP ([`lib/mcp/cocktailsMcpServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/cocktailsMcpServer.ts)):**
+  - Ampliado `get_active_event_quote` para consultar también `event_type_other`, `event_types(name)`, `comuna_other`, `region_name`, `total_normal_price`, `total_offer_price`, `shipping_cost` e `installation_cost`, y construir el campo **`formattedQuoteText`** reutilizando `formatMcpEventQuoteText` (mismo formato oficial de `create_event_quote_or_reservation`, con precios tachados, descuento, valores netos y rendimiento). Evita resúmenes improvisados cuando el agente IA recupera una cotización recién emitida tras una interrupción del cliente.
+
 ### 11-12-2026 — Vasos PET desechables con costo adicional ($200 c/u) y cantidad editable por invitados
 - **Base de datos ([`supabase/migrations/20261211000000_quote_glassware_cost.sql`](file:///c:/Webs/cocktailsontap.cl/supabase/migrations/20261211000000_quote_glassware_cost.sql)):**
   - Agregadas columnas `glassware_quantity integer NOT NULL DEFAULT 0` y `glassware_cost integer NOT NULL DEFAULT 0` en `public.quotes` (con restricciones `>= 0`).
