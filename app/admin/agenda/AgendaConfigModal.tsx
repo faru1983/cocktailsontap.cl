@@ -12,6 +12,7 @@ import {
     type AgendaProductCatalogItem,
     type ProductAgendaRule,
 } from '@/lib/agendaChecklist';
+import NumberInput from '@/components/admin/ui/NumberInput';
 
 interface AgendaConfigModalProps {
     initialConfig: AgendaChecklistConfig;
@@ -56,11 +57,10 @@ export default function AgendaConfigModal({
         }));
     };
 
-    const updateNumber = (key: keyof Omit<AgendaChecklistConfig, 'productRules'>, val: string) => {
-        const num = Number(val);
+    const updateNumber = (key: keyof Omit<AgendaChecklistConfig, 'productRules'>, num: number | null) => {
         setConfig((prev) => ({
             ...prev,
-            [key]: Number.isFinite(num) && num >= 0 ? num : 0,
+            [key]: num !== null && Number.isFinite(num) && num >= 0 ? num : 0,
         }));
     };
 
@@ -129,15 +129,15 @@ export default function AgendaConfigModal({
                                     <span className="block text-[10px] font-bold text-admin-fg-secondary mb-1.5">
                                         {field.label}
                                     </span>
-                                    <input
-                                        type="number"
+                                    <NumberInput
+                                        mode="decimal"
                                         min={0}
-                                        step="any"
+                                        emptyBehavior="zero"
                                         value={config[field.key as keyof Omit<AgendaChecklistConfig, 'productRules'>]}
-                                        onChange={(e) =>
+                                        onValueChange={(v) =>
                                             updateNumber(
                                                 field.key as keyof Omit<AgendaChecklistConfig, 'productRules'>,
-                                                e.target.value,
+                                                v,
                                             )
                                         }
                                         className="w-full bg-admin-bg border border-admin-border rounded-lg px-2.5 py-1.5 text-xs font-bold text-admin-fg focus:outline-none focus:border-primary"

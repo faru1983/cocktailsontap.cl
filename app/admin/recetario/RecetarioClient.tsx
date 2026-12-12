@@ -5,6 +5,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { adminTabHref, isUnmodifiedLeftClick, parseAdminTab, replaceAdminTab } from '@/lib/adminTabUrl';
 import Modal from '@/components/admin/Modal';
+import CurrencyInput from '@/components/admin/ui/CurrencyInput';
+import NumberInput from '@/components/admin/ui/NumberInput';
+import { parseDecimalDraft } from '@/lib/numberInput';
 import { formatCurrency } from '@/lib/utils';
 import {
     saveIngredient,
@@ -1230,15 +1233,15 @@ export default function RecetarioClient({
                                         </div>
                                         <div className="flex items-center gap-2">
                                             <span className="text-admin-muted text-xs font-bold">$</span>
-                                            <input
-                                                type="number"
+                                            <CurrencyInput
                                                 min={0}
                                                 defaultValue={Number(ing.format_price)}
+                                                commitOnEnter
+                                                emptyBehavior="revert"
                                                 key={`m-${ing.id}-${ing.format_price}`}
                                                 className="flex-1 bg-admin-bg border border-admin-border rounded-xl px-3 py-2 text-sm text-admin-fg"
-                                                onBlur={(e) => {
-                                                    const val = parseFloat(e.target.value);
-                                                    if (Number.isNaN(val) || val === Number(ing.format_price)) return;
+                                                onCommit={(val) => {
+                                                    if (val === null || val === Number(ing.format_price)) return;
                                                     startTransition(async () => {
                                                         const res = await updateIngredientPrice(ing.id, val);
                                                         if (!res.success) alert(res.error);
@@ -1421,28 +1424,24 @@ export default function RecetarioClient({
                                                 >
                                                     {editing('format') ? (
                                                         <div className="flex items-center gap-1.5">
-                                                            <input
+                                                            <NumberInput
                                                                 autoFocus
-                                                                type="number"
+                                                                mode="decimal"
                                                                 min={0.01}
-                                                                step="any"
                                                                 defaultValue={Number(ing.format_qty)}
+                                                                commitOnEnter
+                                                                emptyBehavior="revert"
                                                                 className="w-24 bg-admin-bg border border-[#E2A049]/50 rounded-lg px-2 py-1.5 text-sm text-admin-fg outline-none"
                                                                 id={`fmt-qty-${ing.id}`}
-                                                                onKeyDown={(e) => {
-                                                                    if (e.key === 'Escape') setIngEdit(null);
-                                                                    if (e.key === 'Enter')
-                                                                        (e.target as HTMLInputElement).blur();
-                                                                }}
-                                                                onBlur={(e) => {
-                                                                    const qty = parseFloat(e.target.value);
+                                                                onCancel={() => setIngEdit(null)}
+                                                                onCommit={(qty) => {
                                                                     const unitEl = document.getElementById(
                                                                         `fmt-unit-${ing.id}`
                                                                     ) as HTMLSelectElement | null;
                                                                     const unit = (unitEl?.value ||
                                                                         ing.format_unit) as FormatUnit;
                                                                     if (
-                                                                        Number.isNaN(qty) ||
+                                                                        qty === null ||
                                                                         qty <= 0 ||
                                                                         (qty === Number(ing.format_qty) &&
                                                                             unit === ing.format_unit)
@@ -1465,11 +1464,11 @@ export default function RecetarioClient({
                                                                     const qtyEl = document.getElementById(
                                                                         `fmt-qty-${ing.id}`
                                                                     ) as HTMLInputElement | null;
-                                                                    const qty = parseFloat(
+                                                                    const qty = parseDecimalDraft(
                                                                         qtyEl?.value || String(ing.format_qty)
                                                                     );
                                                                     if (
-                                                                        Number.isNaN(qty) ||
+                                                                        qty === null ||
                                                                         qty <= 0 ||
                                                                         (qty === Number(ing.format_qty) &&
                                                                             unit === ing.format_unit)
@@ -1502,16 +1501,17 @@ export default function RecetarioClient({
                                                     title="Doble clic para editar"
                                                 >
                                                     {editing('format_price') ? (
-                                                        <input
+                                                        <CurrencyInput
                                                             autoFocus
-                                                            type="number"
                                                             min={0}
                                                             defaultValue={Number(ing.format_price)}
+                                                            commitOnEnter
+                                                            emptyBehavior="revert"
                                                             className="w-28 bg-admin-bg border border-[#E2A049]/50 rounded-lg px-2 py-1.5 text-sm text-admin-fg outline-none"
-                                                            onBlur={(e) => {
-                                                                const val = parseFloat(e.target.value);
+                                                            onCancel={() => setIngEdit(null)}
+                                                            onCommit={(val) => {
                                                                 if (
-                                                                    Number.isNaN(val) ||
+                                                                    val === null ||
                                                                     val < 0 ||
                                                                     val === Number(ing.format_price)
                                                                 ) {
@@ -1521,11 +1521,6 @@ export default function RecetarioClient({
                                                                 applyIngredientPatch(ing.id, {
                                                                     format_price: val,
                                                                 });
-                                                            }}
-                                                            onKeyDown={(e) => {
-                                                                if (e.key === 'Escape') setIngEdit(null);
-                                                                if (e.key === 'Enter')
-                                                                    (e.target as HTMLInputElement).blur();
                                                             }}
                                                         />
                                                     ) : (
@@ -2146,21 +2141,20 @@ export default function RecetarioClient({
                                                 {r.products?.name}
                                             </div>
                                             <div className="flex items-center gap-2 shrink-0">
-                                                <input
-                                                    type="number"
+                                                <NumberInput
+                                                    mode="decimal"
                                                     min={0}
-                                                    step={0.1}
-                                                    inputMode="decimal"
+                                                    emptyBehavior="null"
                                                     placeholder="0"
                                                     aria-label={`Litros de ${r.products?.name || 'cóctel'}`}
-                                                    value={manualLiters[r.product_id] || ''}
-                                                    onChange={(e) =>
+                                                    value={parseDecimalDraft(manualLiters[r.product_id])}
+                                                    onValueChange={(v) =>
                                                         setManualLiters((prev) => ({
                                                             ...prev,
-                                                            [r.product_id]: e.target.value,
+                                                            [r.product_id]: v === null ? '' : String(v),
                                                         }))
                                                     }
-                                                    className={`${fieldClass} w-24 text-right tabular-nums`}
+                                                    className={`${fieldClass} w-24 text-right`}
                                                 />
                                                 <span className="text-admin-muted text-sm font-bold w-4">L</span>
                                                 <button
@@ -2591,17 +2585,17 @@ export default function RecetarioClient({
                     <div className="grid grid-cols-2 gap-3">
                         <div>
                             <label className={labelClass}>Formato (cantidad)</label>
-                            <input
-                                type="number"
+                            <NumberInput
+                                mode="decimal"
                                 min={0.01}
-                                step="any"
                                 required
+                                emptyBehavior="zero"
                                 className={inputClass}
                                 value={ingModal.data.format_qty}
-                                onChange={(e) =>
+                                onValueChange={(v) =>
                                     setIngModal((p) => ({
                                         ...p,
-                                        data: { ...p.data, format_qty: parseFloat(e.target.value) || 0 },
+                                        data: { ...p.data, format_qty: v ?? 0 },
                                     }))
                                 }
                             />
@@ -2626,17 +2620,16 @@ export default function RecetarioClient({
                     </div>
                     <div>
                         <label className={labelClass}>Precio del formato (CLP)</label>
-                        <input
-                            type="number"
+                        <CurrencyInput
                             min={0}
-                            step={1}
                             required
+                            emptyBehavior="zero"
                             className={inputClass}
                             value={ingModal.data.format_price}
-                            onChange={(e) =>
+                            onValueChange={(v) =>
                                 setIngModal((p) => ({
                                     ...p,
-                                    data: { ...p.data, format_price: parseFloat(e.target.value) || 0 },
+                                    data: { ...p.data, format_price: v ?? 0 },
                                 }))
                             }
                         />
@@ -2793,17 +2786,17 @@ export default function RecetarioClient({
                     )}
                     <div>
                         <label className={labelClass}>Base (litros)</label>
-                        <input
-                            type="number"
+                        <NumberInput
+                            mode="decimal"
                             min={0.1}
-                            step="any"
                             required
+                            emptyBehavior="revert"
                             className={inputClass}
                             value={recipeModal.data.base_liters}
-                            onChange={(e) =>
+                            onValueChange={(v) =>
                                 setRecipeModal((p) => ({
                                     ...p,
-                                    data: { ...p.data, base_liters: parseFloat(e.target.value) || 5 },
+                                    data: { ...p.data, base_liters: v ?? 0 },
                                 }))
                             }
                         />
@@ -2850,19 +2843,20 @@ export default function RecetarioClient({
                                             </option>
                                         ))}
                                     </select>
-                                    <input
-                                        type="number"
+                                    <NumberInput
+                                        mode="decimal"
                                         min={0.01}
-                                        step="any"
                                         size={8}
+                                        emptyZero
+                                        emptyBehavior="zero"
                                         placeholder="Cant."
                                         className={`${fieldClass} w-full min-w-0 max-w-full`}
-                                        value={item.qty_base || ''}
-                                        onChange={(e) => {
+                                        value={item.qty_base}
+                                        onValueChange={(v) => {
                                             const items = [...recipeModal.data.items];
                                             items[idx] = {
                                                 ...items[idx],
-                                                qty_base: parseFloat(e.target.value) || 0,
+                                                qty_base: v ?? 0,
                                             };
                                             setRecipeModal((p) => ({ ...p, data: { ...p.data, items } }));
                                         }}

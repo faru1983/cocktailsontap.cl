@@ -26,6 +26,9 @@ import {
     Truck,
 } from 'lucide-react';
 import { formatCurrency, matchesSearchTerms } from '@/lib/utils';
+import CurrencyInput from '@/components/admin/ui/CurrencyInput';
+import NumberInput from '@/components/admin/ui/NumberInput';
+import { formatClpInput } from '@/lib/numberInput';
 import {
     BLUE_EXPRESS_ZONE_OPTIONS,
     formatBlueExpressPacks,
@@ -132,16 +135,6 @@ interface Props {
     shippingMethodsConfig?: ShippingMethodsSettings | string | null;
 }
 
-function parseNullableInt(value: string): number | null {
-    if (value.trim() === '') return null;
-    const n = parseInt(value, 10);
-    return Number.isNaN(n) ? null : n;
-}
-
-function displayRate(value: number | null): string {
-    return value === null || value === undefined ? '' : String(value);
-}
-
 /**
  * Celda de tarifa por comuna: si no hay override, el input vacío muestra
  * el valor de la región (o "—") con placeholder legible. Así no hace falta
@@ -156,7 +149,7 @@ function ComunaRateCell({
     suffix,
     colorClass,
     saving,
-    onBlur,
+    onCommit,
 }: {
     comunaId: string;
     field: RateField;
@@ -166,31 +159,50 @@ function ComunaRateCell({
     suffix?: string;
     colorClass: string;
     saving: boolean;
-    onBlur: (raw: string) => void;
+    onCommit: (nextValue: number | null) => void;
 }) {
+    const isClp = prefix === '$';
     const inherits = value === null || value === undefined;
-    const placeholder = inherited == null ? '—' : String(inherited);
+    const formattedInherited =
+        inherited == null ? null : isClp ? formatClpInput(inherited) : String(inherited);
+    const placeholder = formattedInherited ?? '—';
     const hint = inherits
-        ? inherited == null
+        ? formattedInherited == null
             ? 'Sin tarifa de región'
-            : `Usa región: ${inherited}${suffix ? ` ${suffix}` : ''}`
+            : `Usa región: ${isClp ? '$' : ''}${formattedInherited}${suffix ? ` ${suffix}` : ''}`
         : undefined;
+    const sharedClass = `bg-transparent border-none p-0 min-w-[3.25rem] w-full max-w-[6rem] ${colorClass} text-sm font-black focus:ring-0 outline-none hover:bg-admin-elevated rounded px-1 placeholder:text-admin-fg-secondary placeholder:font-bold placeholder:opacity-100 ${
+        saving ? 'opacity-40' : ''
+    }`;
 
     return (
         <div className="flex items-center gap-1 min-w-0" title={hint}>
             {prefix && <span className="text-admin-muted text-xs font-bold shrink-0">{prefix}</span>}
-            <input
-                type="number"
-                key={`c-${field}-${comunaId}-${value}`}
-                defaultValue={displayRate(value)}
-                placeholder={placeholder}
-                aria-label={hint ?? field}
-                className={`bg-transparent border-none p-0 min-w-[3.25rem] w-full max-w-[5.5rem] ${colorClass} text-sm font-black focus:ring-0 outline-none hover:bg-admin-elevated rounded px-1 placeholder:text-admin-fg-secondary placeholder:font-bold placeholder:opacity-100 ${
-                    saving ? 'opacity-40' : ''
-                }`}
-                onBlur={(e) => onBlur(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-            />
+            {isClp ? (
+                <CurrencyInput
+                    key={`c-${field}-${comunaId}-${value}`}
+                    defaultValue={value}
+                    emptyBehavior="null"
+                    commitOnEnter
+                    placeholder={placeholder}
+                    aria-label={hint ?? field}
+                    className={sharedClass}
+                    onCommit={onCommit}
+                />
+            ) : (
+                <NumberInput
+                    mode="integer"
+                    min={0}
+                    key={`c-${field}-${comunaId}-${value}`}
+                    defaultValue={value}
+                    emptyBehavior="null"
+                    commitOnEnter
+                    placeholder={placeholder}
+                    aria-label={hint ?? field}
+                    className={sharedClass}
+                    onCommit={onCommit}
+                />
+            )}
             {suffix && <span className="text-admin-fg-secondary text-[10px] font-bold shrink-0">{suffix}</span>}
             {saving && <RefreshCw size={12} className="text-admin-accent animate-spin shrink-0" />}
         </div>
@@ -315,9 +327,8 @@ export default function CoverageSettings({
         }
     };
 
-    const handleRegionRateBlur = async (field: RegionRateField, raw: string) => {
+    const handleRegionRateCommit = async (field: RegionRateField, numValue: number | null) => {
         if (!selectedRegion) return;
-        const numValue = parseNullableInt(raw);
         if ((selectedRegion[field] ?? null) === numValue) return;
 
         setSavingId(`${selectedRegion.id}-${field}`);
@@ -426,8 +437,7 @@ export default function CoverageSettings({
         }
     };
 
-    const handleComunaRateBlur = async (comuna: AdminComunaRow, field: RateField, raw: string) => {
-        const numValue = parseNullableInt(raw);
+    const handleComunaRateCommit = async (comuna: AdminComunaRow, field: RateField, numValue: number | null) => {
         if (comuna[field] === numValue) return;
 
         setSavingId(`${comuna.id}-${field}`);
@@ -487,7 +497,7 @@ export default function CoverageSettings({
         placeholder,
         colorClass,
         saving,
-        onBlur,
+        onCommit,
         unit = 'clp',
     }: {
         label: string;
@@ -495,7 +505,7 @@ export default function CoverageSettings({
         placeholder?: string;
         colorClass: string;
         saving: boolean;
-        onBlur: (raw: string) => void;
+        onCommit: (nextValue: number | null) => void;
         unit?: 'clp' | 'liters';
     }) => (
         <div>
@@ -506,15 +516,29 @@ export default function CoverageSettings({
                 {unit === 'clp' && (
                     <span className="text-admin-muted text-xs font-bold">$</span>
                 )}
-                <input
-                    type="number"
-                    key={`${selectedRegion?.id ?? 'r'}-${label}-${value}`}
-                    defaultValue={displayRate(value)}
-                    placeholder={placeholder}
-                    className={`bg-transparent border-none p-0 w-full ${colorClass} text-sm font-black focus:ring-0 outline-none ${saving ? 'opacity-40' : ''}`}
-                    onBlur={(e) => onBlur(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-                />
+                {unit === 'clp' ? (
+                    <CurrencyInput
+                        key={`${selectedRegion?.id ?? 'r'}-${label}-${value}`}
+                        defaultValue={value}
+                        emptyBehavior="null"
+                        commitOnEnter
+                        placeholder={placeholder}
+                        className={`bg-transparent border-none p-0 w-full ${colorClass} text-sm font-black focus:ring-0 outline-none ${saving ? 'opacity-40' : ''}`}
+                        onCommit={onCommit}
+                    />
+                ) : (
+                    <NumberInput
+                        mode="integer"
+                        min={0}
+                        key={`${selectedRegion?.id ?? 'r'}-${label}-${value}`}
+                        defaultValue={value}
+                        emptyBehavior="null"
+                        commitOnEnter
+                        placeholder={placeholder}
+                        className={`bg-transparent border-none p-0 w-full ${colorClass} text-sm font-black focus:ring-0 outline-none ${saving ? 'opacity-40' : ''}`}
+                        onCommit={onCommit}
+                    />
+                )}
                 {unit === 'liters' && (
                     <span className="text-admin-fg-secondary text-[10px] font-bold shrink-0">L</span>
                 )}
@@ -815,8 +839,8 @@ export default function CoverageSettings({
                                             value={selectedRegion.direct_sale_delivery_cost}
                                             colorClass="text-sky-700 admin-dark:text-sky-300"
                                             saving={savingId === `${selectedRegion.id}-direct_sale_delivery_cost`}
-                                            onBlur={(raw) =>
-                                                handleRegionRateBlur('direct_sale_delivery_cost', raw)
+                                            onCommit={(v) =>
+                                                handleRegionRateCommit('direct_sale_delivery_cost', v)
                                             }
                                         />
                                     )}
@@ -825,14 +849,14 @@ export default function CoverageSettings({
                                         value={selectedRegion.cost}
                                         colorClass="text-admin-accent"
                                         saving={savingId === `${selectedRegion.id}-cost`}
-                                        onBlur={(raw) => handleRegionRateBlur('cost', raw)}
+                                        onCommit={(v) => handleRegionRateCommit('cost', v)}
                                     />
                                     <RateInput
                                         label="Evento Gratis (L)"
                                         value={selectedRegion.free_from}
                                         colorClass="text-emerald-700 admin-dark:text-emerald-300"
                                         saving={savingId === `${selectedRegion.id}-free_from`}
-                                        onBlur={(raw) => handleRegionRateBlur('free_from', raw)}
+                                        onCommit={(v) => handleRegionRateCommit('free_from', v)}
                                         unit="liters"
                                     />
                                 </div>
@@ -844,8 +868,8 @@ export default function CoverageSettings({
                                         placeholder="10 (default)"
                                         colorClass="text-amber-700 admin-dark:text-amber-300"
                                         saving={savingId === `${selectedRegion.id}-event_min_portatil_liters`}
-                                        onBlur={(raw) =>
-                                            handleRegionRateBlur('event_min_portatil_liters', raw)
+                                        onCommit={(v) =>
+                                            handleRegionRateCommit('event_min_portatil_liters', v)
                                         }
                                         unit="liters"
                                     />
@@ -855,8 +879,8 @@ export default function CoverageSettings({
                                         placeholder="60 (default)"
                                         colorClass="text-amber-700 admin-dark:text-amber-300"
                                         saving={savingId === `${selectedRegion.id}-event_min_muro_liters`}
-                                        onBlur={(raw) =>
-                                            handleRegionRateBlur('event_min_muro_liters', raw)
+                                        onCommit={(v) =>
+                                            handleRegionRateCommit('event_min_muro_liters', v)
                                         }
                                         unit="liters"
                                     />
@@ -1004,11 +1028,11 @@ export default function CoverageSettings({
                                                                     savingId ===
                                                                     `${comuna.id}-direct_sale_delivery_cost`
                                                                 }
-                                                                onBlur={(raw) =>
-                                                                    handleComunaRateBlur(
+                                                                onCommit={(v) =>
+                                                                    handleComunaRateCommit(
                                                                         comuna,
                                                                         'direct_sale_delivery_cost',
-                                                                        raw
+                                                                        v
                                                                     )
                                                                 }
                                                             />
@@ -1023,8 +1047,8 @@ export default function CoverageSettings({
                                                             prefix="$"
                                                             colorClass="text-admin-accent"
                                                             saving={savingId === `${comuna.id}-cost`}
-                                                            onBlur={(raw) =>
-                                                                handleComunaRateBlur(comuna, 'cost', raw)
+                                                            onCommit={(v) =>
+                                                                handleComunaRateCommit(comuna, 'cost', v)
                                                             }
                                                         />
                                                     </td>
@@ -1037,8 +1061,8 @@ export default function CoverageSettings({
                                                             suffix="L"
                                                             colorClass="text-emerald-700 admin-dark:text-emerald-300"
                                                             saving={savingId === `${comuna.id}-free_from`}
-                                                            onBlur={(raw) =>
-                                                                handleComunaRateBlur(comuna, 'free_from', raw)
+                                                            onCommit={(v) =>
+                                                                handleComunaRateCommit(comuna, 'free_from', v)
                                                             }
                                                         />
                                                     </td>

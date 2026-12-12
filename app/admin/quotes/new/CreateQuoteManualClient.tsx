@@ -15,6 +15,9 @@ import { SITE_URL, MURO_INSTALLATION_COST, DISPOSABLE_CUP_UNIT_PRICE, MIN_DISPOS
 import PhoneInput from '@/components/ui/PhoneInput';
 import RegionComunaFields from '@/components/ui/RegionComunaFields';
 import { isValidPhoneE164, toWhatsAppDigits, normalizePhoneE164 } from '@/lib/phone';
+import CurrencyInput from '@/components/admin/ui/CurrencyInput';
+import NumberInput from '@/components/admin/ui/NumberInput';
+import { formatClpInput } from '@/lib/numberInput';
 
 interface CreateQuoteManualClientProps {
     allProducts: Product[];
@@ -139,7 +142,7 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
     const [selections, setSelections] = useState<{ id: string; size: string; quantity: number; variant?: string | null; customPrice?: number; customName?: string }[]>([]);
     const [showCustomForm, setShowCustomForm] = useState(false);
     const [customName, setCustomName] = useState('');
-    const [customPrice, setCustomPrice] = useState('');
+    const [customPrice, setCustomPrice] = useState<number | null>(null);
     const [customQty, setCustomQty] = useState(1);
     const [customSize, setCustomSize] = useState('Servicio');
     
@@ -593,7 +596,7 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                         </Field>
                                     )}
                                     <Field label="N° Invitados">
-                                        <input type="number" value={consumption.guests === 0 ? '' : consumption.guests} onChange={e => setConsumption(c => ({...c, guests: Number(e.target.value)}))} className="admin-input" placeholder="0" />
+                                        <NumberInput mode="integer" min={0} emptyZero value={consumption.guests} onValueChange={v => setConsumption(c => ({...c, guests: v ?? 0}))} className="admin-input" placeholder="0" />
                                     </Field>
                                     <Field label="Dirección (Calle y Número)" className="md:col-span-2">
                                         <input value={contact.address} onChange={e => {
@@ -713,11 +716,13 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                                 <option value="disposable_pet">Vasos PET 360 ml (desechables · ${DISPOSABLE_CUP_UNIT_PRICE} c/u)</option>
                                             </select>
                                             {eventData.glasswareType === 'disposable_pet' && (
-                                                <input
-                                                    type="number"
+                                                <NumberInput
+                                                    mode="integer"
                                                     min={MIN_DISPOSABLE_CUPS}
-                                                    value={eventData.glasswareQuantity || ''}
-                                                    onChange={e => setEventData(d => ({ ...d, glasswareQuantity: Math.max(0, parseInt(e.target.value, 10) || 0) }))}
+                                                    emptyZero
+                                                    emptyBehavior="min"
+                                                    value={eventData.glasswareQuantity}
+                                                    onValueChange={v => setEventData(d => ({ ...d, glasswareQuantity: Math.max(0, v ?? 0) }))}
                                                     placeholder="Cant. vasos"
                                                     title="Cantidad de vasos desechables"
                                                     className="admin-input"
@@ -793,7 +798,7 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                             onClick={() => {
                                                 setShowCustomForm(false);
                                                 setCustomName('');
-                                                setCustomPrice('');
+                                                setCustomPrice(null);
                                                 setCustomSize('Servicio');
                                                 setCustomQty(1);
                                             }}
@@ -833,11 +838,11 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                                 <label className="text-[10px] font-black uppercase text-admin-muted tracking-wider mb-1 block">
                                                     Valor CLP
                                                 </label>
-                                                <input
-                                                    type="number"
-                                                    placeholder="Ej: 60000"
+                                                <CurrencyInput
+                                                    placeholder="Ej: 60.000"
                                                     value={customPrice}
-                                                    onChange={(e) => setCustomPrice(e.target.value)}
+                                                    emptyBehavior="null"
+                                                    onValueChange={setCustomPrice}
                                                     className="w-full bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-2 text-admin-fg text-xs outline-none focus:border-[#E2A049]"
                                                 />
                                             </div>
@@ -845,11 +850,12 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                                 <label className="text-[10px] font-black uppercase text-admin-muted tracking-wider mb-1 block">
                                                     Cantidad
                                                 </label>
-                                                <input
-                                                    type="number"
+                                                <NumberInput
+                                                    mode="integer"
                                                     min={1}
+                                                    emptyBehavior="min"
                                                     value={customQty}
-                                                    onChange={(e) => setCustomQty(Math.max(1, Number(e.target.value) || 1))}
+                                                    onValueChange={(v) => setCustomQty(v ?? 0)}
                                                     className="w-full bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-2 text-admin-fg text-xs outline-none focus:border-[#E2A049]"
                                                 />
                                             </div>
@@ -861,7 +867,7 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                             onClick={() => {
                                                 setShowCustomForm(false);
                                                 setCustomName('');
-                                                setCustomPrice('');
+                                                setCustomPrice(null);
                                                 setCustomSize('Servicio');
                                                 setCustomQty(1);
                                             }}
@@ -876,15 +882,14 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                                     alert('Por favor escribe un nombre para el ítem.');
                                                     return;
                                                 }
-                                                const priceNum = Number(customPrice);
-                                                if (isNaN(priceNum) || priceNum < 0) {
+                                                if (customPrice === null || customPrice < 0) {
                                                     alert('Por favor ingresa un valor válido.');
                                                     return;
                                                 }
-                                                handleAddCustomProduct(customName, priceNum, customQty, customSize || 'Servicio');
+                                                handleAddCustomProduct(customName, customPrice, Math.max(1, customQty), customSize || 'Servicio');
                                                 setShowCustomForm(false);
                                                 setCustomName('');
-                                                setCustomPrice('');
+                                                setCustomPrice(null);
                                                 setCustomSize('Servicio');
                                                 setCustomQty(1);
                                             }}
@@ -962,11 +967,11 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                             {/* Input de Precio */}
                                             <div className="flex items-center text-admin-accent text-xs font-black bg-admin-elevated/70 px-2.5 py-1.5 rounded-xl border border-admin-border focus-within:border-[#E2A049]/40 transition-colors">
                                                 <span className="mr-1 text-[10px] opacity-40">$</span>
-                                                <input 
-                                                    type="number"
+                                                <CurrencyInput
                                                     value={s.customPrice ?? 0}
-                                                    onChange={(e) => updatePrice(s.id, s.size, parseInt(e.target.value), s.variant)}
-                                                    className="bg-transparent w-20 outline-none focus:text-admin-fg transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none font-mono"
+                                                    emptyBehavior="zero"
+                                                    onValueChange={(v) => updatePrice(s.id, s.size, v ?? 0, s.variant)}
+                                                    className="bg-transparent w-24 outline-none focus:text-admin-fg transition-colors font-mono"
                                                     title="Precio unitario"
                                                 />
                                             </div>
@@ -974,21 +979,15 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                             {/* Controles de Cantidad */}
                                             <div className="flex items-center gap-1 bg-black/60 rounded-xl p-0.5 border border-admin-border focus-within:border-[#E2A049]/40 transition-colors">
                                                 <button type="button" onClick={() => updateQuantity(s.id, s.size, -1, s.variant)} className="w-7 h-7 flex items-center justify-center text-admin-muted hover:text-admin-fg transition-colors" title="Disminuir">-</button>
-                                                <input
-                                                    type="number"
-                                                    min="1"
-                                                    value={s.quantity === 0 ? '' : s.quantity}
-                                                    onChange={(e) => {
-                                                        const raw = e.target.value;
-                                                        const parsed = raw === '' ? 0 : parseInt(raw, 10);
-                                                        setDirectQuantity(s.id, s.size, isNaN(parsed) ? 0 : Math.max(0, parsed), s.variant);
-                                                    }}
-                                                    onBlur={() => {
-                                                        if (!s.quantity || s.quantity < 1) {
-                                                            setDirectQuantity(s.id, s.size, 1, s.variant);
-                                                        }
-                                                    }}
-                                                    className="bg-transparent text-xs font-black text-admin-accent w-12 text-center outline-none focus:text-admin-fg transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                                <NumberInput
+                                                    mode="integer"
+                                                    min={1}
+                                                    emptyBehavior="min"
+                                                    value={s.quantity}
+                                                    onValueChange={(v) =>
+                                                        setDirectQuantity(s.id, s.size, Math.max(0, v ?? 0), s.variant)
+                                                    }
+                                                    className="bg-transparent text-xs font-black text-admin-accent w-12 text-center outline-none focus:text-admin-fg transition-colors"
                                                     title="Cantidad editable"
                                                 />
                                                 <button type="button" onClick={() => updateQuantity(s.id, s.size, 1, s.variant)} className="w-7 h-7 flex items-center justify-center text-admin-muted hover:text-admin-fg transition-colors" title="Aumentar">+</button>
@@ -1026,12 +1025,18 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                 {!shippingPorPagar && (
                                     <div className="relative">
                                         <span className="absolute left-4 top-1/2 -translate-y-1/2 text-admin-muted text-sm">$</span>
-                                        <input 
-                                            type="number" 
-                                            value={shippingOverride !== undefined ? shippingOverride : (summary.shippingCost === 0 && selections.length > 0 ? 0 : summary.shippingCost || '')} 
-                                            onChange={e => setShippingOverride(e.target.value === '' ? undefined : Number(e.target.value))} 
-                                            className={`w-full bg-admin-elevated/70 border rounded-xl pl-8 pr-4 py-3 text-admin-fg text-sm outline-none transition-all ${shippingOverride !== undefined ? 'border-[#E2A049] shadow-[0_0_10px_rgba(226,160,73,0.1)]' : 'border-admin-border focus:border-[#E2A049]'}`} 
-                                            placeholder={selections.length > 0 ? summary.shippingCost.toString() : 'Selecciona comuna...'}
+                                        <CurrencyInput
+                                            value={
+                                                shippingOverride !== undefined
+                                                    ? shippingOverride
+                                                    : selections.length > 0
+                                                      ? summary.shippingCost
+                                                      : null
+                                            }
+                                            emptyBehavior="null"
+                                            onValueChange={(v) => setShippingOverride(v === null ? undefined : v)}
+                                            className={`w-full bg-admin-elevated/70 border rounded-xl pl-8 pr-4 py-3 text-admin-fg text-sm outline-none transition-all ${shippingOverride !== undefined ? 'border-[#E2A049] shadow-[0_0_10px_rgba(226,160,73,0.1)]' : 'border-admin-border focus:border-[#E2A049]'}`}
+                                            placeholder={selections.length > 0 ? formatClpInput(summary.shippingCost) : 'Selecciona comuna...'}
                                         />
                                     </div>
                                 )}
@@ -1063,12 +1068,18 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                     </div>
                                     <div className="relative">
                                         <span className="absolute left-4 top-1/2 -translate-y-1/2 text-admin-muted text-sm">$</span>
-                                        <input 
-                                            type="number" 
-                                            value={installationOverride !== undefined ? installationOverride : (suggestedInstallation === 0 && selections.length > 0 ? 0 : suggestedInstallation || '')} 
-                                            onChange={e => setInstallationOverride(e.target.value === '' ? undefined : Number(e.target.value))} 
+                                        <CurrencyInput
+                                            value={
+                                                installationOverride !== undefined
+                                                    ? installationOverride
+                                                    : selections.length > 0
+                                                      ? suggestedInstallation
+                                                      : null
+                                            }
+                                            emptyBehavior="null"
+                                            onValueChange={(v) => setInstallationOverride(v === null ? undefined : v)}
                                             className={`w-full bg-admin-elevated/70 border rounded-xl pl-8 pr-4 py-3 text-admin-fg text-sm outline-none transition-all ${installationOverride !== undefined ? 'border-[#E2A049] shadow-[0_0_10px_rgba(226,160,73,0.1)]' : 'border-admin-border focus:border-[#E2A049]'}`}
-                                            placeholder={selections.length > 0 ? suggestedInstallation.toString() : 'Calculando...'}
+                                            placeholder={selections.length > 0 ? formatClpInput(suggestedInstallation) : 'Calculando...'}
                                         />
                                     </div>
                                 </div>
@@ -1079,10 +1090,11 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                 <label className="text-admin-muted text-[9px] font-black uppercase tracking-widest ml-1">Descuento Extra</label>
                                 <div className="relative">
                                     <span className="absolute left-4 top-1/2 -translate-y-1/2 text-rose-500 text-sm">- $</span>
-                                    <input 
-                                        type="number" 
-                                        value={discountOverride === 0 ? '' : discountOverride} 
-                                        onChange={e => setDiscountOverride(e.target.value === '' ? 0 : Number(e.target.value))} 
+                                    <CurrencyInput
+                                        value={discountOverride}
+                                        emptyZero
+                                        emptyBehavior="zero"
+                                        onValueChange={(v) => setDiscountOverride(v ?? 0)}
                                         className={`w-full bg-admin-elevated/70 border rounded-xl pl-10 pr-4 py-3 text-rose-700 admin-dark:text-rose-300 text-sm outline-none transition-all ${discountOverride > 0 ? 'border-rose-500/50 shadow-[0_0_10px_rgba(244,63,94,0.1)]' : 'border-admin-border focus:border-[#E2A049]'}`}
                                         placeholder="0"
                                     />

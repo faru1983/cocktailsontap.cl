@@ -6,6 +6,7 @@ import type { EmailNotificationSettings } from '@/lib/services/emailService';
 import type { ReminderCronSettings } from '@/lib/services/reminderService';
 import { WhatsappIcon } from '@/components/shared/icons';
 import PhoneInput from '@/components/ui/PhoneInput';
+import NumberInput from '@/components/admin/ui/NumberInput';
 import { formatDateTimeCL } from '@/lib/utils';
 import {
     AlertTriangle,
@@ -351,15 +352,14 @@ export default function RemindersConfigTab({
                                 Resguardo para cotizaciones recién creadas (días)
                             </label>
                             <div className="flex items-center gap-3">
-                                <input
-                                    type="number"
+                                <NumberInput
+                                    mode="integer"
                                     min={0}
                                     max={30}
+                                    emptyBehavior="zero"
                                     value={minDraftAgeDays}
-                                    onChange={(e) =>
-                                        setMinDraftAgeDays(
-                                            Math.min(30, Math.max(0, Number(e.target.value) || 0))
-                                        )
+                                    onValueChange={(v) =>
+                                        setMinDraftAgeDays(Math.min(30, Math.max(0, v ?? 0)))
                                     }
                                     className="w-24 bg-admin-elevated/70 border border-admin-border rounded-xl px-3.5 py-2.5 text-admin-fg font-black text-sm outline-none focus:border-[#E2A049]"
                                 />
@@ -397,16 +397,16 @@ export default function RemindersConfigTab({
                                     <span className="text-xs text-admin-fg-secondary font-semibold">
                                         Cancelar después de
                                     </span>
-                                    <input
-                                        type="number"
+                                    <NumberInput
+                                        mode="integer"
                                         min={1}
                                         max={90}
+                                        emptyBehavior="min"
                                         value={autoCancelAfterDays}
-                                        onChange={(e) =>
-                                            setAutoCancelAfterDays(
-                                                Math.min(90, Math.max(1, Number(e.target.value) || 1))
-                                            )
-                                        }
+                                        onValueChange={(v) => {
+                                            if (v === null) return;
+                                            setAutoCancelAfterDays(Math.min(90, Math.max(1, v)));
+                                        }}
                                         className="w-20 bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-2 text-admin-fg font-black text-sm outline-none focus:border-[#E2A049]"
                                     />
                                     <span className="text-xs text-admin-fg-secondary">

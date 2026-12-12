@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, useTransition } from 'react'
 import { Panel } from '@/components/admin/ui/Panel';
 import { SegmentedControl } from '@/components/admin/ui/SegmentedControl';
 import { EmptyState } from '@/components/admin/ui/EmptyState';
+import NumberInput from '@/components/admin/ui/NumberInput';
 import {
     deleteExportPreset,
     previewExport,
@@ -538,14 +539,15 @@ export default function ExportClient({
                                     </div>
                                     <div>
                                         <label className={labelClass}>Mín. pedidos</label>
-                                        <input
-                                            type="number"
+                                        <NumberInput
+                                            mode="integer"
                                             min={0}
+                                            emptyBehavior="zero"
                                             className={fieldClass}
                                             value={cf.minOrders || 0}
-                                            onChange={(e) =>
+                                            onValueChange={(v) =>
                                                 updateClientFilter({
-                                                    minOrders: parseInt(e.target.value, 10) || 0,
+                                                    minOrders: Math.max(0, v ?? 0),
                                                 })
                                             }
                                         />

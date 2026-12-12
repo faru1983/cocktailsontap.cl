@@ -26,6 +26,8 @@ import {
     TrendingUp,
 } from 'lucide-react';
 import Modal from '@/components/admin/Modal';
+import CurrencyInput from '@/components/admin/ui/CurrencyInput';
+import NumberInput from '@/components/admin/ui/NumberInput';
 import {
     adminTabHref,
     isUnmodifiedLeftClick,
@@ -840,16 +842,17 @@ export default function InventarioClient({
                                             <label className="block text-[10px] font-bold uppercase tracking-wider text-admin-muted mb-1">
                                                 Stock óptimo ({item.unit_label})
                                             </label>
-                                            <input
-                                                type="number"
+                                            <NumberInput
+                                                mode="decimal"
                                                 min={0}
-                                                step="any"
                                                 disabled={isReadOnly}
+                                                commitOnEnter
+                                                emptyBehavior="zero"
                                                 key={`m-opt-${item.id}-${item.optimal_stock}`}
                                                 defaultValue={item.optimal_stock}
-                                                onBlur={(e) => {
+                                                onCommit={(v) => {
                                                     if (isReadOnly) return;
-                                                    const valNum = parseDecimalInput(e.target.value);
+                                                    const valNum = Math.max(0, v ?? 0);
                                                     if (valNum === item.optimal_stock) return;
                                                     applyPatch(item.id, { id: item.id, optimal_stock: valNum });
                                                 }}
@@ -860,16 +863,16 @@ export default function InventarioClient({
                                             <label className="block text-[10px] font-bold uppercase tracking-wider text-admin-muted mb-1">
                                                 Precio unit. ($)
                                             </label>
-                                            <input
-                                                type="number"
+                                            <CurrencyInput
                                                 min={0}
-                                                step={1}
                                                 disabled={isReadOnly}
+                                                commitOnEnter
+                                                emptyBehavior="zero"
                                                 key={`m-prc-${item.id}-${item.unit_price}`}
                                                 defaultValue={item.unit_price}
-                                                onBlur={(e) => {
+                                                onCommit={(v) => {
                                                     if (isReadOnly) return;
-                                                    const valNum = Math.max(0, Math.round(Number(e.target.value) || 0));
+                                                    const valNum = Math.max(0, v ?? 0);
                                                     if (valNum === item.unit_price) return;
                                                     applyPatch(item.id, { id: item.id, unit_price: valNum });
                                                 }}
@@ -936,26 +939,23 @@ export default function InventarioClient({
                                                     {item.supplier || '—'}
                                                 </td>
                                                 <td className="py-3 px-3 text-right">
-                                                    <input
-                                                        type="number"
+                                                    <CurrencyInput
                                                         min={0}
-                                                        step={1}
                                                         disabled={isReadOnly}
+                                                        commitOnEnter
+                                                        emptyBehavior="zero"
                                                         key={`d-prc-${item.id}-${item.unit_price}`}
                                                         defaultValue={item.unit_price}
-                                                        onBlur={(e) => {
+                                                        onCommit={(v) => {
                                                             if (isReadOnly) return;
-                                                            const valNum = Math.max(
-                                                                0,
-                                                                Math.round(Number(e.target.value) || 0)
-                                                            );
+                                                            const valNum = Math.max(0, v ?? 0);
                                                             if (valNum === item.unit_price) return;
                                                             applyPatch(item.id, {
                                                                 id: item.id,
                                                                 unit_price: valNum,
                                                             });
                                                         }}
-                                                        className="w-24 text-right bg-admin-bg border border-admin-border rounded-lg px-2 py-1 text-xs font-bold text-admin-fg outline-none focus:border-[#E2A049]/50 tabular-nums disabled:opacity-70"
+                                                        className="w-24 text-right bg-admin-bg border border-admin-border rounded-lg px-2 py-1 text-xs font-bold text-admin-fg outline-none focus:border-[#E2A049]/50 disabled:opacity-70"
                                                     />
                                                 </td>
                                                 <td className="py-3 px-3 text-right text-sm font-black text-admin-fg tabular-nums">
@@ -965,23 +965,24 @@ export default function InventarioClient({
                                                     {formatClp(val)}
                                                 </td>
                                                 <td className="py-3 px-3 text-right">
-                                                    <input
-                                                        type="number"
+                                                    <NumberInput
+                                                        mode="decimal"
                                                         min={0}
-                                                        step="any"
                                                         disabled={isReadOnly}
+                                                        commitOnEnter
+                                                        emptyBehavior="zero"
                                                         key={`d-opt-${item.id}-${item.optimal_stock}`}
                                                         defaultValue={item.optimal_stock}
-                                                        onBlur={(e) => {
+                                                        onCommit={(v) => {
                                                             if (isReadOnly) return;
-                                                            const valNum = parseDecimalInput(e.target.value);
+                                                            const valNum = Math.max(0, v ?? 0);
                                                             if (valNum === item.optimal_stock) return;
                                                             applyPatch(item.id, {
                                                                 id: item.id,
                                                                 optimal_stock: valNum,
                                                             });
                                                         }}
-                                                        className="w-20 text-right bg-admin-bg border border-admin-border rounded-lg px-2 py-1 text-xs font-bold text-admin-accent outline-none focus:border-[#E2A049]/50 tabular-nums disabled:opacity-70"
+                                                        className="w-20 text-right bg-admin-bg border border-admin-border rounded-lg px-2 py-1 text-xs font-bold text-admin-accent outline-none focus:border-[#E2A049]/50 disabled:opacity-70"
                                                     />
                                                 </td>
                                                 <td className="py-3 px-3 text-right text-xs font-black tabular-nums">
@@ -1622,19 +1623,18 @@ export default function InventarioClient({
                                                         </div>
                                                         <div className="flex items-center gap-2 shrink-0">
                                                             <div className="flex items-center gap-1">
-                                                                <input
-                                                                    type="number"
+                                                                <NumberInput
+                                                                    mode="decimal"
                                                                     min={0}
-                                                                    step="any"
+                                                                    emptyBehavior="zero"
                                                                     value={buyQty}
-                                                                    onChange={(e) => {
-                                                                        const v = parseDecimalInput(e.target.value);
+                                                                    onValueChange={(v) => {
                                                                         setCustomBuyQty((prev) => ({
                                                                             ...prev,
-                                                                            [line.itemId]: v,
+                                                                            [line.itemId]: Math.max(0, v ?? 0),
                                                                         }));
                                                                     }}
-                                                                    className="w-16 text-center bg-admin-bg border border-admin-border rounded-lg py-1.5 px-1 text-sm font-black text-admin-accent outline-none tabular-nums"
+                                                                    className="w-16 text-center bg-admin-bg border border-admin-border rounded-lg py-1.5 px-1 text-sm font-black text-admin-accent outline-none"
                                                                 />
                                                                 <span className="text-xs text-admin-fg-secondary w-12 truncate">
                                                                     {line.unitLabel}
@@ -1722,19 +1722,18 @@ export default function InventarioClient({
                     <div className="grid grid-cols-2 gap-3">
                         <div>
                             <label className={labelClass}>Precio por unidad (CLP)</label>
-                            <input
-                                type="number"
+                            <CurrencyInput
                                 min={0}
-                                step={1}
                                 required
+                                emptyBehavior="zero"
                                 className={inputClass}
                                 value={itemModal.data.unit_price}
-                                onChange={(e) =>
+                                onValueChange={(v) =>
                                     setItemModal((p) => ({
                                         ...p,
                                         data: {
                                             ...p.data,
-                                            unit_price: Math.max(0, Math.round(Number(e.target.value) || 0)),
+                                            unit_price: Math.max(0, v ?? 0),
                                         },
                                     }))
                                 }
@@ -1742,18 +1741,18 @@ export default function InventarioClient({
                         </div>
                         <div>
                             <label className={labelClass}>Stock óptimo</label>
-                            <input
-                                type="number"
+                            <NumberInput
+                                mode="decimal"
                                 min={0}
-                                step="any"
+                                emptyBehavior="zero"
                                 className={inputClass}
                                 value={itemModal.data.optimal_stock}
-                                onChange={(e) =>
+                                onValueChange={(v) =>
                                     setItemModal((p) => ({
                                         ...p,
                                         data: {
                                             ...p.data,
-                                            optimal_stock: parseDecimalInput(e.target.value),
+                                            optimal_stock: Math.max(0, v ?? 0),
                                         },
                                     }))
                                 }

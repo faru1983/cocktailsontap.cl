@@ -17,6 +17,7 @@ import {
 } from '@/app/actions/admin/gastosActions';
 import { adminTabHref, isUnmodifiedLeftClick, parseAdminTab, replaceAdminTab } from '@/lib/adminTabUrl';
 import { matchesSearchTerms } from '@/lib/utils';
+import CurrencyInput from '@/components/admin/ui/CurrencyInput';
 
 interface Category { id: string; name: string; is_active: boolean; }
 interface Subcategory { id: string; category_id: string; name: string; is_active: boolean; }
@@ -689,7 +690,16 @@ export default function GastosClient({
                                 <label className="block text-admin-muted text-[10px] font-black uppercase tracking-[2px] mb-2 px-1">Monto de Operación (CLP)</label>
                                 <div className="relative">
                                     <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-admin-muted">$</span>
-                                    <input className="w-full bg-admin-elevated/70 border border-admin-border rounded-xl pl-8 pr-4 py-3 text-admin-fg outline-none focus:border-[#E2A049] transition-colors placeholder:text-slate-800" type="number" name="amount" required placeholder="0" defaultValue={editingExpense?.amount || ""} />
+                                    <CurrencyInput
+                                        key={`exp-amt-${editingExpense?.id ?? 'new'}`}
+                                        className="w-full bg-admin-elevated/70 border border-admin-border rounded-xl pl-8 pr-4 py-3 text-admin-fg outline-none focus:border-[#E2A049] transition-colors placeholder:text-slate-800"
+                                        name="amount"
+                                        required
+                                        min={1}
+                                        emptyBehavior="null"
+                                        placeholder="0"
+                                        defaultValue={editingExpense?.amount ?? null}
+                                    />
                                 </div>
                             </div>
                             <div>

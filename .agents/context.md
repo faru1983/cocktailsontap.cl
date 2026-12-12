@@ -41,6 +41,14 @@
 
 ## Ultimos Cambios
 
+### 11-12-2026 (3) — Normalización global de montos CLP y campos numéricos en `/admin`
+- **Motor puro y tests ([`lib/numberInput.ts`](file:///c:/Webs/cocktailsontap.cl/lib/numberInput.ts), [`tests/numberInput.test.ts`](file:///c:/Webs/cocktailsontap.cl/tests/numberInput.test.ts)):**
+  - Creado módulo determinista (SSR = cliente) para formatear montos CLP con separador de miles chileno (`10.000`), parsear entradas con o sin puntos y texto pegado (`10000`, `10.000`, `$ 150.000`, `150,000`), preservar posición de cursor y sanitizar enteros y decimales (coma o punto).
+- **Componentes reutilizables ([`components/admin/ui/CurrencyInput.tsx`](file:///c:/Webs/cocktailsontap.cl/components/admin/ui/CurrencyInput.tsx), [`components/admin/ui/NumberInput.tsx`](file:///c:/Webs/cocktailsontap.cl/components/admin/ui/NumberInput.tsx)):**
+  - Reemplazados todos los `<input type="number">` de `/admin` (16 archivos cubriendo los 11 módulos: Cotizaciones detalle/nueva, Gastos + Gasto rápido móvil, Productos, Cobertura/Envíos, Configuración, Inventario, Recetario, Agenda, Recordatorios, Marketing WA y Exportación).
+  - Formateo CLP en vivo al escribir, borrado libre sin "0 pegado" (estado de borrador mientras el campo tiene foco), soporte para formularios `FormData` vía `<input type="hidden">` con número entero puro y teclado numérico nativo (`inputMode="numeric"` / `"decimal"`).
+  - Verificado con `npx tsc --noEmit` (`0` errores), `npm test` (`40/40` tests Vitest) y `npm run build` exitoso (`54/54` páginas).
+
 ### 11-12-2026 (2) — MCP `get_active_event_quote` incluye `formattedQuoteText` oficial
 - **Servidor MCP ([`lib/mcp/cocktailsMcpServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/cocktailsMcpServer.ts)):**
   - Ampliado `get_active_event_quote` para consultar también `event_type_other`, `event_types(name)`, `comuna_other`, `region_name`, `total_normal_price`, `total_offer_price`, `shipping_cost` e `installation_cost`, y construir el campo **`formattedQuoteText`** reutilizando `formatMcpEventQuoteText` (mismo formato oficial de `create_event_quote_or_reservation`, con precios tachados, descuento, valores netos y rendimiento). Evita resúmenes improvisados cuando el agente IA recupera una cotización recién emitida tras una interrupción del cliente.

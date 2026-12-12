@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { addExpense } from '@/app/actions/admin/gastosActions';
 import type { QuickExpenseMeta, QuickExpensePreset } from '@/lib/services/quickExpenseService';
+import CurrencyInput from '@/components/admin/ui/CurrencyInput';
 
 function getChileDateOffset(daysOffset = 0): string {
     const base = new Date(Date.now() + daysOffset * 86_400_000);
@@ -29,13 +30,6 @@ function getChileDateOffset(daysOffset = 0): string {
     const m = parts.find((p) => p.type === 'month')?.value;
     const d = parts.find((p) => p.type === 'day')?.value;
     return `${y}-${m}-${d}`;
-}
-
-function formatAmountDisplay(digits: string): string {
-    if (!digits) return '';
-    const n = Number(digits);
-    if (!Number.isFinite(n) || n <= 0) return '';
-    return new Intl.NumberFormat('es-CL').format(n);
 }
 
 function PaymentIcon({ method }: { method: string }) {
@@ -56,7 +50,7 @@ export default function QuickExpenseMobile({ meta }: { meta: QuickExpenseMeta })
     const yesterdayStr = useMemo(() => getChileDateOffset(-1), []);
 
     const [open, setOpen] = useState(false);
-    const [amountDigits, setAmountDigits] = useState('');
+    const [amountValue, setAmountValue] = useState<number | null>(null);
     const [categoryId, setCategoryId] = useState(() => meta.presets[0]?.category_id || meta.categories[0]?.id || '');
     const [subcategoryId, setSubcategoryId] = useState(() => {
         if (meta.presets[0]?.subcategory_id) return meta.presets[0].subcategory_id;
@@ -126,13 +120,13 @@ export default function QuickExpenseMobile({ meta }: { meta: QuickExpenseMeta })
     };
 
     const handleAddAmount = (delta: number) => {
-        const current = Number(amountDigits || '0');
-        setAmountDigits(String(current + delta));
+        const current = amountValue ?? 0;
+        setAmountValue(current + delta);
         setErrorMsg(null);
     };
 
     const handleSave = (keepOpen: boolean) => {
-        const amount = Number(amountDigits);
+        const amount = amountValue ?? 0;
         if (!Number.isFinite(amount) || amount <= 0) {
             setErrorMsg('Ingresa un monto mayor a $0');
             amountInputRef.current?.focus();
@@ -166,7 +160,7 @@ export default function QuickExpenseMobile({ meta }: { meta: QuickExpenseMeta })
             router.refresh();
 
             if (keepOpen) {
-                setAmountDigits('');
+                setAmountValue(null);
                 setNotes('');
                 setSuccessMsg('Gasto guardado — listo para el siguiente');
                 setTimeout(() => setSuccessMsg(null), 2200);
@@ -176,7 +170,7 @@ export default function QuickExpenseMobile({ meta }: { meta: QuickExpenseMeta })
                 setTimeout(() => {
                     setOpen(false);
                     setSuccessMsg(null);
-                    setAmountDigits('');
+                    setAmountValue(null);
                     setNotes('');
                 }, 600);
             }
@@ -252,25 +246,24 @@ export default function QuickExpenseMobile({ meta }: { meta: QuickExpenseMeta })
                             <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-baseline gap-1.5 flex-1 min-w-0">
                                     <span className="text-2xl font-bold text-admin-accent">$</span>
-                                    <input
-                                        ref={amountInputRef}
-                                        type="text"
-                                        inputMode="numeric"
-                                        pattern="[0-9]*"
+                                    <CurrencyInput
+                                        inputRef={amountInputRef}
                                         placeholder="0"
-                                        value={formatAmountDisplay(amountDigits)}
-                                        onChange={(e) => {
-                                            const onlyDigits = e.target.value.replace(/\D/g, '').slice(0, 8);
-                                            setAmountDigits(onlyDigits);
+                                        emptyBehavior="null"
+                                        emptyZero
+                                        max={99_999_999}
+                                        value={amountValue}
+                                        onValueChange={(v) => {
+                                            setAmountValue(v);
                                             setErrorMsg(null);
                                         }}
-                                        className="w-full bg-transparent text-3xl font-bold tabular-nums text-admin-fg placeholder:text-admin-muted focus:outline-none border-none p-0"
+                                        className="w-full bg-transparent text-3xl font-bold text-admin-fg placeholder:text-admin-muted focus:outline-none border-none p-0"
                                     />
                                 </div>
-                                {amountDigits && (
+                                {amountValue !== null && amountValue > 0 && (
                                     <button
                                         type="button"
-                                        onClick={() => setAmountDigits('')}
+                                        onClick={() => setAmountValue(null)}
                                         aria-label="Limpiar monto"
                                         className="p-2 rounded-xl bg-admin-elevated text-admin-muted hover:text-admin-fg border-none cursor-pointer"
                                     >

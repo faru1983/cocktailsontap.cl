@@ -16,6 +16,7 @@ import {
 import { EVENT_CAPACITY_SETTING_KEY, parseEventCapacityConfig } from '@/lib/eventCapacity';
 import Modal from '@/components/admin/Modal';
 import CoverageSettings from '@/components/admin/CoverageSettings';
+import NumberInput from '@/components/admin/ui/NumberInput';
 import { adminTabHref, isUnmodifiedLeftClick, parseAdminTab, replaceAdminTab } from '@/lib/adminTabUrl';
 import { 
     Plus, Trash2, Edit2, Calendar, Layout, Cpu, 
@@ -286,12 +287,13 @@ export default function SettingsClient({
                                     <label className="block text-[10px] font-black uppercase tracking-widest text-admin-fg-secondary mb-2">
                                         Dispensadores Portátiles por día
                                     </label>
-                                    <input
-                                        type="number"
+                                    <NumberInput
+                                        mode="integer"
                                         min={0}
                                         max={100}
                                         value={portableCapacity}
-                                        onChange={(e) => setPortableCapacity(Math.max(0, Number(e.target.value) || 0))}
+                                        emptyBehavior="zero"
+                                        onValueChange={(v) => setPortableCapacity(Math.max(0, v ?? 0))}
                                         className="w-full px-3.5 py-2.5 bg-admin-elevated border border-admin-border rounded-xl text-admin-fg font-black text-base focus:outline-none focus:border-[#E2A049]"
                                     />
                                     <p className="text-admin-muted text-[11px] mt-1.5">
@@ -302,12 +304,13 @@ export default function SettingsClient({
                                     <label className="block text-[10px] font-black uppercase tracking-widest text-admin-fg-secondary mb-2">
                                         Muros de Coctelería por día
                                     </label>
-                                    <input
-                                        type="number"
+                                    <NumberInput
+                                        mode="integer"
                                         min={0}
                                         max={50}
                                         value={muroCapacity}
-                                        onChange={(e) => setMuroCapacity(Math.max(0, Number(e.target.value) || 0))}
+                                        emptyBehavior="zero"
+                                        onValueChange={(v) => setMuroCapacity(Math.max(0, v ?? 0))}
                                         className="w-full px-3.5 py-2.5 bg-admin-elevated border border-admin-border rounded-xl text-admin-fg font-black text-base focus:outline-none focus:border-[#E2A049]"
                                     />
                                     <p className="text-admin-muted text-[11px] mt-1.5">
@@ -503,8 +506,19 @@ export default function SettingsClient({
                                 </div>
                                 <div>
                                     <label className="block text-admin-muted text-[10px] font-black uppercase tracking-widest mb-3 text-left">Ordenanza</label>
-                                    <input type="number" required value={modalData.data.display_order} onChange={e => setModalData({ ...modalData, data: { ...modalData.data, display_order: Number(e.target.value) } })} 
-                                        className="w-full bg-admin-elevated/70 border border-admin-border rounded-xl px-4 py-3 text-admin-fg outline-none focus:border-[#E2A049] transition-colors text-sm font-bold" 
+                                    <NumberInput
+                                        mode="integer"
+                                        min={0}
+                                        required
+                                        value={modalData.data.display_order}
+                                        emptyBehavior="zero"
+                                        onValueChange={(v) =>
+                                            setModalData({
+                                                ...modalData,
+                                                data: { ...modalData.data, display_order: v ?? 0 },
+                                            })
+                                        }
+                                        className="w-full bg-admin-elevated/70 border border-admin-border rounded-xl px-4 py-3 text-admin-fg outline-none focus:border-[#E2A049] transition-colors text-sm font-bold"
                                     />
                                 </div>
                             </>

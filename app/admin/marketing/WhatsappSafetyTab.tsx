@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { MarketingWaSafetyConfig } from '@/lib/services/marketingWhatsappService';
 import { saveWaSafetyConfigAction } from '@/app/actions/admin/marketingActions';
+import NumberInput from '@/components/admin/ui/NumberInput';
 
 interface Props {
     initialConfig: MarketingWaSafetyConfig;
@@ -98,17 +99,19 @@ export default function WhatsappSafetyTab({ initialConfig, onSaved }: Props) {
                             <label className="block text-xs font-semibold text-admin-fg-secondary mb-1">
                                 Máximo mensajes de campaña por día (5–120)
                             </label>
-                            <input
-                                type="number"
+                            <NumberInput
+                                mode="integer"
                                 min={5}
                                 max={120}
+                                emptyBehavior="min"
                                 value={config.dailyCampaignLimit}
-                                onChange={(e) =>
+                                onValueChange={(v) => {
+                                    if (v === null) return;
                                     setConfig({
                                         ...config,
-                                        dailyCampaignLimit: Number(e.target.value),
-                                    })
-                                }
+                                        dailyCampaignLimit: v,
+                                    });
+                                }}
                                 className="w-full px-3.5 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-sm outline-none"
                             />
                             <p className="text-[11px] text-admin-muted mt-1">
@@ -120,17 +123,19 @@ export default function WhatsappSafetyTab({ initialConfig, onSaved }: Props) {
                             <label className="block text-xs font-semibold text-admin-fg-secondary mb-1">
                                 Reserva intocable para Pipe / Recordatorios
                             </label>
-                            <input
-                                type="number"
+                            <NumberInput
+                                mode="integer"
                                 min={20}
                                 max={200}
+                                emptyBehavior="min"
                                 value={config.globalDailyReserveForPipe}
-                                onChange={(e) =>
+                                onValueChange={(v) => {
+                                    if (v === null) return;
                                     setConfig({
                                         ...config,
-                                        globalDailyReserveForPipe: Number(e.target.value),
-                                    })
-                                }
+                                        globalDailyReserveForPipe: v,
+                                    });
+                                }}
                                 className="w-full px-3.5 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-sm outline-none"
                             />
                             <p className="text-[11px] text-admin-muted mt-1">
@@ -142,17 +147,19 @@ export default function WhatsappSafetyTab({ initialConfig, onSaved }: Props) {
                             <label className="block text-xs font-semibold text-admin-fg-secondary mb-1">
                                 Mensajes por tanda (cada 5 min) (1–5)
                             </label>
-                            <input
-                                type="number"
+                            <NumberInput
+                                mode="integer"
                                 min={1}
                                 max={5}
+                                emptyBehavior="min"
                                 value={config.messagesPerBatch}
-                                onChange={(e) =>
+                                onValueChange={(v) => {
+                                    if (v === null) return;
                                     setConfig({
                                         ...config,
-                                        messagesPerBatch: Number(e.target.value),
-                                    })
-                                }
+                                        messagesPerBatch: v,
+                                    });
+                                }}
                                 className="w-full px-3.5 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-sm outline-none"
                             />
                             <p className="text-[11px] text-admin-muted mt-1">
@@ -165,17 +172,19 @@ export default function WhatsappSafetyTab({ initialConfig, onSaved }: Props) {
                                 <label className="block text-xs font-semibold text-admin-fg-secondary mb-1">
                                     Desde (hora Chile)
                                 </label>
-                                <input
-                                    type="number"
+                                <NumberInput
+                                    mode="integer"
                                     min={8}
                                     max={20}
+                                    emptyBehavior="min"
                                     value={config.windowStartHour}
-                                    onChange={(e) =>
+                                    onValueChange={(v) => {
+                                        if (v === null) return;
                                         setConfig({
                                             ...config,
-                                            windowStartHour: Number(e.target.value),
-                                        })
-                                    }
+                                            windowStartHour: v,
+                                        });
+                                    }}
                                     className="w-full px-3 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-sm outline-none"
                                 />
                             </div>
@@ -183,17 +192,19 @@ export default function WhatsappSafetyTab({ initialConfig, onSaved }: Props) {
                                 <label className="block text-xs font-semibold text-admin-fg-secondary mb-1">
                                     Hasta (hora Chile)
                                 </label>
-                                <input
-                                    type="number"
+                                <NumberInput
+                                    mode="integer"
                                     min={10}
                                     max={22}
+                                    emptyBehavior="min"
                                     value={config.windowEndHour}
-                                    onChange={(e) =>
+                                    onValueChange={(v) => {
+                                        if (v === null) return;
                                         setConfig({
                                             ...config,
-                                            windowEndHour: Number(e.target.value),
-                                        })
-                                    }
+                                            windowEndHour: v,
+                                        });
+                                    }}
                                     className="w-full px-3 py-2 rounded-xl bg-admin-elevated border border-admin-border text-admin-fg text-sm outline-none"
                                 />
                             </div>

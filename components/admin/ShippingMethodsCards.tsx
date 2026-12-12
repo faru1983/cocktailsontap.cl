@@ -38,6 +38,8 @@ import {
     type BlueExpressTransitTimes,
     getBlueExpressDeliveryDaysMode,
 } from '@/lib/blueExpress';
+import CurrencyInput from '@/components/admin/ui/CurrencyInput';
+import NumberInput from '@/components/admin/ui/NumberInput';
 import type { AdminRegionRow, AdminComunaRow } from './CoverageSettings';
 
 interface Props {
@@ -207,14 +209,14 @@ function AnticipationRuleEditor({
             {/* Cantidad de días + Hora de corte opcional */}
             <div className="flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-2">
-                    <input
-                        type="number"
+                    <NumberInput
+                        mode="integer"
                         min={0}
                         max={maxDays}
                         value={minOffsetDays}
-                        onChange={(e) => {
-                            const parsed = parseInt(e.target.value, 10);
-                            const nextVal = Number.isNaN(parsed) ? 0 : Math.min(maxDays, Math.max(0, parsed));
+                        emptyBehavior="zero"
+                        onValueChange={(v) => {
+                            const nextVal = v === null ? 0 : Math.min(maxDays, Math.max(0, v));
                             onUpdate({ minOffsetDays: nextVal });
                         }}
                         className="w-20 bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-2 text-admin-fg text-sm font-black text-center focus:border-[#E2A049] outline-none"
@@ -654,17 +656,32 @@ export default function ShippingMethodsCards({
                                     {config.own_direct.freeShippingThresholdType !== 'liters' && (
                                         <span className="text-admin-muted text-xs font-bold">$</span>
                                     )}
-                                    <input
-                                        type="number"
-                                        min={0}
-                                        value={config.own_direct.freeShippingThreshold || 0}
-                                        onChange={(e) =>
-                                            updateMethod('own_direct', {
-                                                freeShippingThreshold: Math.max(0, parseInt(e.target.value, 10) || 0),
-                                            })
-                                        }
-                                        className="w-full bg-transparent border-none text-emerald-700 admin-dark:text-emerald-300 text-xs font-black outline-none"
-                                    />
+                                    {config.own_direct.freeShippingThresholdType === 'liters' ? (
+                                        <NumberInput
+                                            mode="integer"
+                                            min={0}
+                                            value={config.own_direct.freeShippingThreshold || 0}
+                                            emptyBehavior="zero"
+                                            onValueChange={(v) =>
+                                                updateMethod('own_direct', {
+                                                    freeShippingThreshold: Math.max(0, v ?? 0),
+                                                })
+                                            }
+                                            className="w-full bg-transparent border-none text-emerald-700 admin-dark:text-emerald-300 text-xs font-black outline-none"
+                                        />
+                                    ) : (
+                                        <CurrencyInput
+                                            min={0}
+                                            value={config.own_direct.freeShippingThreshold || 0}
+                                            emptyBehavior="zero"
+                                            onValueChange={(v) =>
+                                                updateMethod('own_direct', {
+                                                    freeShippingThreshold: Math.max(0, v ?? 0),
+                                                })
+                                            }
+                                            className="w-full bg-transparent border-none text-emerald-700 admin-dark:text-emerald-300 text-xs font-black outline-none"
+                                        />
+                                    )}
                                     {config.own_direct.freeShippingThresholdType === 'liters' && (
                                         <span className="text-admin-fg-secondary text-xs font-bold">L</span>
                                     )}
@@ -711,12 +728,11 @@ export default function ShippingMethodsCards({
                             </label>
                             <div className="flex items-center gap-1 bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-2">
                                 <span className="text-admin-muted text-xs font-bold">$</span>
-                                <input
-                                    type="number"
+                                <CurrencyInput
                                     min={0}
-                                    step={500}
                                     value={bulkDirectRate}
-                                    onChange={(e) => setBulkDirectRate(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                                    emptyBehavior="zero"
+                                    onValueChange={(v) => setBulkDirectRate(Math.max(0, v ?? 0))}
                                     className="w-full bg-transparent border-none text-sky-700 admin-dark:text-sky-300 text-sm font-black outline-none"
                                 />
                             </div>
@@ -932,17 +948,32 @@ export default function ShippingMethodsCards({
                                     {config.own_events.freeShippingThresholdType === 'amount' && (
                                         <span className="text-admin-muted text-xs font-bold">$</span>
                                     )}
-                                    <input
-                                        type="number"
-                                        min={0}
-                                        value={config.own_events.freeShippingThreshold || 0}
-                                        onChange={(e) =>
-                                            updateMethod('own_events', {
-                                                freeShippingThreshold: Math.max(0, parseInt(e.target.value, 10) || 0),
-                                            })
-                                        }
-                                        className="w-full bg-transparent border-none text-emerald-700 admin-dark:text-emerald-300 text-xs font-black outline-none"
-                                    />
+                                    {config.own_events.freeShippingThresholdType === 'amount' ? (
+                                        <CurrencyInput
+                                            min={0}
+                                            value={config.own_events.freeShippingThreshold || 0}
+                                            emptyBehavior="zero"
+                                            onValueChange={(v) =>
+                                                updateMethod('own_events', {
+                                                    freeShippingThreshold: Math.max(0, v ?? 0),
+                                                })
+                                            }
+                                            className="w-full bg-transparent border-none text-emerald-700 admin-dark:text-emerald-300 text-xs font-black outline-none"
+                                        />
+                                    ) : (
+                                        <NumberInput
+                                            mode="integer"
+                                            min={0}
+                                            value={config.own_events.freeShippingThreshold || 0}
+                                            emptyBehavior="zero"
+                                            onValueChange={(v) =>
+                                                updateMethod('own_events', {
+                                                    freeShippingThreshold: Math.max(0, v ?? 0),
+                                                })
+                                            }
+                                            className="w-full bg-transparent border-none text-emerald-700 admin-dark:text-emerald-300 text-xs font-black outline-none"
+                                        />
+                                    )}
                                     {config.own_events.freeShippingThresholdType === 'liters' && (
                                         <span className="text-admin-fg-secondary text-xs font-bold">L</span>
                                     )}
@@ -967,12 +998,11 @@ export default function ShippingMethodsCards({
                         <div className="flex items-center gap-2">
                             <div className="flex items-center gap-1 bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-2">
                                 <span className="text-admin-muted text-xs font-bold">$</span>
-                                <input
-                                    type="number"
+                                <CurrencyInput
                                     min={0}
-                                    step={1000}
                                     value={bulkEventRate}
-                                    onChange={(e) => setBulkEventRate(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                                    emptyBehavior="zero"
+                                    onValueChange={(v) => setBulkEventRate(Math.max(0, v ?? 0))}
                                     className="w-28 bg-transparent border-none text-amber-700 admin-dark:text-amber-300 text-sm font-black outline-none"
                                 />
                             </div>
@@ -1169,12 +1199,12 @@ export default function ShippingMethodsCards({
                                 </label>
                                 <div className="flex items-center gap-1 bg-admin-elevated/70 border border-admin-border rounded-xl px-3 py-2">
                                     <span className="text-admin-muted text-xs font-bold">$</span>
-                                    <input
-                                        type="number"
+                                    <CurrencyInput
                                         min={0}
                                         value={beRates[zone][size]}
-                                        onChange={(e) => {
-                                            const val = Math.max(0, parseInt(e.target.value, 10) || 0);
+                                        emptyBehavior="zero"
+                                        onValueChange={(v) => {
+                                            const val = Math.max(0, v ?? 0);
                                             onChangeBeRates({
                                                 ...beRates,
                                                 [zone]: { ...beRates[zone], [size]: val },
@@ -1291,13 +1321,15 @@ export default function ShippingMethodsCards({
                                                 Mínimo
                                             </label>
                                             <div className="flex items-center gap-1 bg-admin-elevated/70 border border-admin-border rounded-lg px-2.5 py-1.5">
-                                                <input
-                                                    type="number"
+                                                <NumberInput
+                                                    mode="integer"
                                                     min={1}
                                                     max={30}
+                                                    emptyBehavior="min"
                                                     value={beTransitDays[zone]?.minDays ?? 1}
-                                                    onChange={(e) => {
-                                                        const minVal = Math.max(1, parseInt(e.target.value, 10) || 1);
+                                                    onValueChange={(v) => {
+                                                        if (v === null) return;
+                                                        const minVal = Math.min(30, Math.max(1, v));
                                                         const currentMax = beTransitDays[zone]?.maxDays ?? minVal;
                                                         onChangeBeTransitDays({
                                                             ...beTransitDays,
@@ -1314,13 +1346,15 @@ export default function ShippingMethodsCards({
                                                 Máximo
                                             </label>
                                             <div className="flex items-center gap-1 bg-admin-elevated/70 border border-admin-border rounded-lg px-2.5 py-1.5">
-                                                <input
-                                                    type="number"
+                                                <NumberInput
+                                                    mode="integer"
                                                     min={beTransitDays[zone]?.minDays ?? 1}
                                                     max={30}
+                                                    emptyBehavior="min"
                                                     value={beTransitDays[zone]?.maxDays ?? 2}
-                                                    onChange={(e) => {
-                                                        const maxVal = Math.max(1, parseInt(e.target.value, 10) || 1);
+                                                    onValueChange={(v) => {
+                                                        if (v === null) return;
+                                                        const maxVal = Math.min(30, Math.max(1, v));
                                                         const currentMin = beTransitDays[zone]?.minDays ?? 1;
                                                         onChangeBeTransitDays({
                                                             ...beTransitDays,

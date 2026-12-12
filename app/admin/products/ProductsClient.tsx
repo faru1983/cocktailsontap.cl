@@ -4,6 +4,8 @@ import { useState, useTransition, useEffect } from 'react';
 import Link from 'next/link';
 import { saveCategory, toggleCategoryStatus, saveProduct, toggleProductStatus, toggleProductHideFromRecipes, reorderItems, saveUnit, toggleUnitStatus, uploadImage, deleteImage, updateQuickPrice, listProductImages } from '@/app/actions/admin/productActions';
 import Modal from '@/components/admin/Modal';
+import CurrencyInput from '@/components/admin/ui/CurrencyInput';
+import NumberInput from '@/components/admin/ui/NumberInput';
 import { adminTabHref, isUnmodifiedLeftClick, parseAdminTab, replaceAdminTab } from '@/lib/adminTabUrl';
 import { 
     GripVertical, 
@@ -339,19 +341,19 @@ export default function ProductsClient({
         setModalProduct(prev => ({ ...prev, prices: prev.prices.filter((_, i) => i !== index) }));
     }
 
-    const handleQuickSave = async (priceId: string, field: 'price' | 'offer_price', value: string) => {
-        const numValue = value === '' ? (field === 'offer_price' ? null : 0) : parseInt(value);
+    const handleQuickSave = async (priceId: string, field: 'price' | 'offer_price', numValue: number | null) => {
+        const resolved = numValue === null ? (field === 'offer_price' ? null : 0) : numValue;
         
         // Find current value in local state to avoid redundant calls
         const product = products.find(p => p.product_prices?.some((pr: any) => pr.id === priceId));
         const currentPrice = product?.product_prices?.find((pr: any) => pr.id === priceId);
         
         // If values match exactly (handling null for offer_price), don't save
-        if (currentPrice && currentPrice[field] === numValue) return;
+        if (currentPrice && currentPrice[field] === resolved) return;
 
         setSavingId(`${priceId}-${field}`);
         try {
-            await updateQuickPrice(priceId, { [field]: numValue });
+            await updateQuickPrice(priceId, { [field]: resolved });
         } catch (err: any) {
             console.error(err);
             alert('Error al guardar: ' + err.message);
@@ -513,12 +515,13 @@ export default function ProductsClient({
                                             <td className="hidden lg:table-cell py-4 px-6">
                                                 <div className="flex items-center gap-1 group/input">
                                                     <span className="text-admin-muted text-xs font-bold">$</span>
-                                                    <input 
-                                                        type="number"
-                                                        defaultValue={p.product_prices?.[0]?.price || 0}
-                                                        className={`bg-transparent border-none p-0 w-20 text-admin-fg-secondary text-sm font-medium focus:ring-0 outline-none hover:bg-admin-elevated rounded px-1 transition-all ${savingId === `${p.product_prices?.[0]?.id}-price` ? 'opacity-30' : ''}`}
-                                                        onBlur={(e) => p.product_prices?.[0] && handleQuickSave(p.product_prices[0].id, 'price', e.target.value)}
-                                                        onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+                                                    <CurrencyInput
+                                                        key={`qp-${p.product_prices?.[0]?.id}-${p.product_prices?.[0]?.price ?? 0}`}
+                                                        defaultValue={p.product_prices?.[0]?.price ?? 0}
+                                                        emptyBehavior="zero"
+                                                        commitOnEnter
+                                                        className={`bg-transparent border-none p-0 w-24 text-admin-fg-secondary text-sm font-medium focus:ring-0 outline-none hover:bg-admin-elevated rounded px-1 transition-all ${savingId === `${p.product_prices?.[0]?.id}-price` ? 'opacity-30' : ''}`}
+                                                        onCommit={(val) => p.product_prices?.[0] && handleQuickSave(p.product_prices[0].id, 'price', val)}
                                                     />
                                                     {savingId === `${p.product_prices?.[0]?.id}-price` && <RefreshCw size={10} className="text-admin-accent animate-spin" />}
                                                 </div>
@@ -526,13 +529,14 @@ export default function ProductsClient({
                                             <td className="hidden lg:table-cell py-4 px-6">
                                                 <div className="flex items-center gap-1 group/input">
                                                     <span className="text-admin-muted text-xs font-bold">$</span>
-                                                    <input 
-                                                        type="number"
-                                                        defaultValue={p.product_prices?.[0]?.offer_price || ''}
+                                                    <CurrencyInput
+                                                        key={`qo-${p.product_prices?.[0]?.id}-${p.product_prices?.[0]?.offer_price ?? 'null'}`}
+                                                        defaultValue={p.product_prices?.[0]?.offer_price ?? null}
+                                                        emptyBehavior="null"
+                                                        commitOnEnter
                                                         placeholder="-"
-                                                        className={`bg-transparent border-none p-0 w-20 text-emerald-700 admin-dark:text-emerald-300 text-sm font-bold focus:ring-0 outline-none hover:bg-admin-elevated rounded px-1 transition-all ${savingId === `${p.product_prices?.[0]?.id}-offer_price` ? 'opacity-30' : ''}`}
-                                                        onBlur={(e) => p.product_prices?.[0] && handleQuickSave(p.product_prices[0].id, 'offer_price', e.target.value)}
-                                                        onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+                                                        className={`bg-transparent border-none p-0 w-24 text-emerald-700 admin-dark:text-emerald-300 text-sm font-bold focus:ring-0 outline-none hover:bg-admin-elevated rounded px-1 transition-all ${savingId === `${p.product_prices?.[0]?.id}-offer_price` ? 'opacity-30' : ''}`}
+                                                        onCommit={(val) => p.product_prices?.[0] && handleQuickSave(p.product_prices[0].id, 'offer_price', val)}
                                                     />
                                                     {savingId === `${p.product_prices?.[0]?.id}-offer_price` && <RefreshCw size={10} className="text-admin-accent animate-spin" />}
                                                 </div>
@@ -1087,19 +1091,19 @@ export default function ProductsClient({
                                             <GripVertical size={16} />
                                         </div>
                                         <div className="flex-1 flex gap-2">
-                                            <input 
-                                                className="w-20 bg-admin-elevated/70 border border-admin-border rounded-lg px-2 py-2 text-xs text-admin-fg outline-none focus:border-[#E2A049]" 
-                                                type="number" 
-                                                step="any"
-                                                value={p.size_value || ''} 
-                                                onChange={e => { 
-                                                    const val = e.target.value; 
-                                                    const np = [...modalProduct.prices]; 
-                                                    np[i].size_value = val === '' ? 0 : parseFloat(val); 
-                                                    setModalProduct({ ...modalProduct, prices: np }) 
-                                                }} 
-                                                placeholder="Cant." 
-                                                required 
+                                            <NumberInput
+                                                mode="decimal"
+                                                min={0}
+                                                emptyZero
+                                                className="w-20 bg-admin-elevated/70 border border-admin-border rounded-lg px-2 py-2 text-xs text-admin-fg outline-none focus:border-[#E2A049]"
+                                                value={p.size_value ?? 0}
+                                                onValueChange={(v) => {
+                                                    const np = [...modalProduct.prices];
+                                                    np[i].size_value = v ?? 0;
+                                                    setModalProduct({ ...modalProduct, prices: np });
+                                                }}
+                                                placeholder="Cant."
+                                                required
                                             />
                                             <select 
                                                 className="flex-1 bg-admin-elevated/70 border border-admin-border rounded-lg px-2 py-2 text-[11px] font-bold text-admin-fg outline-none focus:border-[#E2A049] appearance-none" 
@@ -1192,11 +1196,33 @@ export default function ProductsClient({
                                         <div className="grid grid-cols-2 gap-2">
                                             <div>
                                                 <label className="block text-[9px] text-admin-muted font-bold uppercase mb-1">Precio Normal</label>
-                                                <input className="w-full bg-admin-elevated/70 border border-admin-border rounded-lg px-2 py-2 text-xs text-admin-fg" type="number" value={p.price || ''} onChange={e => { const val = e.target.value; const np = [...modalProduct.prices]; np[i].price = val === '' ? 0 : parseInt(val); setModalProduct({ ...modalProduct, prices: np }) }} placeholder="Precio" required />
+                                                <CurrencyInput
+                                                    className="w-full bg-admin-elevated/70 border border-admin-border rounded-lg px-2 py-2 text-xs text-admin-fg"
+                                                    value={p.price ?? 0}
+                                                    emptyZero
+                                                    emptyBehavior="zero"
+                                                    onValueChange={(v) => {
+                                                        const np = [...modalProduct.prices];
+                                                        np[i].price = v ?? 0;
+                                                        setModalProduct({ ...modalProduct, prices: np });
+                                                    }}
+                                                    placeholder="Precio"
+                                                    required
+                                                />
                                             </div>
                                             <div>
                                                 <label className="block text-[9px] text-admin-muted font-bold uppercase mb-1">Precio Oferta</label>
-                                                <input className="w-full bg-admin-elevated/70 border border-admin-border rounded-lg px-2 py-2 text-xs text-emerald-700 admin-dark:text-emerald-300" type="number" value={p.offer_price || ''} onChange={e => { const np = [...modalProduct.prices]; np[i].offer_price = e.target.value ? parseInt(e.target.value) : null; setModalProduct({ ...modalProduct, prices: np }) }} placeholder="Oferta" />
+                                                <CurrencyInput
+                                                    className="w-full bg-admin-elevated/70 border border-admin-border rounded-lg px-2 py-2 text-xs text-emerald-700 admin-dark:text-emerald-300"
+                                                    value={p.offer_price ?? null}
+                                                    emptyBehavior="null"
+                                                    onValueChange={(v) => {
+                                                        const np = [...modalProduct.prices];
+                                                        np[i].offer_price = v;
+                                                        setModalProduct({ ...modalProduct, prices: np });
+                                                    }}
+                                                    placeholder="Oferta"
+                                                />
                                             </div>
                                         </div>
                                     </div>

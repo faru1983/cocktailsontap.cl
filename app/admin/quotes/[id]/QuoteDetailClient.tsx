@@ -43,6 +43,8 @@ import {
     MessageSquare,
 } from 'lucide-react';
 import { sourceBadge, normalizeQuoteSource } from '@/lib/quoteSource';
+import CurrencyInput from '@/components/admin/ui/CurrencyInput';
+import { formatClpInput } from '@/lib/numberInput';
 import QuoteOperationalSummary from './QuoteOperationalSummary';
 
 type QuoteDetail = Quote & {
@@ -968,12 +970,13 @@ export default function QuoteDetailClient({
                         <h2 style={{ color: 'var(--admin-fg)', fontSize: '18px', margin: '0 0 20px' }}>Registrar pago</h2>
                         <div className="mb-4">
                             <label className="block text-admin-muted text-[11px] font-bold uppercase mb-1.5">Monto (CLP)</label>
-                            <input
+                            <CurrencyInput
                                 name="amount"
-                                type="number"
                                 required
+                                min={1}
+                                emptyBehavior="null"
                                 className="w-full p-3 bg-admin-elevated/70 border border-admin-border rounded-[10px] text-admin-fg outline-none focus:border-[#E2A049]"
-                                placeholder={`Ej: ${balance > 0 ? balance : 50000}`}
+                                placeholder={`Ej: ${formatClpInput(balance > 0 ? balance : 50000)}`}
                                 autoFocus
                             />
                         </div>

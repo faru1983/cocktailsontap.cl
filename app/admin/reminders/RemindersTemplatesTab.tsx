@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import PhoneInput from '@/components/ui/PhoneInput';
+import NumberInput from '@/components/admin/ui/NumberInput';
 import {
     Check,
     Edit2,
@@ -445,11 +446,13 @@ function TemplateEditModal({
                                 <label className="block text-admin-muted text-[10px] font-black uppercase tracking-widest mb-2 ml-1">
                                     {daysBeforeHint}
                                 </label>
-                                <input
+                                <NumberInput
+                                    key={`tpl-days-${editingTemplate.id ?? 'new'}`}
                                     name="days_before"
-                                    type="number"
+                                    mode="integer"
                                     min={0}
                                     max={365}
+                                    emptyBehavior="zero"
                                     defaultValue={editingTemplate.days_before ?? 7}
                                     className="w-full bg-admin-elevated/70 border border-admin-border rounded-xl px-4 py-3 text-admin-fg outline-none focus:border-[#E2A049] text-sm"
                                 />

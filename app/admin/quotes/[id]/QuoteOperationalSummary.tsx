@@ -32,6 +32,8 @@ import type { Comuna, Product, QuoteItem, Region, Quote } from '@/lib/types';
 import { DEFAULT_REGION_CODE } from '@/lib/types';
 import { resolveDispatchTrackingUrl } from '@/lib/directSaleFulfillment';
 import { formatGlasswareLabel, calculateGlasswareCost } from '@/lib/glassware';
+import CurrencyInput from '@/components/admin/ui/CurrencyInput';
+import NumberInput from '@/components/admin/ui/NumberInput';
 import { useState, type ReactNode } from 'react';
 
 const formatCLP = (n: number) =>
@@ -520,7 +522,7 @@ export default function QuoteOperationalSummary({
 
     const [showCustomForm, setShowCustomForm] = useState(false);
     const [customName, setCustomName] = useState('');
-    const [customPrice, setCustomPrice] = useState('');
+    const [customPrice, setCustomPrice] = useState<number | null>(null);
     const [customQty, setCustomQty] = useState(1);
     const [customSize, setCustomSize] = useState('Servicio');
 
@@ -831,11 +833,17 @@ export default function QuoteOperationalSummary({
                                             </select>
                                         </EditField>
                                         <EditField label="Invitados">
-                                            <input
-                                                type="number"
-                                                value={String(editInfo.guests ?? '')}
-                                                onChange={(e) =>
-                                                    setEditInfo((p) => ({ ...p, guests: Number(e.target.value) }))
+                                            <NumberInput
+                                                mode="integer"
+                                                min={0}
+                                                value={
+                                                    editInfo.guests !== undefined && editInfo.guests !== null && editInfo.guests !== ''
+                                                        ? Number(editInfo.guests)
+                                                        : null
+                                                }
+                                                emptyBehavior="zero"
+                                                onValueChange={(v) =>
+                                                    setEditInfo((p) => ({ ...p, guests: v ?? 0 }))
                                                 }
                                                 style={inputStyle}
                                             />
@@ -1128,7 +1136,7 @@ export default function QuoteOperationalSummary({
                                         onClick={() => {
                                             setShowCustomForm(false);
                                             setCustomName('');
-                                            setCustomPrice('');
+                                            setCustomPrice(null);
                                             setCustomSize('Servicio');
                                             setCustomQty(1);
                                         }}
@@ -1160,21 +1168,22 @@ export default function QuoteOperationalSummary({
                                     </div>
                                     <div>
                                         <label style={labelStyle}>Valor unitario CLP</label>
-                                        <input
-                                            type="number"
-                                            placeholder="Ej: 60000"
+                                        <CurrencyInput
+                                            placeholder="Ej: 60.000"
                                             value={customPrice}
-                                            onChange={(e) => setCustomPrice(e.target.value)}
+                                            emptyBehavior="null"
+                                            onValueChange={setCustomPrice}
                                             style={inputStyle}
                                         />
                                     </div>
                                     <div>
                                         <label style={labelStyle}>Cantidad</label>
-                                        <input
-                                            type="number"
+                                        <NumberInput
+                                            mode="integer"
                                             min={1}
+                                            emptyBehavior="min"
                                             value={customQty}
-                                            onChange={(e) => setCustomQty(Math.max(1, Number(e.target.value) || 1))}
+                                            onValueChange={(v) => setCustomQty(v ?? 0)}
                                             style={inputStyle}
                                         />
                                     </div>
@@ -1186,7 +1195,7 @@ export default function QuoteOperationalSummary({
                                         onClick={() => {
                                             setShowCustomForm(false);
                                             setCustomName('');
-                                            setCustomPrice('');
+                                            setCustomPrice(null);
                                             setCustomSize('Servicio');
                                             setCustomQty(1);
                                         }}
@@ -1201,15 +1210,14 @@ export default function QuoteOperationalSummary({
                                                 alert('Por favor escribe un nombre para el ítem.');
                                                 return;
                                             }
-                                            const priceNum = Number(customPrice);
-                                            if (isNaN(priceNum) || priceNum < 0) {
+                                            if (customPrice === null || customPrice < 0) {
                                                 alert('Por favor ingresa un valor válido.');
                                                 return;
                                             }
-                                            onAddCustomItem?.(customName, priceNum, customQty, customSize || 'Servicio');
+                                            onAddCustomItem?.(customName, customPrice, Math.max(1, customQty), customSize || 'Servicio');
                                             setShowCustomForm(false);
                                             setCustomName('');
-                                            setCustomPrice('');
+                                            setCustomPrice(null);
                                             setCustomSize('Servicio');
                                             setCustomQty(1);
                                         }}
@@ -1309,20 +1317,22 @@ export default function QuoteOperationalSummary({
                                                     </div>
                                                 )}
                                                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                                                    <input
-                                                        type="number"
+                                                    <NumberInput
+                                                        mode="integer"
+                                                        min={1}
+                                                        emptyBehavior="min"
                                                         value={qty}
-                                                        onChange={(e) => onUpdateItem(idx, 'quantity', Number(e.target.value))}
+                                                        onValueChange={(v) => onUpdateItem(idx, 'quantity', v ?? 0)}
                                                         style={{ ...inputStyle, width: '60px', padding: '6px' }}
                                                         title="Cantidad"
                                                     />
-                                                    <input
-                                                        type="number"
+                                                    <CurrencyInput
                                                         value={unit}
-                                                        onChange={(e) =>
-                                                            onUpdateItem(idx, 'offer_price_at_time', Number(e.target.value))
+                                                        emptyBehavior="zero"
+                                                        onValueChange={(v) =>
+                                                            onUpdateItem(idx, 'offer_price_at_time', v ?? 0)
                                                         }
-                                                        style={{ ...inputStyle, width: '90px', padding: '6px' }}
+                                                        style={{ ...inputStyle, width: '98px', padding: '6px', textAlign: 'right' }}
                                                         title="Precio"
                                                     />
                                                     <button
@@ -1405,11 +1415,11 @@ export default function QuoteOperationalSummary({
                                 isEditing ? (
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', alignItems: 'flex-end' }}>
                                         {!editShippingPorPagar && (
-                                            <input
-                                                type="number"
+                                            <CurrencyInput
                                                 value={editCosts.shipping_cost}
-                                                onChange={(e) =>
-                                                    setEditCosts((p) => ({ ...p, shipping_cost: Number(e.target.value) }))
+                                                emptyBehavior="zero"
+                                                onValueChange={(v) =>
+                                                    setEditCosts((p) => ({ ...p, shipping_cost: v ?? 0 }))
                                                 }
                                                 style={{ ...inputStyle, width: '120px', textAlign: 'right' }}
                                             />
@@ -1454,16 +1464,16 @@ export default function QuoteOperationalSummary({
                                                 <option value="muro">Muro</option>
                                                 <option value="desechable">Desechable</option>
                                             </select>
-                                            <input
-                                                type="number"
+                                            <CurrencyInput
                                                 value={editCosts.installation_cost}
-                                                onChange={(e) =>
+                                                emptyBehavior="zero"
+                                                onValueChange={(v) =>
                                                     setEditCosts((p) => ({
                                                         ...p,
-                                                        installation_cost: Number(e.target.value),
+                                                        installation_cost: v ?? 0,
                                                     }))
                                                 }
-                                                style={{ ...inputStyle, width: '100px', textAlign: 'right' }}
+                                                style={{ ...inputStyle, width: '104px', textAlign: 'right' }}
                                             />
                                         </div>
                                     ) : undefined
@@ -1477,14 +1487,15 @@ export default function QuoteOperationalSummary({
                                 editNode={
                                     isEditing ? (
                                         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                                            <input
-                                                type="number"
+                                            <NumberInput
+                                                mode="integer"
                                                 min={0}
+                                                emptyBehavior="zero"
                                                 title="Cantidad de vasos desechables"
                                                 placeholder="Cant."
                                                 value={editCosts.glassware_quantity}
-                                                onChange={(e) => {
-                                                    const qty = Math.max(0, parseInt(e.target.value, 10) || 0);
+                                                onValueChange={(v) => {
+                                                    const qty = Math.max(0, v ?? 0);
                                                     setEditCosts((p) => ({
                                                         ...p,
                                                         glassware_quantity: qty,
@@ -1493,18 +1504,18 @@ export default function QuoteOperationalSummary({
                                                 }}
                                                 style={{ ...inputStyle, width: '76px', textAlign: 'right' }}
                                             />
-                                            <input
-                                                type="number"
+                                            <CurrencyInput
                                                 min={0}
+                                                emptyBehavior="zero"
                                                 title="Costo total vasos (CLP)"
                                                 value={editCosts.glassware_cost}
-                                                onChange={(e) =>
+                                                onValueChange={(v) =>
                                                     setEditCosts((p) => ({
                                                         ...p,
-                                                        glassware_cost: Math.max(0, Number(e.target.value) || 0),
+                                                        glassware_cost: Math.max(0, v ?? 0),
                                                     }))
                                                 }
-                                                style={{ ...inputStyle, width: '100px', textAlign: 'right' }}
+                                                style={{ ...inputStyle, width: '104px', textAlign: 'right' }}
                                             />
                                         </div>
                                     ) : undefined
@@ -1518,13 +1529,13 @@ export default function QuoteOperationalSummary({
                                 color="#f87171"
                                 editNode={
                                     isEditing ? (
-                                        <input
-                                            type="number"
+                                        <CurrencyInput
                                             value={editCosts.manual_discount}
-                                            onChange={(e) =>
+                                            emptyBehavior="zero"
+                                            onValueChange={(v) =>
                                                 setEditCosts((p) => ({
                                                     ...p,
-                                                    manual_discount: Number(e.target.value),
+                                                    manual_discount: v ?? 0,
                                                 }))
                                             }
                                             style={{ ...inputStyle, width: '120px', textAlign: 'right', color: '#f87171' }}
