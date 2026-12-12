@@ -41,6 +41,14 @@
 
 ## Ultimos Cambios
 
+### 12-12-2026 (4) — Fix HTTP 405 al buscar leads en DeskcommCRM y deduplicación Pixel en `confirmNow`
+- **[`lib/services/deskcommService.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/deskcommService.ts):**
+  - Reemplazadas las llamadas `GET /api/v1/leads?contact_id=...` (que devolvían `HTTP 405 Method Not Allowed` en DeskcommCRM) por el helper paginado `listOpenPipelineLeadsViaMcp` usando la herramienta MCP oficial `crm_list_leads` en `syncMcpEventQuoteToDeskcomm` y `syncCancelledQuotesToDeskcomm`.
+  - En `syncMcpEventQuoteToDeskcomm`, prioriza el lead abierto con `cotizacion_token` coincidente o `source === 'meta_ads'`, evitando duplicar leads y garantizando la transición de etapa hacia `Cotización enviada` (disparo `QualifiedLead` en Meta CAPI).
+- **[`lib/services/createQuoteCore.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/createQuoteCore.ts), [`components/wizard/events/EventWizardShell.tsx`](file:///c:/Webs/cocktailsontap.cl/components/wizard/events/EventWizardShell.tsx), [`app/cotizar/[token]/page.tsx`](file:///c:/Webs/cocktailsontap.cl/app/cotizar/[token]/page.tsx) y [`components/quote/EventQuoteView.tsx`](file:///c:/Webs/cocktailsontap.cl/components/quote/EventQuoteView.tsx):**
+  - Propagado `purchaseReportedByCrm` desde `createQuoteCore` (flujo `confirmNow: true`) hasta `EventQuoteView` (`?crm_purchase=1`) para suprimir Browser Pixel `Purchase` cuando DeskcommCRM ya reporta el `Purchase` CTWA (manteniendo GA4 `purchase`).
+  - Verificado con `npx tsc --noEmit` (`0` errores) y `npm test` (`43/43` tests Vitest).
+
 ### 12-12-2026 (3) — Búsqueda tolerante de comunas en MCP (`findComunaMatch`)
 - **[`lib/mcp/mcpInputNormalizer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/mcpInputNormalizer.ts) y [`lib/mcp/cocktailsMcpServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/cocktailsMcpServer.ts):**
   - Agregada `findComunaMatch` reutilizada por `findComuna` para tolerar comunas escritas separadas o juntas sin espacios/guiones (ej. `"Casa Blanca"` → `"Casablanca"`, `"ViñaDelMar"` → `"Viña del Mar"`), manteniendo prioridad para coincidencias exactas y parciales estándar.

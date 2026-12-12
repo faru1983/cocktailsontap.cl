@@ -757,6 +757,8 @@ export async function syncCancelledQuotesToDeskcomm(
         if (!quotes?.length) return;
 
         const pipelineId = (process.env.DESKCOMM_CRM_PIPELINE_ID || '').trim() || PEDIDOS_PIPELINE_ID;
+        const openPipelineLeads = await listOpenPipelineLeadsViaMcp(config, pipelineId);
+        if (!openPipelineLeads.length) return;
 
         for (const quote of quotes) {
             const normalizedPhone = quote.client_phone ? normalizePhoneE164(quote.client_phone) : null;
@@ -775,23 +777,7 @@ export async function syncCancelledQuotesToDeskcomm(
             const contactId = typeof matched?.id === 'string' ? matched.id : null;
             if (!contactId) continue;
 
-            const leadsRes = await fetchJsonWithTimeout(
-                `${config.crmUrl}/api/v1/leads?contact_id=${encodeURIComponent(contactId)}&status=open&limit=10`,
-                {
-                    method: 'GET',
-                    headers: { Authorization: `Bearer ${config.apiToken}` },
-                }
-            );
-            const leadsData =
-                leadsRes.ok && leadsRes.data
-                    ? ((Array.isArray(leadsRes.data.data)
-                          ? leadsRes.data.data
-                          : Array.isArray(leadsRes.data.leads)
-                            ? leadsRes.data.leads
-                            : []) as Record<string, unknown>[])
-                    : [];
-
-            const pipelineLeads = leadsData.filter((l) => l.pipeline_id === pipelineId);
+            const pipelineLeads = openPipelineLeads.filter((l) => l.contact_id === contactId);
             if (!pipelineLeads.length) continue;
 
             // Priorizar el lead que coincide con el token de la cotización, o el único abierto
@@ -880,6 +866,46 @@ async function callDeskcommMcpTool(
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
+ * Lista los leads abiertos de un embudo vía MCP `crm_list_leads` (paginado).
+ * DeskcommCRM no expone `GET /api/v1/leads` (devuelve HTTP 405), por lo que la
+ * consulta oficial para localizar leads abiertos de un contacto es vía MCP.
+ */
+async function listOpenPipelineLeadsViaMcp(
+    config: DeskcommConfig,
+    pipelineId: string,
+    maxPages = 5
+): Promise<Record<string, unknown>[]> {
+    const collected: Record<string, unknown>[] = [];
+    let cursor: string | undefined;
+
+    for (let page = 0; page < maxPages; page++) {
+        const res = await callDeskcommMcpTool(config, 'crm_list_leads', {
+            pipeline_id: pipelineId,
+            status: 'open',
+            limit: 100,
+            ...(cursor ? { cursor } : {}),
+        });
+        if (!res.ok || !res.parsed) break;
+
+        const batch = Array.isArray(res.parsed.leads)
+            ? (res.parsed.leads as Record<string, unknown>[])
+            : [];
+        if (batch.length) collected.push(...batch);
+
+        const nextCursor =
+            typeof res.parsed.next_cursor === 'string' && res.parsed.next_cursor.trim()
+                ? res.parsed.next_cursor.trim()
+                : typeof res.parsed.nextCursor === 'string' && res.parsed.nextCursor.trim()
+                  ? res.parsed.nextCursor.trim()
+                  : undefined;
+        if (!nextCursor || batch.length < 100) break;
+        cursor = nextCursor;
+    }
+
+    return collected;
+}
+
+/**
  * Sincroniza automáticamente una cotización de evento creada o actualizada vía MCP
  * con el lead abierto del cliente en DeskcommCRM (etapa "Cotización enviada", monto CLP,
  * campos comerciales y correo del contacto), sin sobrescribir la atribución meta_ads
@@ -941,24 +967,17 @@ export async function syncMcpEventQuoteToDeskcomm(params: {
         });
 
         const pipelineId = (process.env.DESKCOMM_CRM_PIPELINE_ID || '').trim() || PEDIDOS_PIPELINE_ID;
-        const leadsRes = await fetchJsonWithTimeout(
-            `${config.crmUrl}/api/v1/leads?contact_id=${encodeURIComponent(contactId)}&status=open&limit=5`,
-            {
-                method: 'GET',
-                headers: { Authorization: `Bearer ${config.apiToken}` },
-            }
-        );
-
-        const leadsData = leadsRes.ok && leadsRes.data
-            ? (Array.isArray(leadsRes.data.data)
-                  ? leadsRes.data.data
-                  : Array.isArray(leadsRes.data.leads)
-                    ? leadsRes.data.leads
-                    : []) as Record<string, unknown>[]
-            : [];
+        const openPipelineLeads = await listOpenPipelineLeadsViaMcp(config, pipelineId);
+        const contactOpenLeads = openPipelineLeads.filter((l) => l.contact_id === contactId);
 
         const existingLead =
-            leadsData.find((l) => l.pipeline_id === pipelineId) ?? leadsData[0] ?? null;
+            contactOpenLeads.find((l) => {
+                const cf = l.custom_fields as Record<string, unknown> | undefined;
+                return cf && cf.cotizacion_token === params.token;
+            }) ??
+            contactOpenLeads.find((l) => l.source === 'meta_ads') ??
+            contactOpenLeads[0] ??
+            null;
 
         const existingCustomFields =
             existingLead?.custom_fields && typeof existingLead.custom_fields === 'object' && !Array.isArray(existingLead.custom_fields)

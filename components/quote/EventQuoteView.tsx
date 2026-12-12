@@ -86,6 +86,8 @@ interface Props {
     categories: string[];
     eventTypes: EventType[];
     isNew?: boolean;
+    /** true cuando DeskcommCRM ya reporta Purchase CTWA (evita duplicar Pixel Purchase al confirmar en wizard). */
+    purchaseReportedByCrm?: boolean;
 }
 
 export default function EventQuoteView({
@@ -96,6 +98,7 @@ export default function EventQuoteView({
     categories,
     eventTypes,
     isNew,
+    purchaseReportedByCrm,
 }: Props) {
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -411,30 +414,32 @@ export default function EventQuoteView({
                 quantity: item.quantity,
             }));
             const isConfirmedOnCreate = quote.status === 'confirmed';
-            fp.trackOnce(
-                isConfirmedOnCreate ? `purchase_${quote.token}` : `lead_${quote.token}`,
-                isConfirmedOnCreate ? 'Purchase' : 'Lead',
-                {
-                    content_name: isConfirmedOnCreate
-                        ? 'Reserva Eventos Confirmada'
-                        : 'Cotización Eventos',
-                    ...fp.metaLineParams('event', fp.META_SERVICE_EVENTOS),
-                    value: totalsNow.totalFinal,
-                    currency: 'CLP',
-                    contents,
-                    content_ids: contents.map((c) => c.id),
-                    num_items: contents.reduce((sum, c) => sum + c.quantity, 0),
-                    content_type: 'product',
-                    order_id: quote.token,
-                },
-                fp.quotePixelUserData(quote, {
-                    em: email || undefined,
-                    ph: phone || undefined,
-                    fn: firstName || undefined,
-                    ln: lastName || undefined,
-                    ct: comuna && comuna !== 'Otra' ? comuna : comunaOther || undefined,
-                })
-            );
+            if (!(isConfirmedOnCreate && purchaseReportedByCrm)) {
+                fp.trackOnce(
+                    isConfirmedOnCreate ? `purchase_${quote.token}` : `lead_${quote.token}`,
+                    isConfirmedOnCreate ? 'Purchase' : 'Lead',
+                    {
+                        content_name: isConfirmedOnCreate
+                            ? 'Reserva Eventos Confirmada'
+                            : 'Cotización Eventos',
+                        ...fp.metaLineParams('event', fp.META_SERVICE_EVENTOS),
+                        value: totalsNow.totalFinal,
+                        currency: 'CLP',
+                        contents,
+                        content_ids: contents.map((c) => c.id),
+                        num_items: contents.reduce((sum, c) => sum + c.quantity, 0),
+                        content_type: 'product',
+                        order_id: quote.token,
+                    },
+                    fp.quotePixelUserData(quote, {
+                        em: email || undefined,
+                        ph: phone || undefined,
+                        fn: firstName || undefined,
+                        ln: lastName || undefined,
+                        ct: comuna && comuna !== 'Otra' ? comuna : comunaOther || undefined,
+                    })
+                );
+            }
             trackGaOnce(
                 isConfirmedOnCreate ? `purchase_${quote.token}` : `lead_${quote.token}`,
                 isConfirmedOnCreate ? 'purchase' : 'generate_lead',

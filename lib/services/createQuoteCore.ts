@@ -52,6 +52,8 @@ export interface CreateQuoteResult {
     quoteId?: string;
     totalPrice?: number;
     status?: string;
+    /** true cuando DeskcommCRM ya reporta Purchase CTWA (evita duplicar Pixel Purchase en browser). */
+    purchaseReportedByCrm?: boolean;
     error?: string;
 }
 
@@ -334,6 +336,7 @@ export async function createQuoteCore(input: CreateQuoteInput): Promise<CreateQu
                 quoteId: createResult.quote.id,
                 totalPrice: createResult.quote.total_price,
                 status: 'confirmed',
+                purchaseReportedByCrm: confirmRes.purchaseReportedByCrm,
             };
         }
 

@@ -24,8 +24,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function QuoteTokenPage({ params, searchParams }: Props) {
     const { token } = await params;
-    const { new: isNewParam } = await searchParams;
+    const { new: isNewParam, crm_purchase: crmPurchaseParam } = await searchParams;
     const isNew = isNewParam === 'true';
+    const purchaseReportedByCrm = crmPurchaseParam === '1';
 
     const [
         quote,
@@ -63,6 +64,7 @@ export default async function QuoteTokenPage({ params, searchParams }: Props) {
                         categories={categories}
                         eventTypes={eventTypes}
                         isNew={isNew}
+                        purchaseReportedByCrm={purchaseReportedByCrm}
                     />
                 )}
             </div>

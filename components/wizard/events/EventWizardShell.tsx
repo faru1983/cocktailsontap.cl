@@ -169,7 +169,12 @@ export default function EventWizardShell({
             setQuoteStatus(result.status || (confirmNow ? 'confirmed' : 'draft'));
             setSendStatus('saved');
             setIsModalOpen(false);
-            const q = result.status === 'confirmed' ? '?new=true&confirmed=1' : '?new=true';
+            const q =
+                result.status === 'confirmed'
+                    ? result.purchaseReportedByCrm
+                        ? '?new=true&confirmed=1&crm_purchase=1'
+                        : '?new=true&confirmed=1'
+                    : '?new=true';
             router.push(`/cotizar/${result.token}${q}`);
         } else {
             setSaveError(result.error ?? 'Error guardando la cotización.');
