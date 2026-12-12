@@ -31,7 +31,7 @@ import PhoneInput from '@/components/ui/PhoneInput';
 import type { Comuna, Product, QuoteItem, Region, Quote } from '@/lib/types';
 import { DEFAULT_REGION_CODE } from '@/lib/types';
 import { resolveDispatchTrackingUrl } from '@/lib/directSaleFulfillment';
-import { formatGlasswareLabel, calculateGlasswareCost } from '@/lib/glassware';
+import { formatGlasswareLabel, calculateGlasswareCost, resolveDefaultDisposableGlasswareQty } from '@/lib/glassware';
 import CurrencyInput from '@/components/admin/ui/CurrencyInput';
 import NumberInput from '@/components/admin/ui/NumberInput';
 import { useState, type ReactNode } from 'react';
@@ -819,17 +819,25 @@ export default function QuoteOperationalSummary({
                                         <EditField label="Vasos">
                                             <select
                                                 value={String(editInfo.glassware_type || '')}
-                                                onChange={(e) =>
+                                                onChange={(e) => {
+                                                    const nextType = e.target.value || null;
                                                     setEditInfo((p) => ({
                                                         ...p,
-                                                        glassware_type: e.target.value || null,
-                                                    }))
-                                                }
+                                                        glassware_type: nextType,
+                                                    }));
+                                                    setEditCosts((p) => {
+                                                        if (nextType === 'disposable_pet') {
+                                                            const qty = p.glassware_quantity > 0 ? p.glassware_quantity : resolveDefaultDisposableGlasswareQty(Number(editInfo.guests ?? q.guests) || 0);
+                                                            return { ...p, glassware_quantity: qty, glassware_cost: calculateGlasswareCost('disposable_pet', qty) };
+                                                        }
+                                                        return { ...p, glassware_quantity: 0, glassware_cost: 0 };
+                                                    });
+                                                }}
                                                 style={inputStyle}
                                             >
                                                 <option value="">Por definir</option>
-                                                <option value="reusable">Vasos y Copas Reutilizables (en préstamo)</option>
-                                                <option value="disposable_pet">Vasos PET 360 ml (desechables)</option>
+                                                <option value="reusable">Vasos y Copas Reutilizables (en préstamo · $0)</option>
+                                                <option value="disposable_pet">Vasos PET 360 ml (desechables · $200 c/u)</option>
                                             </select>
                                         </EditField>
                                         <EditField label="Invitados">

@@ -161,6 +161,8 @@ export default function EventQuoteView({
         shipping_label: quote.shipping_label ?? null,
         total_liters: quote.total_liters ?? 0,
         total_offer_price: quote.total_offer_price ?? 0,
+        glassware_quantity: quote.glassware_quantity ?? 0,
+        glassware_cost: quote.glassware_cost ?? 0,
     });
 
     const [clientUrl, setClientUrl] = useState('');
@@ -235,6 +237,8 @@ export default function EventQuoteView({
                     shipping_label: res.quote.shipping_label ?? null,
                     total_liters: res.quote.total_liters,
                     total_offer_price: res.quote.total_offer_price,
+                    glassware_quantity: res.quote.glassware_quantity ?? 0,
+                    glassware_cost: res.quote.glassware_cost ?? 0,
                 });
             }
         },
@@ -371,7 +375,8 @@ export default function EventQuoteView({
         }
 
         const installationCost = dispenser === 'muro' ? MURO_INSTALLATION_COST : 0;
-        const glasswareCost = quote.glassware_cost || 0;
+        const glasswareQuantity = isDraft ? savedMeta.glassware_quantity : (quote.glassware_quantity || 0);
+        const glasswareCost = isDraft ? savedMeta.glassware_cost : (quote.glassware_cost || 0);
         const totalFinal = Math.max(
             0,
             totalOffer +
@@ -393,6 +398,7 @@ export default function EventQuoteView({
             shippingLabel,
             totalDiscount,
             installationCost,
+            glasswareQuantity,
             glasswareCost,
             shippingCarrier: resolved.shippingCarrier,
         };
@@ -521,8 +527,8 @@ export default function EventQuoteView({
             shippingLabel: totals.shippingLabel,
             shippingCarrier: totals.shippingCarrier,
             installationCost: isDraft ? totals.installationCost : quote.installation_cost,
-            glasswareQuantity: quote.glassware_quantity || 0,
-            glasswareCost: quote.glassware_cost || 0,
+            glasswareQuantity: totals.glasswareQuantity,
+            glasswareCost: totals.glasswareCost,
             dispenserLabel: dispenser === 'muro' ? 'Muro de Coctelería' : 'Dispensador Portátil',
             manualDiscount: quote.manual_discount || 0,
             totalPrice: totals.totalFinal,
@@ -569,7 +575,7 @@ export default function EventQuoteView({
             startTime: quote.start_time ?? '',
             formattedPickupDate: quote.pickup_date ? formatEventDate(quote.pickup_date) : undefined,
             pickupTime: quote.pickup_time ?? undefined,
-            glasswareLabel: formatGlasswareLabel(quote.glassware_type, quote.glassware_quantity) || null,
+            glasswareLabel: formatGlasswareLabel(quote.glassware_type, isDraft ? savedMeta.glassware_quantity : quote.glassware_quantity) || null,
             comments: quote.comments ?? undefined,
         };
     }, [
@@ -584,6 +590,8 @@ export default function EventQuoteView({
         quote.pickup_time,
         quote.glassware_type,
         quote.glassware_quantity,
+        savedMeta.glassware_quantity,
+        isDraft,
         quote.comments,
         comuna,
         comunaOther,
@@ -1166,7 +1174,8 @@ export default function EventQuoteView({
                                             <div>
                                                 <span className="text-xs text-brand-text-muted font-bold block">Vasos preseleccionados</span>
                                                 <span className="font-bold text-brand-text">
-                                                    {formatGlasswareLabel(quote.glassware_type, quote.glassware_quantity)}
+                                                    {formatGlasswareLabel(quote.glassware_type, totals.glasswareQuantity)}
+                                                    {totals.glasswareCost > 0 ? ` · +${formatCurrency(totals.glasswareCost)}` : ''}
                                                 </span>
                                             </div>
                                         </div>

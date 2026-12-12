@@ -55,6 +55,7 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
     const [shippingOverride, setShippingOverride] = useState<number | undefined>(undefined);
     const [shippingPorPagar, setShippingPorPagar] = useState(false);
     const [installationOverride, setInstallationOverride] = useState<number | undefined>(undefined);
+    const [glasswareCostOverride, setGlasswareCostOverride] = useState<number | undefined>(undefined);
     const [discountOverride, setDiscountOverride] = useState<number>(0);
 
     const filteredClients = useMemo(() => {
@@ -203,7 +204,8 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
 
     const finalShipping = shippingOverride !== undefined ? shippingOverride : summary.shippingCost;
     const finalInstallation = installationOverride !== undefined ? installationOverride : suggestedInstallation;
-    const finalTotal = Math.max(0, summary.totalOfferPrice + finalShipping + finalInstallation + summary.glasswareCost - discountOverride);
+    const finalGlasswareCost = glasswareCostOverride !== undefined ? glasswareCostOverride : summary.glasswareCost;
+    const finalTotal = Math.max(0, summary.totalOfferPrice + finalShipping + finalInstallation + finalGlasswareCost - discountOverride);
     const activeMinLiters =
         currentWizardState.dispenser === 'muro' ? summary.minMuroLiters : summary.minPortatilLiters;
     const belowEventMinLiters =
@@ -304,6 +306,7 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                 overrides: {
                     ...(shippingPorPagar ? { shippingCost: 0, shippingLabel: 'Por Pagar' } : shippingOverride !== undefined ? { shippingCost: shippingOverride } : {}),
                     ...(serviceType === 'event' && installationOverride !== undefined && { installationCost: installationOverride }),
+                    ...(serviceType === 'event' && glasswareCostOverride !== undefined && { glasswareCost: glasswareCostOverride }),
                     ...(serviceType === 'direct' && { installationCost: 0 }),
                     manualDiscount: discountOverride
                 }
@@ -1080,6 +1083,32 @@ export default function CreateQuoteManualClient({ allProducts, comunas, regions,
                                             onValueChange={(v) => setInstallationOverride(v === null ? undefined : v)}
                                             className={`w-full bg-admin-elevated/70 border rounded-xl pl-8 pr-4 py-3 text-admin-fg text-sm outline-none transition-all ${installationOverride !== undefined ? 'border-[#E2A049] shadow-[0_0_10px_rgba(226,160,73,0.1)]' : 'border-admin-border focus:border-[#E2A049]'}`}
                                             placeholder={selections.length > 0 ? formatClpInput(suggestedInstallation) : 'Calculando...'}
+                                        />
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Valor Vasos Desechables Override */}
+                            {serviceType === 'event' && eventData.glasswareType === 'disposable_pet' && (
+                                <div className="flex flex-col gap-2">
+                                    <div className="flex justify-between items-center mb-1">
+                                        <label className="text-admin-muted text-[9px] font-black uppercase tracking-widest ml-1">
+                                            Vasos Desechables ({summary.glasswareQuantity} unid.)
+                                        </label>
+                                        {glasswareCostOverride !== undefined && (
+                                            <button type="button" onClick={() => setGlasswareCostOverride(undefined)} className="text-admin-accent text-[8px] font-black uppercase tracking-widest flex items-center gap-1 hover:text-admin-fg transition-colors">
+                                                <RefreshCw size={10} /> Auto
+                                            </button>
+                                        )}
+                                    </div>
+                                    <div className="relative">
+                                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-admin-muted text-sm">$</span>
+                                        <CurrencyInput
+                                            value={glasswareCostOverride !== undefined ? glasswareCostOverride : summary.glasswareCost}
+                                            emptyBehavior="null"
+                                            onValueChange={(v) => setGlasswareCostOverride(v === null ? undefined : v)}
+                                            className={`w-full bg-admin-elevated/70 border rounded-xl pl-8 pr-4 py-3 text-admin-fg text-sm outline-none transition-all ${glasswareCostOverride !== undefined ? 'border-[#E2A049] shadow-[0_0_10px_rgba(226,160,73,0.1)]' : 'border-admin-border focus:border-[#E2A049]'}`}
+                                            placeholder={formatClpInput(summary.glasswareCost)}
                                         />
                                     </div>
                                 </div>

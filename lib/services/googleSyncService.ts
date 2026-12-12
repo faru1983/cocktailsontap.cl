@@ -242,7 +242,7 @@ export const GoogleSyncService = {
             let sharedDescription = await SettingsService.getResolvedValue(
                 isDirectSale ? 'calendar_direct_sale_description_template' : 'calendar_event_description_template', 
                 variables,
-                `${commentsText}${glasswareLine}Celular: ${quote.client_phone || ''}\nVer Cotización: ${link}\n\nPRODUCTOS:\n${itemsText}\nTransporte: ${formatClp(quote.shipping_cost || 0)}\nInstalación (${dispenserLabel}): ${formatClp(quote.installation_cost || 0)}\nTotal: ${formatClp(quote.total_price || 0)}\n${paymentsSummary}`
+                `${commentsText}${glasswareLine}Celular: ${quote.client_phone || ''}\nVer Cotización: ${link}\n\nPRODUCTOS:\n${itemsText}\nTransporte: ${formatClp(quote.shipping_cost || 0)}\nInstalación (${dispenserLabel}): ${formatClp(quote.installation_cost || 0)}${glasswareCostVal > 0 ? `\nVasos desechables${(quote.glassware_quantity || 0) > 0 ? ` (${quote.glassware_quantity} unid.)` : ''}: ${formatClp(glasswareCostVal)}` : ''}\nTotal: ${formatClp(quote.total_price || 0)}\n${paymentsSummary}`
             );
 
             // Asegurar visibilidad de vasos en eventos aunque el template de site_settings no tenga {{glassware_label}}

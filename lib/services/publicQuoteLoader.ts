@@ -5,7 +5,7 @@ import type { Quote, QuoteItem } from '@/lib/types';
 export type PublicQuoteWithItems = Quote & { quote_items: QuoteItem[] };
 
 const PUBLIC_QUOTE_SELECT = `
-    id, token, status, service_type, dispenser, glassware_type, source,
+    id, token, status, service_type, dispenser, glassware_type, glassware_quantity, glassware_cost, source,
     client_name, client_lastname, client_email, client_phone, client_address,
     region_name, comuna_name, comuna_other,
     event_date, start_time, pickup_date, pickup_time,

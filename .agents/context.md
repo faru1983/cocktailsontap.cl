@@ -41,6 +41,15 @@
 
 ## Ultimos Cambios
 
+### 12-12-2026 (6) — Fix carga y propagación de `glassware_quantity` y `glassware_cost` en `/cotizar/[token]`, correos, admin, Calendar, export y MCP
+- **Carga pública y vista `/cotizar/[token]` ([`publicQuoteLoader.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/publicQuoteLoader.ts), [`EventQuoteView.tsx`](file:///c:/Webs/cocktailsontap.cl/components/quote/EventQuoteView.tsx)):**
+  - Agregadas `glassware_quantity` y `glassware_cost` a `PUBLIC_QUOTE_SELECT` para que `/cotizar/[token]` y `/cotizar/[token]/reservar` muestren y restauren el cobro adicional de vasos desechables.
+  - Sincronizados `glassware_quantity` y `glassware_cost` en `savedMeta` tras autoguardado y visible el adicional junto a los vasos preseleccionados.
+- **Correos de confirmación y Google Calendar ([`confirmQuoteCore.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/confirmQuoteCore.ts), [`googleSyncService.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/googleSyncService.ts)):**
+  - Propagados `glassware_type`, `glassware_quantity` y `glassware_cost` en `quoteToSync` antes de enviar `ConfirmationEmail` y agendar en Google Calendar; agregada línea explícita de vasos desechables en el desglose de respaldo de Calendar.
+- **Admin, Exportación y MCP ([`QuoteOperationalSummary.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/quotes/[id]/QuoteOperationalSummary.tsx), [`CreateQuoteManualClient.tsx`](file:///c:/Webs/cocktailsontap.cl/app/admin/quotes/new/CreateQuoteManualClient.tsx), [`exportService.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/exportService.ts), [`cocktailsMcpServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/cocktailsMcpServer.ts)):**
+  - Sincronización automática de cantidad y costo al cambiar tipo de vaso en `/admin/quotes/[id]`; campo `Vasos Desechables` con override `Auto` en `/admin/quotes/new`; columnas `glassware_type`, `glassware_quantity` y `glassware_cost` en `/admin/exportar`; lectura y formato en `/api/mcp` (`get_active_event_quote` y `update_event_quote`). Verificado con `npx tsc --noEmit` (`0` errores) y `npm test` (`43/43`).
+
 ### 12-12-2026 (5) — Blindaje MCP en `syncQuoteLeadToDeskcomm`, confirmación manual `/admin` y textos SEO vasos PET
 - **[`lib/services/deskcommService.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/deskcommService.ts):** migrados los dos `PATCH /api/v1/leads/:id` en `syncQuoteLeadToDeskcomm` a la herramienta MCP `crm_update_lead`, unificando todas las mutaciones de leads en el canal MCP oficial y preservando el orden estricto antes de `moveLeadStageViaMcp(..., won)`.
 - **[`app/actions/admin/quoteAdminActions.ts`](file:///c:/Webs/cocktailsontap.cl/app/actions/admin/quoteAdminActions.ts):** agregado `syncAdminConfirmedQuotes` al pasar cotizaciones de `draft` → `confirmed` en `updateQuoteStatus` y `bulkUpdateQuoteStatus`, sincronizando primero con DeskcommCRM y avanzando `advanceClientStage` (`customer` + Meta CAPI `Purchase`) respetando la supresión anti-duplicación CTWA.

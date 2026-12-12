@@ -404,6 +404,8 @@ export function formatMcpEventQuoteText(params: {
     discountClp: number;
     shippingCostClp: number;
     installationCostClp: number;
+    glasswareQuantity?: number;
+    glasswareCostClp?: number;
     totalPriceClp: number;
     totalLiters: number;
     totalCocktails: number;
@@ -447,6 +449,11 @@ export function formatMcpEventQuoteText(params: {
         ...(params.discountClp > 0 ? [`*Descuento:* -${formatCurrency(params.discountClp)}`] : []),
         `*Traslados:* ${params.shippingCostClp === 0 ? '¡Gratis!' : formatCurrency(params.shippingCostClp)}`,
         `*${dispenserLabel}:* ${params.installationCostClp === 0 ? '¡Gratis!' : formatCurrency(params.installationCostClp)}`,
+        ...((params.glasswareCostClp ?? 0) > 0
+            ? [
+                  `*Vasos desechables${(params.glasswareQuantity ?? 0) > 0 ? ` (${params.glasswareQuantity} unid.)` : ''}:* ${formatCurrency(params.glasswareCostClp ?? 0)}`,
+              ]
+            : []),
         `*TOTAL: ${formatCurrency(params.totalPriceClp)}*`,
         `_Valores netos. No incluyen IVA._`,
     ];
@@ -1368,6 +1375,12 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                     discountClp,
                     shippingCostClp: updateResult.quote.shipping_cost,
                     installationCostClp: updateResult.quote.installation_cost,
+                    ...(updateResult.quote.glassware_cost > 0
+                        ? {
+                              glasswareQuantity: updateResult.quote.glassware_quantity,
+                              glasswareCostClp: updateResult.quote.glassware_cost,
+                          }
+                        : {}),
                     totalPriceClp: updateResult.quote.total_price,
                     items: mappedUpdatedItems,
                     formattedQuoteText: formatMcpEventQuoteText({
@@ -1382,6 +1395,8 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                         discountClp,
                         shippingCostClp: updateResult.quote.shipping_cost,
                         installationCostClp: updateResult.quote.installation_cost,
+                        glasswareQuantity: updateResult.quote.glassware_quantity,
+                        glasswareCostClp: updateResult.quote.glassware_cost,
                         totalPriceClp: updateResult.quote.total_price,
                         totalLiters: updateResult.quote.total_liters,
                         totalCocktails: updatedCocktails,
@@ -1726,7 +1741,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 const args = normalizeGetActiveQuoteArgs(rawArgs);
                 const db = createServerClient();
                 const selectFields =
-                    'id, token, status, service_type, dispenser, event_date, event_type_other, event_types(name), comuna_name, comuna_other, region_name, guests, total_liters, total_normal_price, total_offer_price, shipping_cost, installation_cost, total_price, client_name, client_lastname, client_email, client_phone, created_at, updated_at, quote_items(product_id, product_name, size, quantity, variant, price_at_time, offer_price_at_time)';
+                    'id, token, status, service_type, dispenser, glassware_type, glassware_quantity, glassware_cost, event_date, event_type_other, event_types(name), comuna_name, comuna_other, region_name, guests, total_liters, total_normal_price, total_offer_price, shipping_cost, installation_cost, total_price, client_name, client_lastname, client_email, client_phone, created_at, updated_at, quote_items(product_id, product_name, size, quantity, variant, price_at_time, offer_price_at_time)';
 
                 let row: Record<string, unknown> | null = null;
 
@@ -1809,6 +1824,8 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 const discountClp = Math.max(0, productsNormalSubtotalClp - productsOfferSubtotalClp);
                 const shippingCostClp = Number(row.shipping_cost ?? 0);
                 const installationCostClp = Number(row.installation_cost ?? 0);
+                const glasswareQuantity = Number(row.glassware_quantity ?? 0);
+                const glasswareCostClp = Number(row.glassware_cost ?? 0);
                 const totalPriceClp = Number(row.total_price ?? 0);
                 const eventTypeJoin = row.event_types as { name?: string } | { name?: string }[] | null | undefined;
                 const joinedEventTypeName = Array.isArray(eventTypeJoin) ? eventTypeJoin[0]?.name : eventTypeJoin?.name;
@@ -1831,6 +1848,8 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                     discountClp,
                     shippingCostClp,
                     installationCostClp,
+                    glasswareQuantity,
+                    glasswareCostClp,
                     totalPriceClp,
                     totalLiters,
                     totalCocktails,
@@ -1856,6 +1875,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                     dispenser,
                     totalLiters,
                     totalCocktails,
+                    ...(glasswareCostClp > 0 ? { glasswareQuantity, glasswareCostClp } : {}),
                     totalPriceClp,
                     formattedQuoteText,
                     clientName: [row.client_name, row.client_lastname].filter(Boolean).join(' ').trim(),
