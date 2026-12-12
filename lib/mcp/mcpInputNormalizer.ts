@@ -15,6 +15,60 @@ export function normalizeText(raw: string): string {
         .trim();
 }
 
+function escapeRegExp(value: string): string {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Busca una comuna tolerando tildes, mayúsculas, sufijos con coma y espacios faltantes o extra
+ * (ej. "Casa Blanca" -> "Casablanca", "ViñaDelMar" -> "Viña del Mar").
+ */
+export function findComunaMatch<T extends { name: string }>(comunas: T[], query?: string): T | undefined {
+    if (!query?.trim()) return undefined;
+    const rawFirst = query.includes(',') ? query.split(',')[0] : query;
+    const needles = Array.from(new Set([normalizeText(query), normalizeText(rawFirst)].filter(Boolean)));
+    for (const needle of needles) {
+        const exact = comunas.find((c) => normalizeText(c.name) === needle);
+        if (exact) return exact;
+
+        const partial = comunas.find((c) => normalizeText(c.name).includes(needle));
+        if (partial) return partial;
+
+        // Ej. "San Pedro de Melipilla" -> "San Pedro", "Santiago Centro" -> "Santiago"
+        const containedMatches = comunas
+            .filter((c) => {
+                const nameNorm = normalizeText(c.name);
+                if (!nameNorm) return false;
+                return new RegExp(`(^|\\s)${escapeRegExp(nameNorm)}(\\s|$)`).test(needle);
+            })
+            .sort((a, b) => {
+                const aNorm = normalizeText(a.name);
+                const bNorm = normalizeText(b.name);
+                const aStarts = needle.startsWith(aNorm) ? 1 : 0;
+                const bStarts = needle.startsWith(bNorm) ? 1 : 0;
+                if (aStarts !== bStarts) return bStarts - aStarts;
+                return bNorm.length - aNorm.length;
+            });
+        if (containedMatches.length > 0) return containedMatches[0];
+
+        // Fallback sin espacios/guiones: "Casa Blanca" <-> "Casablanca", "ViñaDelMar" <-> "Viña del Mar"
+        const compactNeedle = needle.replace(/[\s-]+/g, '');
+        if (compactNeedle.length >= 4) {
+            const exactCompact = comunas.find(
+                (c) => normalizeText(c.name).replace(/[\s-]+/g, '') === compactNeedle
+            );
+            if (exactCompact) return exactCompact;
+
+            const partialCompact = comunas.find((c) => {
+                const compactName = normalizeText(c.name).replace(/[\s-]+/g, '');
+                return compactName.length >= 4 && compactNeedle.includes(compactName);
+            });
+            if (partialCompact) return partialCompact;
+        }
+    }
+    return undefined;
+}
+
 function normalizeFieldKey(key: string): string {
     return normalizeText(key).replace(/[\s_-]+/g, '');
 }

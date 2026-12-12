@@ -41,6 +41,11 @@
 
 ## Ultimos Cambios
 
+### 12-12-2026 (3) — Búsqueda tolerante de comunas en MCP (`findComunaMatch`)
+- **[`lib/mcp/mcpInputNormalizer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/mcpInputNormalizer.ts) y [`lib/mcp/cocktailsMcpServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/cocktailsMcpServer.ts):**
+  - Agregada `findComunaMatch` reutilizada por `findComuna` para tolerar comunas escritas separadas o juntas sin espacios/guiones (ej. `"Casa Blanca"` → `"Casablanca"`, `"ViñaDelMar"` → `"Viña del Mar"`), manteniendo prioridad para coincidencias exactas y parciales estándar.
+  - Verificado con `npx tsc --noEmit` (`0` errores) y `npm test` (`43/43` tests Vitest incluyendo [`tests/mcpInputNormalizer.test.ts`](file:///c:/Webs/cocktailsontap.cl/tests/mcpInputNormalizer.test.ts)).
+
 ### 12-12-2026 (2) — Confirmación de reserva por WhatsApp en 2 burbujas (`deskcommService.ts`)
 - **[`lib/services/deskcommService.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/deskcommService.ts):**
   - Separado el mensaje de confirmación de reserva de eventos (`buildEventConfirmedMessages` + `sendEventConfirmedBubbles`, usado tanto en la confirmación automática `notifyEventQuoteConfirmed` como en el reenvío manual `resendQuoteWhatsapp`) en **2 burbujas secuenciales**:

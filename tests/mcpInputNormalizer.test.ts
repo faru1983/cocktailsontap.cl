@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    findComunaMatch,
     normalizeAvailabilityArgs,
     normalizeCalculateProposalArgs,
     normalizeCatalogArgs,
@@ -163,5 +164,20 @@ describe('mcpInputNormalizer', () => {
         });
         expect(active.token).toBe('tok999');
         expect(active.email).toBe('test@example.com');
+    });
+
+    it('detecta comunas escritas separadas o juntas (ej. Casa Blanca -> Casablanca, ViñaDelMar -> Viña del Mar)', () => {
+        const comunas = [
+            { id: '1', name: 'Casablanca' },
+            { id: '2', name: 'Viña del Mar' },
+            { id: '3', name: 'San Pedro' },
+            { id: '4', name: 'Santiago' },
+        ];
+
+        expect(findComunaMatch(comunas, 'Casa Blanca')?.id).toBe('1');
+        expect(findComunaMatch(comunas, 'casa blanca, Valparaíso')?.id).toBe('1');
+        expect(findComunaMatch(comunas, 'ViñaDelMar')?.id).toBe('2');
+        expect(findComunaMatch(comunas, 'San Pedro de Melipilla')?.id).toBe('3');
+        expect(findComunaMatch(comunas, 'Santiago Centro')?.id).toBe('4');
     });
 });
