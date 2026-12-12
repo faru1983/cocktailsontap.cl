@@ -41,6 +41,12 @@
 
 ## Ultimos Cambios
 
+### 12-12-2026 (2) — Confirmación de reserva por WhatsApp en 2 burbujas (`deskcommService.ts`)
+- **[`lib/services/deskcommService.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/deskcommService.ts):**
+  - Separado el mensaje de confirmación de reserva de eventos (`buildEventConfirmedMessages` + `sendEventConfirmedBubbles`, usado tanto en la confirmación automática `notifyEventQuoteConfirmed` como en el reenvío manual `resendQuoteWhatsapp`) en **2 burbujas secuenciales**:
+    1. **Burbuja 1:** saludo de confirmación, aviso de envío de datos en el siguiente mensaje / envío de comprobante y resumen completo de la reserva.
+    2. **Burbuja 2 (`+400 ms`):** exclusivamente los datos de transferencia y pago (`*DATOS PARA TRANSFERENCIA:*`, monto `100%` y campos bancarios), facilitando copiar/pegar en la app del banco.
+
 ### 12-12-2026 — Corrección Meta CAPI (cero doble `Purchase`), race condition CRM y alineación EMQ
 - **Sincronización Web → DeskcommCRM ([`lib/services/deskcommService.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/deskcommService.ts)):**
   - Reemplazado el detector de atribución CTWA (`isMetaAdsLead`, que leía campos no expuestos por la API) por consulta directa al contacto (`GET /api/v1/contacts/{id}` → `source_metadata.ad_source_id` / `ad_raw.ctwaClid`).

@@ -350,18 +350,74 @@ function buildQuoteCreatedMessage(quote: QuoteWithOptionalItems): string {
     return parts.join('\n');
 }
 
-function buildEventConfirmedMessage(quote: QuoteWithOptionalItems): string {
+function buildEventConfirmedMessages(quote: QuoteWithOptionalItems): [string, string] {
     const firstName = getClientFirstName(quote);
     const items = quote.quote_items || [];
     const summaryText = buildWhatsAppMessageFromQuote({ ...quote, quote_items: items });
 
-    return [
-        `¡Hola ${firstName}! ✅\nTu reserva en *Cocktails on Tap* quedó confirmada. Para asegurar tu fecha, realiza la transferencia del total:`,
+    const summaryBody = [
+        `¡Hola ${firstName}! ✅\nTu reserva en *Cocktails on Tap* quedó confirmada. Para asegurar tu fecha, te enviamos los datos de transferencia en el siguiente mensaje; una vez realizado el pago, envíanos el comprobante por este mismo chat o al correo.`,
         '',
         summaryText.trim(),
-        '',
-        buildBankTransferWhatsappBlock(quote.total_price || 0),
     ].join('\n');
+
+    const bankTransferBody = [
+        '*DATOS PARA TRANSFERENCIA:*',
+        `Monto a transferir (100%): *${formatCurrency(quote.total_price || 0)}*`,
+        getBankTransferCopyText(),
+    ].join('\n');
+
+    return [summaryBody, bankTransferBody];
+}
+
+async function sendEventConfirmedBubbles(params: {
+    quote: QuoteWithOptionalItems;
+    idempotencyPrefix: string;
+    logMeta: {
+        quoteId?: string | null;
+        clientId?: string | null;
+        targetDate?: string | null;
+        recipientEmail?: string | null;
+        eventType: WhatsappEventType;
+        source: WhatsappLogSource;
+    };
+}): Promise<{ ok: boolean; error?: string }> {
+    const phone = params.quote.client_phone;
+    if (!phone) return { ok: false, error: 'Sin teléfono de cliente' };
+
+    const fullName = getClientFullName(params.quote);
+    const [summaryBody, bankTransferBody] = buildEventConfirmedMessages(params.quote);
+
+    const firstRes = await sendWhatsappMessageViaDeskcomm({
+        phone,
+        name: fullName,
+        body: summaryBody,
+        idempotencySeed: `${params.idempotencyPrefix}:1`,
+        handoffToHuman: false,
+    });
+
+    if (!firstRes.ok) {
+        await logWhatsappNotification({
+            ...params.logMeta,
+            recipientPhone: phone,
+            recipientName: fullName,
+            messagePreview: summaryBody,
+            status: 'failed',
+            error: firstRes.error || 'Error enviando confirmación',
+        });
+        return firstRes;
+    }
+
+    // Pausa breve para asegurar el orden de entrega en WhatsApp (resumen primero, datos bancarios después)
+    await new Promise((resolve) => setTimeout(resolve, 400));
+
+    return sendWhatsappMessageViaDeskcomm({
+        phone,
+        name: fullName,
+        body: bankTransferBody,
+        idempotencySeed: `${params.idempotencyPrefix}:2`,
+        logMeta: params.logMeta,
+    });
 }
 
 function buildPaymentRegisteredMessage(
@@ -1250,12 +1306,9 @@ export async function notifyEventQuoteConfirmed(
         return;
     }
 
-    const body = buildEventConfirmedMessage(quote);
-    await sendWhatsappMessageViaDeskcomm({
-        phone: quote.client_phone,
-        name: getClientFullName(quote),
-        body,
-        idempotencySeed: `quote-confirmed:${quote.id}`,
+    await sendEventConfirmedBubbles({
+        quote,
+        idempotencyPrefix: `quote-confirmed:${quote.id}`,
         logMeta: baseLogMeta,
     });
 }
@@ -1464,6 +1517,24 @@ export async function resendQuoteWhatsapp(
         effectiveMode = 'quote';
     }
 
+    const manualLogMeta = {
+        quoteId: quote.id,
+        clientId: quote.client_id,
+        targetDate: quote.event_date,
+        recipientEmail: quote.client_email,
+        eventType: 'manual_resend' as const,
+        source: 'manual' as const,
+    };
+
+    if (effectiveMode === 'confirmed' && !isDirect) {
+        const res = await sendEventConfirmedBubbles({
+            quote,
+            idempotencyPrefix: `manual-resend:${quote.id}:${effectiveMode}:${Date.now()}`,
+            logMeta: manualLogMeta,
+        });
+        return { ...res, sentKind: 'confirmación de reserva' };
+    }
+
     let body = '';
     let sentKind = 'cotización';
     if (effectiveMode === 'dispatch') {
@@ -1480,9 +1551,6 @@ export async function resendQuoteWhatsapp(
             payments.length
         );
         sentKind = 'comprobante de pago';
-    } else if (effectiveMode === 'confirmed' && !isDirect) {
-        body = buildEventConfirmedMessage(quote);
-        sentKind = 'confirmación de reserva';
     } else {
         body = buildQuoteCreatedMessage(quote);
         sentKind = isDirect ? 'resumen de pedido' : 'cotización';
@@ -1493,14 +1561,7 @@ export async function resendQuoteWhatsapp(
         name: getClientFullName(quote),
         body,
         idempotencySeed: `manual-resend:${quote.id}:${effectiveMode}:${Date.now()}`,
-        logMeta: {
-            quoteId: quote.id,
-            clientId: quote.client_id,
-            targetDate: quote.event_date,
-            recipientEmail: quote.client_email,
-            eventType: 'manual_resend',
-            source: 'manual',
-        },
+        logMeta: manualLogMeta,
     });
 
     return { ...res, sentKind };
