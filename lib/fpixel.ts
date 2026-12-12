@@ -132,10 +132,22 @@ export function normalizeFBUserData(data: FBUserData): FBUserData {
     const digits = data.ph.replace(/\D/g, '');
     if (digits) out.ph = digits;
   }
-  if (data.fn?.trim()) out.fn = stripAccents(data.fn.trim().toLowerCase());
-  if (data.ln?.trim()) out.ln = stripAccents(data.ln.trim().toLowerCase());
-  if (data.ct?.trim()) out.ct = stripAccents(data.ct.trim().toLowerCase());
-  if (data.st?.trim()) out.st = stripAccents(data.st.trim().toLowerCase());
+  if (data.fn?.trim()) {
+    const fn = stripAccents(data.fn.trim().toLowerCase()).replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
+    if (fn) out.fn = fn;
+  }
+  if (data.ln?.trim()) {
+    const ln = stripAccents(data.ln.trim().toLowerCase()).replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
+    if (ln) out.ln = ln;
+  }
+  if (data.ct?.trim()) {
+    const ct = stripAccents(data.ct.trim().toLowerCase()).replace(/[^a-z0-9]/g, '');
+    if (ct) out.ct = ct;
+  }
+  if (data.st?.trim()) {
+    const st = stripAccents(data.st.trim().toLowerCase()).replace(/[^a-z0-9]/g, '');
+    if (st) out.st = st;
+  }
   if (data.zp?.trim()) out.zp = data.zp.trim();
 
   return out;

@@ -34,6 +34,8 @@ export interface ConfirmQuoteResult {
     success: boolean;
     token?: string;
     error?: string;
+    /** true cuando DeskcommCRM ya reporta Purchase CTWA (evita duplicar Pixel Purchase en browser). */
+    purchaseReportedByCrm?: boolean;
 }
 
 export interface ConfirmQuoteCoreOptions {
@@ -71,6 +73,7 @@ export async function confirmQuoteCore(
     let quoteToSync: (Quote & { quote_items: QuoteItem[] }) | null = null;
     let isDirectSale = false;
     let leadAlreadySyncedToDeskcomm = false;
+    let purchaseReportedByCrm = false;
 
     try {
         const validation = ConfirmQuoteSchema.safeParse(formData);
@@ -415,11 +418,12 @@ export async function confirmQuoteCore(
                     }
                 }
 
-                // Para reservas originadas por WhatsApp (Pipe), sincronizar primero a DeskcommCRM (won + monto):
-                // si el lead proviene de Meta Ads CTWA, DeskcommCRM envía Purchase con business_messaging + ctwa_clid,
-                // evitando duplicar un segundo Purchase sin ctwa_clid desde la web.
+                // Para TODA reserva de evento (whatsapp, web o admin), sincronizar primero a DeskcommCRM
+                // (actualiza monto final + contacto y mueve a won): si el contacto proviene de Meta Ads CTWA,
+                // DeskcommCRM envía el único Purchase oficial (business_messaging + ctwa_clid), evitando duplicar
+                // desde Web CAPI o Browser Pixel.
                 let skipWebPurchaseCapi = false;
-                if (quoteSource === 'whatsapp' && !isDirectSale) {
+                if (!isDirectSale) {
                     const syncRes = await syncConfirmedEventLeadToDeskcomm({
                         ...quote,
                         ...data,
@@ -433,6 +437,7 @@ export async function confirmQuoteCore(
                     } as Quote);
                     leadAlreadySyncedToDeskcomm = syncRes.synced;
                     skipWebPurchaseCapi = syncRes.handledByDeskcommMetaCapi;
+                    purchaseReportedByCrm = syncRes.handledByDeskcommMetaCapi;
                 }
 
                 const quoteCity =
@@ -537,6 +542,6 @@ export async function confirmQuoteCore(
         }
     });
 
-    return { success: true, token };
+    return { success: true, token, purchaseReportedByCrm };
 }
 

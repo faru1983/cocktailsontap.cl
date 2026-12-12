@@ -476,6 +476,58 @@ async function assignConversationToOwnerViaMcp(
     }
 }
 
+function extractValidMetaCtwaClid(metadata: unknown): string | null {
+    if (!metadata || typeof metadata !== 'object') return null;
+    const m = metadata as Record<string, unknown>;
+    const platform = typeof m.ad_platform === 'string' ? m.ad_platform.trim().toLowerCase() : '';
+    const directClid = typeof m.ad_source_id === 'string' ? m.ad_source_id.trim() : '';
+    if (directClid && (!platform || platform === 'meta_ads')) {
+        return directClid;
+    }
+    if (m.ad_raw && typeof m.ad_raw === 'object') {
+        const raw = m.ad_raw as Record<string, unknown>;
+        const rawClid =
+            (typeof raw.ctwaClid === 'string' && raw.ctwaClid.trim()) ||
+            (typeof raw.ctwa_clid === 'string' && raw.ctwa_clid.trim()) ||
+            '';
+        if (rawClid && (!platform || platform === 'meta_ads')) {
+            return rawClid;
+        }
+    }
+    return null;
+}
+
+/**
+ * Verifica si el contacto en DeskcommCRM posee atribución Meta CTWA válida (`ctwa_clid`).
+ * DeskcommCRM decide el disparo de `Purchase` leyendo `contacts.source_metadata` (no `lead.source`).
+ */
+async function hasDeskcommContactMetaCtwa(
+    config: DeskcommConfig,
+    contactId: string | null,
+    fallbackLeadMetadata?: unknown
+): Promise<boolean> {
+    if (contactId) {
+        try {
+            const res = await fetchJsonWithTimeout(`${config.crmUrl}/api/v1/contacts/${contactId}`, {
+                method: 'GET',
+                headers: { Authorization: `Bearer ${config.apiToken}` },
+            });
+            if (res.ok) {
+                const contact = unwrapData(res.data);
+                if (extractValidMetaCtwaClid(contact?.source_metadata)) {
+                    return true;
+                }
+                if (contact && 'source_metadata' in contact) {
+                    return false;
+                }
+            }
+        } catch (err) {
+            console.warn('[DeskcommCRM] Error consultando atribución CTWA del contacto:', err instanceof Error ? err.message : err);
+        }
+    }
+    return Boolean(extractValidMetaCtwaClid(fallbackLeadMetadata));
+}
+
 async function syncQuoteLeadToDeskcomm(
     config: DeskcommConfig,
     quote: Quote,
@@ -488,16 +540,18 @@ async function syncQuoteLeadToDeskcomm(
 
     const isDirect = quote.service_type === 'direct' || quote.dispenser === 'desechable';
     const stageId = targetStage === 'won' ? PEDIDOS_STAGE_WON_ID : PEDIDOS_STAGE_QUOTED_ID;
-    const stageName = targetStage === 'won' ? 'Reserva / Pedido confirmado' : 'Cotización enviada';
     const fullName = getClientFullName(quote);
     const quoteUrl = getQuoteUrl(quote.token);
 
+    // Nunca enviar stage="Reserva / Pedido confirmado" en el POST inicial del webhook:
+    // en reenvíos del mismo external_id, DeskcommCRM movería el lead a won ANTES del PATCH
+    // de value_cents y enriquecimiento de contacto (race condition en Meta CAPI Purchase).
     const webhookPayload: Record<string, unknown> = {
         external_id: quote.id,
         name: fullName,
         ...(normalizedPhone ? { phone: normalizedPhone } : {}),
         ...(quote.client_email ? { email: quote.client_email.trim() } : {}),
-        stage: stageName,
+        stage: 'Cotización enviada',
         quote_token: quote.token,
         quote_url: quoteUrl,
         service_type: isDirect ? 'direct' : 'event',
@@ -560,24 +614,38 @@ async function syncQuoteLeadToDeskcomm(
         });
     }
 
-    const isMetaAdsLead =
-        patchedLead?.source === 'meta_ads' ||
-        Boolean(
-            patchedLead?.source_metadata &&
-                typeof patchedLead.source_metadata === 'object' &&
-                'meta_capi_lead_birth_v1' in (patchedLead.source_metadata as Record<string, unknown>)
-        );
+    const hasValidMetaCtwa = await hasDeskcommContactMetaCtwa(
+        config,
+        contactId,
+        patchedLead?.source_metadata
+    );
 
     if (targetStage === 'won') {
-        await moveLeadStageViaMcp(
-            config,
-            leadId,
-            stageId,
-            isDirect ? 'Pedido confirmado / pagado en cocktailsontap.cl' : 'Reserva confirmada en cocktailsontap.cl'
-        );
+        if (isDirect && hasValidMetaCtwa) {
+            // Barriles 5L ya reportó Purchase al crear el pedido en la web:
+            // evitar mover a etapa is_won en DeskcommCRM para contactos CTWA y así bloquear un 2º Purchase duplicado.
+            await fetchJsonWithTimeout(`${config.crmUrl}/api/v1/leads/${leadId}`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${config.apiToken}`,
+                },
+                body: JSON.stringify({
+                    tags: ['barril_5l_pagado_web'],
+                    description: `Pedido Barriles 5L pagado en cocktailsontap.cl (Purchase reportado en Web; no movido a won para evitar duplicado CAPI CTWA).`,
+                }),
+            });
+        } else {
+            await moveLeadStageViaMcp(
+                config,
+                leadId,
+                stageId,
+                isDirect ? 'Pedido confirmado / pagado en cocktailsontap.cl' : 'Reserva confirmada en cocktailsontap.cl'
+            );
+        }
     }
 
-    return { leadId, isMetaAdsLead };
+    return { leadId, isMetaAdsLead: !isDirect && hasValidMetaCtwa };
 }
 
 /**

@@ -713,30 +713,32 @@ export default function EventReservationFlow({
         setIsConfirming(false);
 
         if (result.success) {
-            fp.trackOnce(
-                `purchase_${quote.token}`,
-                'Purchase',
-                {
-                    content_name: 'Reserva Eventos Confirmada',
-                    ...fp.metaLineParams('event', fp.META_SERVICE_EVENTOS),
-                    value: totals.totalFinal,
-                    currency: 'CLP',
-                    contents: items.map((item) => ({
-                        id: item.product_id,
-                        item_price: item.offer_price_at_time,
-                        quantity: item.quantity,
-                    })),
-                    content_type: 'product',
-                    order_id: quote.token,
-                },
-                fp.quotePixelUserData(quote, {
-                    em: normEmail || undefined,
-                    ph: phone || undefined,
-                    fn: normFirst || undefined,
-                    ln: normLast || undefined,
-                    ct: comuna && comuna !== 'Otra' ? comuna : comunaOther || undefined,
-                })
-            );
+            if (!result.purchaseReportedByCrm) {
+                fp.trackOnce(
+                    `purchase_${quote.token}`,
+                    'Purchase',
+                    {
+                        content_name: 'Reserva Eventos Confirmada',
+                        ...fp.metaLineParams('event', fp.META_SERVICE_EVENTOS),
+                        value: totals.totalFinal,
+                        currency: 'CLP',
+                        contents: items.map((item) => ({
+                            id: item.product_id,
+                            item_price: item.offer_price_at_time,
+                            quantity: item.quantity,
+                        })),
+                        content_type: 'product',
+                        order_id: quote.token,
+                    },
+                    fp.quotePixelUserData(quote, {
+                        em: normEmail || undefined,
+                        ph: phone || undefined,
+                        fn: normFirst || undefined,
+                        ln: normLast || undefined,
+                        ct: comuna && comuna !== 'Otra' ? comuna : comunaOther || undefined,
+                    })
+                );
+            }
             trackGaOnce(`purchase_${quote.token}`, 'purchase', {
                 transaction_id: quote.token,
                 value: totals.totalFinal,

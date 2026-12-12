@@ -41,6 +41,16 @@
 
 ## Ultimos Cambios
 
+### 12-12-2026 — Corrección Meta CAPI (cero doble `Purchase`), race condition CRM y alineación EMQ
+- **Sincronización Web → DeskcommCRM ([`lib/services/deskcommService.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/deskcommService.ts)):**
+  - Reemplazado el detector de atribución CTWA (`isMetaAdsLead`, que leía campos no expuestos por la API) por consulta directa al contacto (`GET /api/v1/contacts/{id}` → `source_metadata.ad_source_id` / `ad_raw.ctwaClid`).
+  - Eliminada condición de carrera al confirmar reservas (`syncQuoteLeadToDeskcomm`): el webhook inicial ya no envía `stage: "Reserva / Pedido confirmado"`; primero actualiza `value_cents` final + enriquece contacto (`name`, `email`, `city`), y recién después mueve a `won`.
+  - **Barriles 5L (`isDirect`):** mantiene el reporte de `Purchase` al crear el pedido en web y bloquea el movimiento a `is_won` en DeskcommCRM para contactos con atribución CTWA al registrar pago en `/admin` (etiqueta `barril_5l_pagado_web`), evitando doble `Purchase` en Meta.
+- **Deduplicación `Purchase` Eventos ([`lib/services/confirmQuoteCore.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/confirmQuoteCore.ts), [`components/quote/EventReservationFlow.tsx`](file:///c:/Webs/cocktailsontap.cl/components/quote/EventReservationFlow.tsx)):**
+  - Sincronización CRM previa extendida a toda reserva de evento (`whatsapp`, `web` y `admin`) para detectar atribución CTWA del contacto; cuando DeskcommCRM reporta el `Purchase` oficial CTWA, se omite tanto Web CAPI como Browser Pixel `Purchase` (`purchaseReportedByCrm: true`), manteniendo siempre GA4 `purchase`.
+- **Alineación EMQ y Graph v22.0 ([`lib/services/metaCapiService.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/metaCapiService.ts), [`lib/fpixel.ts`](file:///c:/Webs/cocktailsontap.cl/lib/fpixel.ts), [`tests/metaCapiNormalization.test.ts`](file:///c:/Webs/cocktailsontap.cl/tests/metaCapiNormalization.test.ts)):**
+  - Unificada la normalización de `ct` (sin espacios, tildes ni puntuación) y `fn`/`ln` entre Pixel y Web CAPI, eliminado el envío inocuo de `custom_data.ctwa_clid`, actualizado default Graph API a `v22.0` y movido `access_token` a header `Authorization: Bearer`.
+
 ### 11-12-2026 (3) — Normalización global de montos CLP y campos numéricos en `/admin`
 - **Motor puro y tests ([`lib/numberInput.ts`](file:///c:/Webs/cocktailsontap.cl/lib/numberInput.ts), [`tests/numberInput.test.ts`](file:///c:/Webs/cocktailsontap.cl/tests/numberInput.test.ts)):**
   - Creado módulo determinista (SSR = cliente) para formatear montos CLP con separador de miles chileno (`10.000`), parsear entradas con o sin puntos y texto pegado (`10000`, `10.000`, `$ 150.000`, `150,000`), preservar posición de cursor y sanitizar enteros y decimales (coma o punto).

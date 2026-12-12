@@ -10,16 +10,33 @@ function metaCapiAccessToken(): string {
 }
 
 function metaCapiApiVersion(): string {
-    return process.env.META_CAPI_API_VERSION?.trim() || 'v21.0';
+    return process.env.META_CAPI_API_VERSION?.trim() || 'v22.0';
 }
 
 function metaCapiTestEventCode(): string {
     return process.env.META_CAPI_TEST_EVENT_CODE?.trim() ?? '';
 }
 
-function sha256Normalize(value: string): string {
-    const normalized = value.trim().toLowerCase();
+function stripAccents(value: string): string {
+    return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+function sha256Hex(normalized: string): string {
     return createHash('sha256').update(normalized).digest('hex');
+}
+
+function sha256Normalize(value: string): string {
+    return sha256Hex(value.trim().toLowerCase());
+}
+
+/** Normalización Meta CAPI para fn/ln: minúsculas, sin tildes ni puntuación. */
+export function normalizeMetaNameForHash(value: string): string {
+    return stripAccents(value.trim().toLowerCase()).replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+/** Normalización Meta CAPI para ct (ciudad/comuna): minúsculas, sin tildes, espacios ni puntuación. */
+export function normalizeMetaCityForHash(value: string): string {
+    return stripAccents(value.trim().toLowerCase()).replace(/[^a-z0-9]/g, '');
 }
 
 function hashPhoneE164(e164: string): string {
@@ -164,18 +181,26 @@ export async function sendMetaCapiEvent(
 
     if (emails.length) userData.em = emails.map(sha256Normalize);
     if (phones.length) userData.ph = phones.map(hashPhoneE164);
-    if (client?.first_name) userData.fn = [sha256Normalize(client.first_name)];
-    if (client?.last_name) userData.ln = [sha256Normalize(client.last_name)];
-    if (input.city?.trim()) userData.ct = [sha256Normalize(input.city.trim())];
+    if (client?.first_name) {
+        const fn = normalizeMetaNameForHash(client.first_name);
+        if (fn) userData.fn = [sha256Hex(fn)];
+    }
+    if (client?.last_name) {
+        const ln = normalizeMetaNameForHash(client.last_name);
+        if (ln) userData.ln = [sha256Hex(ln)];
+    }
+    if (input.city?.trim()) {
+        const ct = normalizeMetaCityForHash(input.city);
+        if (ct) userData.ct = [sha256Hex(ct)];
+    }
     if (fbc) userData.fbc = fbc;
     if (fbp) userData.fbp = fbp;
     if (input.clientIpAddress) userData.client_ip_address = input.clientIpAddress;
     if (input.clientUserAgent) userData.client_user_agent = input.clientUserAgent;
 
-    // ctwa_clid mejora atribución CTWA. NO usar action_source business_messaging
-    // con Contact/InitiateCheckout: Meta lo rechaza (solo acepta Purchase/LeadSubmitted ahí).
+    // Nota: no enviar ctwa_clid en custom_data (Meta solo lo procesa en user_data.ctwa_clid
+    // con action_source="business_messaging", flujo gestionado por DeskcommCRM).
     const customData: Record<string, unknown> = { ...(input.customData || {}) };
-    if (ctwaClid) customData.ctwa_clid = ctwaClid;
 
     const event: Record<string, unknown> = {
         event_name: input.eventName,
@@ -196,12 +221,15 @@ export async function sendMetaCapiEvent(
         body.test_event_code = testEventCode;
     }
 
-    const url = `https://graph.facebook.com/${metaCapiApiVersion()}/${META_PIXEL_ID}/events?access_token=${encodeURIComponent(accessToken)}`;
+    const url = `https://graph.facebook.com/${metaCapiApiVersion()}/${META_PIXEL_ID}/events`;
 
     try {
         const res = await fetch(url, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${accessToken}`,
+            },
             body: JSON.stringify(body),
         });
         const json = await res.json().catch(() => ({}));
