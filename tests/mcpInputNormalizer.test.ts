@@ -6,6 +6,7 @@ import {
     normalizeCatalogArgs,
     normalizeCreateEventQuoteArgs,
     normalizeGetActiveQuoteArgs,
+    normalizeCancelDraftQuoteArgs,
     normalizeMcpItems,
     normalizeUpdateEventQuoteArgs,
 } from '@/lib/mcp/mcpInputNormalizer';
@@ -179,5 +180,22 @@ describe('mcpInputNormalizer', () => {
         expect(findComunaMatch(comunas, 'ViñaDelMar')?.id).toBe('2');
         expect(findComunaMatch(comunas, 'San Pedro de Melipilla')?.id).toBe('3');
         expect(findComunaMatch(comunas, 'Santiago Centro')?.id).toBe('4');
+    });
+
+    it('normaliza argumentos de cancel_event_quote_draft con alias en español y motivo por defecto', () => {
+        const res = normalizeCancelDraftQuoteArgs({
+            enlace: 'https://cocktailsontap.cl/cotizar/abc123xyz',
+            celular: '+56 9 8888 7777',
+            correo: 'CLIENTE@Test.CL',
+            motivo: 'Se suspendió la fiesta',
+        });
+        expect(res.token).toBe('abc123xyz');
+        expect(res.phone).toBe('+56 9 8888 7777');
+        expect(res.email).toBe('cliente@test.cl');
+        expect(res.reason).toBe('Se suspendió la fiesta');
+
+        const fallback = normalizeCancelDraftQuoteArgs({ codigo: 'tok777' });
+        expect(fallback.token).toBe('tok777');
+        expect(fallback.reason).toBe('Cliente desistió por WhatsApp');
     });
 });

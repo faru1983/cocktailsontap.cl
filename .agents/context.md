@@ -41,6 +41,11 @@
 
 ## Ultimos Cambios
 
+### 13-12-2026 — Nueva herramienta MCP `cancel_event_quote_draft` (cancelación segura solo de borradores)
+- **[`lib/mcp/mcpInputNormalizer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/mcpInputNormalizer.ts), [`lib/mcp/cocktailsMcpServer.ts`](file:///c:/Webs/cocktailsontap.cl/lib/mcp/cocktailsMcpServer.ts) y [`tests/mcpInputNormalizer.test.ts`](file:///c:/Webs/cocktailsontap.cl/tests/mcpInputNormalizer.test.ts):**
+  - Agregada la herramienta MCP `cancel_event_quote_draft` con normalización tolerante (`normalizeCancelDraftQuoteArgs`, alias en español/inglés) para cancelar cotizaciones de evento únicamente en estado `draft` cuando un cliente desiste por WhatsApp, deteniendo los recordatorios web de 20 y 6 días y actualizando `lifecycle_stage` vía `markClientsLostIfNoActiveOrWonQuotes`.
+  - Bloqueo estricto para reservas `confirmed`/`completed` y ventas directas de barriles (jamás modifica reservas confirmadas ni eventos de Google Calendar).
+
 ### 12-12-2026 (6) — Fix carga y propagación de `glassware_quantity` y `glassware_cost` en `/cotizar/[token]`, correos, admin, Calendar, export y MCP
 - **Carga pública y vista `/cotizar/[token]` ([`publicQuoteLoader.ts`](file:///c:/Webs/cocktailsontap.cl/lib/services/publicQuoteLoader.ts), [`EventQuoteView.tsx`](file:///c:/Webs/cocktailsontap.cl/components/quote/EventQuoteView.tsx)):**
   - Agregadas `glassware_quantity` y `glassware_cost` a `PUBLIC_QUOTE_SELECT` para que `/cotizar/[token]` y `/cotizar/[token]/reservar` muestren y restauren el cobro adicional de vasos desechables.

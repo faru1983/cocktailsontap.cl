@@ -722,6 +722,22 @@ export function normalizeGetActiveQuoteArgs(raw: AnyRecord): {
     };
 }
 
+export function normalizeCancelDraftQuoteArgs(raw: AnyRecord): {
+    token?: string;
+    phone?: string;
+    email?: string;
+    reason: string;
+} {
+    const rawToken = pickString([raw], ['token', 'url', 'enlace', 'link', 'codigo', 'code']);
+    const rawReason = pickString([raw], ['reason', 'motivo', 'razon', 'comentario', 'note']);
+    return {
+        token: rawToken ? extractQuoteToken(rawToken) : undefined,
+        phone: pickString([raw], ['phone', 'telefono', 'celular']),
+        email: normalizeMcpEmail(pickString([raw], ['email', 'correo', 'mail'])),
+        reason: rawReason?.slice(0, 300) || 'Cliente desistió por WhatsApp',
+    };
+}
+
 export function normalizeCreateDirectSaleArgs(
     raw: AnyRecord,
     ctx: { contactPhone?: string } = {}

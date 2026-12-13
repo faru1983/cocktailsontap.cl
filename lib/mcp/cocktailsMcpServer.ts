@@ -18,6 +18,7 @@ import { validateConfirmNowState } from '@/lib/confirmNowValidation';
 import { normalizeQuoteSource } from '@/lib/quoteSource';
 import { createQuoteCore } from '@/lib/services/createQuoteCore';
 import { updateDraftQuoteCore } from '@/lib/services/updateDraftQuoteCore';
+import { markClientsLostIfNoActiveOrWonQuotes } from '@/lib/services/clientLifecycleService';
 import { syncMcpEventQuoteToDeskcomm } from '@/lib/services/deskcommService';
 import {
     type RawMcpItem,
@@ -30,6 +31,7 @@ import {
     normalizeCreateDirectSaleArgs,
     normalizeAvailabilityArgs,
     normalizeGetActiveQuoteArgs,
+    normalizeCancelDraftQuoteArgs,
 } from '@/lib/mcp/mcpInputNormalizer';
 
 /** Ejecuta la sincronización hacia DeskcommCRM en segundo plano para evitar timeouts en el cliente MCP. */
@@ -1890,6 +1892,161 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 });
             } catch (err) {
                 return errorResult(err instanceof Error ? err.message : 'Error consultando cotización activa');
+            }
+        }
+    );
+
+    server.registerTool(
+        'cancel_event_quote_draft',
+        {
+            description:
+                'Cancela una cotización de evento en estado borrador (draft) cuando el cliente avisa que no realizará el evento, frenando recordatorios web. NUNCA cancela reservas ya confirmadas (status confirmed/completed).',
+            inputSchema: z.looseObject({
+                token: z.string().optional(),
+                phone: z.string().optional(),
+                email: z.string().optional(),
+                reason: z.string().optional(),
+            }),
+            annotations: { destructiveHint: false, idempotentHint: true },
+        },
+        async (rawArgs) => {
+            try {
+                const args = normalizeCancelDraftQuoteArgs(rawArgs);
+                const db = createServerClient();
+                const selectFields = 'id, token, status, service_type, client_id, comments';
+
+                let row: Record<string, unknown> | null = null;
+
+                if (args.token) {
+                    const { data } = await db
+                        .from('quotes')
+                        .select(selectFields)
+                        .eq('token', args.token)
+                        .maybeSingle();
+                    if (data) row = data as Record<string, unknown>;
+                }
+
+                if (!row) {
+                    const phoneNorm = normalizeContactPhone(args.phone) ?? normalizeContactPhone(ctx.contactPhone);
+                    const emailNorm = (args.email ?? '').trim().toLowerCase() || null;
+                    if (!phoneNorm && !emailNorm) {
+                        return okResult({
+                            cancelled: false,
+                            found: false,
+                            reason: 'Sin token, teléfono ni correo para identificar la cotización.',
+                        });
+                    }
+
+                    const orFilters: string[] = [];
+                    if (phoneNorm) {
+                        const digits = phoneNorm.replace(/[^\d]/g, '');
+                        orFilters.push(`client_phone.eq.${phoneNorm}`);
+                        if (digits && digits !== phoneNorm) orFilters.push(`client_phone.eq.${digits}`);
+                    }
+                    if (emailNorm) {
+                        orFilters.push(`client_email.ilike.${emailNorm}`);
+                    }
+
+                    const { data } = await db
+                        .from('quotes')
+                        .select(selectFields)
+                        .eq('service_type', 'event')
+                        .in('status', ['draft', 'confirmed'])
+                        .or(orFilters.join(','))
+                        .order('updated_at', { ascending: false })
+                        .limit(5);
+
+                    if (data && data.length > 0) {
+                        const latestDraft = data.find((q) => q.status === 'draft');
+                        row = (latestDraft ?? data[0]) as Record<string, unknown>;
+                    }
+                }
+
+                if (!row) {
+                    return okResult({ cancelled: false, found: false });
+                }
+
+                const quoteId = String(row.id ?? '');
+                const token = String(row.token ?? '');
+                const status = String(row.status ?? '');
+                const serviceType = String(row.service_type ?? '');
+
+                if (serviceType !== 'event') {
+                    return errorResult('Esta herramienta solo cancela borradores de eventos, no pedidos de barriles desechables.');
+                }
+
+                if (status === 'cancelled') {
+                    return okResult({
+                        cancelled: true,
+                        alreadyCancelled: true,
+                        quoteId,
+                        token,
+                        status: 'cancelled',
+                    });
+                }
+
+                if (status !== 'draft') {
+                    return okResult({
+                        cancelled: false,
+                        found: true,
+                        quoteId,
+                        token,
+                        status,
+                        isConfirmedReservation: status === 'confirmed',
+                        error: 'Esta reserva ya está confirmada o cerrada y no puede cancelarse automáticamente. Derivar obligatoriamente a atención humana.',
+                    });
+                }
+
+                const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
+                const note = `[${stamp}] Borrador cancelado vía WhatsApp (Pipe): ${args.reason}`;
+                const existingComments = typeof row.comments === 'string' && row.comments.trim() ? row.comments.trim() : '';
+                const nextComments = existingComments ? `${existingComments}\n${note}` : note;
+
+                const { data: updated, error: updateErr } = await db
+                    .from('quotes')
+                    .update({
+                        status: 'cancelled',
+                        comments: nextComments,
+                        updated_at: new Date().toISOString(),
+                    })
+                    .eq('id', quoteId)
+                    .eq('status', 'draft')
+                    .select('id, status')
+                    .maybeSingle();
+
+                if (updateErr) {
+                    return errorResult(`No se pudo cancelar el borrador: ${updateErr.message}`);
+                }
+
+                if (!updated) {
+                    return okResult({
+                        cancelled: false,
+                        found: true,
+                        quoteId,
+                        token,
+                        error: 'La cotización ya no estaba en estado draft al intentar cancelarla.',
+                    });
+                }
+
+                const clientId = typeof row.client_id === 'string' ? row.client_id : null;
+                if (clientId) {
+                    await markClientsLostIfNoActiveOrWonQuotes([clientId], {
+                        reason: `Borrador cancelado vía WhatsApp: ${args.reason}`,
+                        source: 'whatsapp',
+                    }).catch((err) => {
+                        console.error('[cancel_event_quote_draft] Error actualizando lifecycle_stage:', err);
+                    });
+                }
+
+                return okResult({
+                    cancelled: true,
+                    quoteId,
+                    token,
+                    previousStatus: 'draft',
+                    newStatus: 'cancelled',
+                });
+            } catch (err) {
+                return errorResult(err instanceof Error ? err.message : 'Error cancelando borrador de cotización');
             }
         }
     );
