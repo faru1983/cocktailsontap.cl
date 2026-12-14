@@ -31,6 +31,12 @@
   - Campo opcional `source` (`web` | `admin` | `whatsapp`) → columna `quotes.source`.
 - **Admin** = canal real (wizard manual / teléfono): misma creación vía `createQuoteCore` + CAPI.
 
+## Comunas ambiguas en el MCP (`lib/mcp/mcpInputNormalizer.ts`)
+
+- `findComunaAlternatives()` detecta cuando el texto del cliente calza con más de una comuna: **Florida** (`La Florida` RM / `Florida` Biobío), **Pinto** (`Pinto` Ñuble / `María Pinto` RM) y **Paine** (`Paine` RM / `Torres del Paine` Magallanes).
+- Las 4 tools MCP con comuna (`get_catalog_and_delivery`, `calculate_event_proposal`, `create_event_quote_or_reservation`, `update_event_quote`) **asumen la opción con cobertura de eventos (RM primero)** y devuelven `ambiguousComuna` (`options`, `assumed`, `note`) para que `Pipe` re-confirme con el cliente con sus propias palabras antes de descartar el lead. Nunca se concluye "sin cobertura" por un nombre ambiguo.
+- Caso real que motivó la regla: lead de Meta que respondió "Florida" y fue marcado `Perdido` (13-12-2026).
+
 ## Identidad + ciclo de vida CRM
 
 - Tabla `clients` (UUID = persona / CAPI `external_id`). Matching vía `client_identifiers`.
