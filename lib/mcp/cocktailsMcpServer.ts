@@ -23,6 +23,7 @@ import { syncMcpEventQuoteToDeskcomm } from '@/lib/services/deskcommService';
 import {
     type RawMcpItem,
     findComunaMatch,
+    findComunaAlternatives,
     normalizeText,
     normalizeCatalogArgs,
     normalizeCalculateProposalArgs,
@@ -85,6 +86,7 @@ import {
 import { formatCurrency } from '@/lib/utils';
 import { resolveProductVariant } from '@/lib/catalogPricing';
 import type { CocktailForWizard, Comuna, WizardState } from '@/lib/types';
+import { DEFAULT_REGION_CODE } from '@/lib/types';
 
 // Lock en memoria (15s) para prevenir duplicaciones por llamadas paralelas del LLM en el mismo turno
 const IN_FLIGHT_QUOTE_CREATES = new Map<string, number>();
@@ -235,6 +237,55 @@ function resolveMcpItemsAgainstCatalog(
 
 function findComuna(comunas: Comuna[], query?: string): Comuna | undefined {
     return findComunaMatch(comunas, query);
+}
+
+type ComunaAmbiguity = {
+    /** Comunas que el texto del cliente puede estar nombrando. */
+    options: { comuna: string; region: string; events: boolean }[];
+    /** Comuna asumida por defecto (siempre la que tiene cobertura de eventos; RM primero). */
+    assumed: string;
+    note: string;
+};
+
+/**
+ * Resuelve la comuna tolerando nombres ambiguos ("Florida" = La Florida RM / Florida Biobío).
+ * Cuando hay más de una comuna posible asume la que tiene cobertura de eventos (RM primero) y
+ * devuelve la instrucción para que el agente lo reconfirme con el cliente, en vez de descartar el lead.
+ */
+function resolveComunaWithAlternatives(
+    comunas: Comuna[],
+    regions: { code: string; isActive: boolean; availableForEvents: boolean }[],
+    query?: string
+): { matched: Comuna | undefined; ambiguity: ComunaAmbiguity | null } {
+    const matched = findComunaMatch(comunas, query);
+    const alternatives = findComunaAlternatives(comunas, query);
+    if (alternatives.length < 2) return { matched, ambiguity: null };
+
+    const hasEvents = (c: Comuna) => {
+        const region = regions.find((r) => r.code === c.regionCode);
+        return Boolean(region?.isActive && region?.availableForEvents);
+    };
+    const covered = alternatives.filter(hasEvents);
+    const preferred = covered.find((c) => c.regionCode === DEFAULT_REGION_CODE) ?? covered[0] ?? matched;
+    if (!preferred) return { matched, ambiguity: null };
+
+    const options = alternatives.map((c) => ({
+        comuna: c.name,
+        region: c.regionShortName,
+        events: hasEvents(c),
+    }));
+    const shown = options
+        .map((o) => `${o.comuna} (${o.region}${o.events ? ', con cobertura de eventos' : ', sin cobertura de eventos'})`)
+        .join(' o ');
+
+    return {
+        matched: preferred,
+        ambiguity: {
+            options,
+            assumed: preferred.name,
+            note: `"${(query ?? '').trim()}" calza con más de una comuna: ${shown}. Se asumió ${preferred.name} (${preferred.regionShortName}). Confírmalo con el cliente en UNA pregunta breve y con tus propias palabras, nombrando la comuna y la región que asumiste (ej.: "solo para no equivocarme, ¿te refieres a ${preferred.name}, en ${preferred.regionShortName}?"). No descartes el lead ni digas que no hay cobertura sin esa confirmación.`,
+        },
+    };
 }
 
 function normalizeContactPhone(phone?: string | null): string | undefined {
@@ -566,7 +617,8 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
 
                 const activeComunas = catalog.comunas.filter((c) => c.isActive);
                 const eventRegions = getActiveEventRegionNames(catalog.regions);
-                const matchedComuna = findComuna(activeComunas, args.comuna);
+                const comunaResolution = resolveComunaWithAlternatives(activeComunas, catalog.regions, args.comuna);
+                const matchedComuna = comunaResolution.matched;
 
                 let deliveryLookup: Record<string, unknown> | null = null;
                 if (args.comuna) {
@@ -633,6 +685,9 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                                       blueExpressRates: catalog.blueExpressRates,
                                       blueExpressTransitDays: catalog.blueExpressTransitDays,
                                   }
+                                : {}),
+                            ...(comunaResolution.ambiguity
+                                ? { ambiguousComuna: comunaResolution.ambiguity }
                                 : {}),
                         };
                     } else {
@@ -732,7 +787,12 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 }
                 const args = norm.data;
                 const catalog = await fetchAllProductData();
-                const matchedComuna = findComuna(catalog.comunas.filter((c) => c.isActive), args.comuna);
+                const comunaResolution = resolveComunaWithAlternatives(
+                    catalog.comunas.filter((c) => c.isActive),
+                    catalog.regions,
+                    args.comuna
+                );
+                const matchedComuna = comunaResolution.matched;
                 const matchedRegion = matchedComuna
                     ? catalog.regions.find((r) => r.code === matchedComuna.regionCode)
                     : undefined;
@@ -878,6 +938,9 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                     estimate,
                     exactSummary,
                     ...(args.serviceType === 'event' ? { minLiters: regionMinLiters } : {}),
+                    ...(comunaResolution.ambiguity
+                        ? { ambiguousComuna: comunaResolution.ambiguity }
+                        : {}),
                     resolvedComuna: matchedComuna
                         ? {
                               name: matchedComuna.name,
@@ -982,10 +1045,12 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 parsed.data.items = resolvedItemsRes.resolved;
 
                 const eventRegions = getActiveEventRegionNames(catalog.regions);
-                const matchedComuna = findComuna(
+                const comunaResolution = resolveComunaWithAlternatives(
                     catalog.comunas.filter((c) => c.isActive),
+                    catalog.regions,
                     parsed.data.client.comuna
                 );
+                const matchedComuna = comunaResolution.matched;
                 let regionMinLiters = resolveRegionEventMinLiters(null);
                 if (matchedComuna) {
                     const region = catalog.regions.find((r) => r.code === matchedComuna.regionCode);
@@ -1152,7 +1217,12 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                         result.token,
                         result.status ?? 'draft',
                         finalTotalClp,
-                        { crmLeadSynced: crmSyncScheduled }
+                        {
+                            crmLeadSynced: crmSyncScheduled,
+                            ...(comunaResolution.ambiguity
+                                ? { ambiguousComuna: comunaResolution.ambiguity }
+                                : {}),
+                        }
                     )
                 );
             } catch (err) {
@@ -1249,6 +1319,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 }
 
                 let nextComuna: { comuna_name: string; region_name: string } | undefined;
+                let comunaAmbiguity: ComunaAmbiguity | null = null;
                 let regionMinLiters = resolveEventMinLiters({
                     comunaName: existingQuote.comuna_name,
                     regionCode: existingQuote.region_name,
@@ -1258,7 +1329,9 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                 if (args.comuna?.trim()) {
                     const activeComunas = catalog.comunas.filter((c) => c.isActive);
                     const eventRegions = getActiveEventRegionNames(catalog.regions);
-                    const matchedComuna = findComuna(activeComunas, args.comuna);
+                    const comunaResolution = resolveComunaWithAlternatives(activeComunas, catalog.regions, args.comuna);
+                    const matchedComuna = comunaResolution.matched;
+                    comunaAmbiguity = comunaResolution.ambiguity;
                     if (!matchedComuna) {
                         return errorResult(
                             `Comuna no encontrada: "${args.comuna}". Verifica la ortografía o confirma si pertenece a las regiones habilitadas (${eventRegions.join(', ') || 'consultar'}).`
@@ -1404,6 +1477,7 @@ export function createCocktailsMcpServer(ctx: CocktailsMcpContext = {}): McpServ
                         totalCocktails: updatedCocktails,
                     }),
                     url: `${SITE_URL}/cotizar/${token}`,
+                    ...(comunaAmbiguity ? { ambiguousComuna: comunaAmbiguity } : {}),
                 });
             } catch (err) {
                 return errorResult(err instanceof Error ? err.message : 'Error actualizando cotización de evento');

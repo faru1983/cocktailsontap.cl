@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     findComunaMatch,
+    findComunaAlternatives,
     normalizeAvailabilityArgs,
     normalizeCalculateProposalArgs,
     normalizeCatalogArgs,
@@ -180,6 +181,26 @@ describe('mcpInputNormalizer', () => {
         expect(findComunaMatch(comunas, 'ViñaDelMar')?.id).toBe('2');
         expect(findComunaMatch(comunas, 'San Pedro de Melipilla')?.id).toBe('3');
         expect(findComunaMatch(comunas, 'Santiago Centro')?.id).toBe('4');
+    });
+
+    it('marca como ambigua la comuna cuando el nombre corto choca con otra comuna (Florida -> La Florida / Florida)', () => {
+        const comunas = [
+            { id: 'bio', name: 'Florida' },
+            { id: 'rm', name: 'La Florida' },
+            { id: 'paine', name: 'Paine' },
+            { id: 'torres', name: 'Torres del Paine' },
+            { id: 'nuble', name: 'Pinto' },
+            { id: 'maria', name: 'María Pinto' },
+            { id: 'prov', name: 'Providencia' },
+        ];
+
+        expect(findComunaAlternatives(comunas, 'Florida').map((c) => c.id)).toEqual(['bio', 'rm']);
+        expect(findComunaAlternatives(comunas, 'Pinto').map((c) => c.id)).toEqual(['nuble', 'maria']);
+        expect(findComunaAlternatives(comunas, 'Paine').map((c) => c.id)).toEqual(['paine', 'torres']);
+        expect(findComunaAlternatives(comunas, 'La Florida')).toEqual([]);
+        expect(findComunaAlternatives(comunas, 'Florida, Región del Biobío').map((c) => c.id)).toEqual(['bio', 'rm']);
+        expect(findComunaAlternatives(comunas, 'Providencia')).toEqual([]);
+        expect(findComunaAlternatives(comunas, 'Ñuñoa')).toEqual([]);
     });
 
     it('normaliza argumentos de cancel_event_quote_draft con alias en español y motivo por defecto', () => {

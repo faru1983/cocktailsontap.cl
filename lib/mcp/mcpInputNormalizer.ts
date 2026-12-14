@@ -69,6 +69,27 @@ export function findComunaMatch<T extends { name: string }>(comunas: T[], query?
     return undefined;
 }
 
+/**
+ * Comunas que también calzan con el texto del cliente cuando la coincidencia principal no es
+ * concluyente: "Florida" (La Florida RM / Florida Biobío), "Pinto" (Pinto Ñuble / María Pinto RM),
+ * "Paine" (Paine RM / Torres del Paine Magallanes).
+ *
+ * Devuelve `[]` cuando no hay ambigüedad (incluye siempre la coincidencia principal cuando la hay).
+ */
+export function findComunaAlternatives<T extends { name: string }>(comunas: T[], query?: string): T[] {
+    const matched = findComunaMatch(comunas, query);
+    if (!matched || !query?.trim()) return [];
+    const rawFirst = query.includes(',') ? query.split(',')[0] : query;
+    const needles = Array.from(new Set([normalizeText(query), normalizeText(rawFirst)].filter(Boolean)));
+    const matchedNorm = normalizeText(matched.name);
+    const alternatives = comunas.filter((c) => {
+        const nameNorm = normalizeText(c.name);
+        if (!nameNorm || nameNorm === matchedNorm) return false;
+        return needles.some((needle) => new RegExp(`(^|\\s)${escapeRegExp(needle)}(\\s|$)`).test(nameNorm));
+    });
+    return alternatives.length > 0 ? [matched, ...alternatives] : [];
+}
+
 function normalizeFieldKey(key: string): string {
     return normalizeText(key).replace(/[\s_-]+/g, '');
 }
