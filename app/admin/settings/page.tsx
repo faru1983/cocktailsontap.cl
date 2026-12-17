@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import { createServerClient } from '@/lib/supabaseServer';
 import { requireAdmin } from '@/lib/adminAuth';
 import SettingsClient from './SettingsClient';
@@ -6,11 +7,9 @@ type SearchParams = Promise<{ tab?: string }>;
 
 async function getSettings() {
     const db = createServerClient();
-    const [settingsRes, eventRes, regionsRes, comunasRes, siteSettingsRes] = await Promise.all([
+    const [settingsRes, eventRes, siteSettingsRes] = await Promise.all([
         db.from('admin_settings').select('key, value'),
         db.from('event_types').select('*').order('display_order', { ascending: true }),
-        db.from('regions').select('*').order('display_order', { ascending: true }),
-        db.from('comunas').select('*').order('display_order', { ascending: true }),
         db.from('site_settings').select('*').order('category', { ascending: true })
     ]);
 
@@ -23,8 +22,6 @@ async function getSettings() {
         reviewTemplate: map['review_template'] || '',
         reviewLink: map['review_link'] || '',
         eventTypes: eventRes.data || [],
-        regions: regionsRes.data || [],
-        comunas: comunasRes.data || [],
         siteSettings: siteSettingsRes.data || []
     };
 }
@@ -32,6 +29,9 @@ async function getSettings() {
 export default async function SettingsPage({ searchParams }: { searchParams: SearchParams }) {
     await requireAdmin();
     const { tab } = await searchParams;
+    if (tab === 'cobertura' || tab === 'comunas') {
+        redirect('/admin/cobertura');
+    }
     const data = await getSettings();
     return <SettingsClient {...data} initialTab={tab} />;
 }

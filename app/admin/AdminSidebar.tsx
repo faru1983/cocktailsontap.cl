@@ -19,6 +19,7 @@ import {
     Bell,
     Megaphone,
     Download,
+    MapPin,
     Settings,
     LogOut,
     Menu,
@@ -76,6 +77,7 @@ const navGroups: NavGroup[] = [
             { href: '/admin/gastos', label: 'Gastos', icon: Banknote },
             { href: '/admin/estadisticas', label: 'Estadísticas', shortLabel: 'Stats', icon: BarChart3 },
             { href: '/admin/exportar', label: 'Exportar', icon: Download },
+            { href: '/admin/cobertura', label: 'Cobertura', icon: MapPin },
             { href: '/admin/settings', label: 'Configuración', icon: Settings },
         ],
     },
@@ -193,7 +195,7 @@ export default function AdminSidebar({ role = 'admin' }: { role?: AdminRole }) {
 
     const sidebarContent = (
         <>
-            <div className="px-4 py-5 border-b border-admin-border flex items-center justify-between gap-2">
+            <div className="px-4 py-3.5 border-b border-admin-border flex items-center justify-between gap-2 shrink-0">
                 <Link href={role === 'staff' ? '/admin/agenda' : '/admin'} className="flex items-center gap-2.5 no-underline min-w-0">
                     <div className="w-9 h-9 rounded-xl bg-admin-accent-soft text-admin-accent flex items-center justify-center shrink-0">
                         <Martini size={18} aria-hidden="true" />
@@ -218,10 +220,10 @@ export default function AdminSidebar({ role = 'admin' }: { role?: AdminRole }) {
                 </div>
             </div>
 
-            <nav aria-label="Navegación principal" className="flex-1 px-3 py-4 space-y-5 overflow-y-auto hide-scrollbar">
+            <nav aria-label="Navegación principal" className="flex-1 flex flex-col px-3 py-3 space-y-3 [@media(min-height:900px)]:space-y-4 overflow-y-auto hide-scrollbar">
                 {visibleNavGroups.map((group) => (
                     <div key={group.title}>
-                        <div className="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-admin-muted">
+                        <div className="px-3 mb-1 text-[10px] font-semibold uppercase tracking-wider text-admin-muted">
                             {group.title}
                         </div>
                         <div className="space-y-0.5">
@@ -233,7 +235,7 @@ export default function AdminSidebar({ role = 'admin' }: { role?: AdminRole }) {
                                     <Link
                                         key={item.href}
                                         href={item.href}
-                                        className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors text-[13px] no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
+                                        className={`flex items-center gap-3 px-3 py-1.5 [@media(min-height:900px)]:py-2 rounded-xl transition-colors text-[13px] no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
                                             isActive
                                                 ? 'bg-admin-accent-soft text-admin-accent font-semibold'
                                                 : 'bg-transparent text-admin-fg-secondary font-medium hover:text-admin-fg hover:bg-admin-elevated'
@@ -251,36 +253,36 @@ export default function AdminSidebar({ role = 'admin' }: { role?: AdminRole }) {
                         </div>
                     </div>
                 ))}
-            </nav>
 
-            <div className="p-3 border-t border-admin-border space-y-2">
-                {!isStandalone && (installPrompt || isIosSafari) && (
-                    <div className="space-y-1.5">
+                <div className="mt-auto pt-3 border-t border-admin-border space-y-2">
+                    {!isStandalone && (installPrompt || isIosSafari) && (
+                        <div className="space-y-1.5">
+                            <button
+                                type="button"
+                                onClick={handleInstallClick}
+                                className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-admin-accent-soft hover:opacity-90 border border-admin-border rounded-xl text-admin-accent text-xs font-semibold transition-opacity cursor-pointer"
+                            >
+                                <Smartphone size={15} aria-hidden="true" /> Instalar App
+                            </button>
+                            {showIosHint && (
+                                <p className="text-[11px] text-admin-muted text-center leading-snug px-1">
+                                    Toca <strong className="text-admin-fg">Compartir</strong> en Safari y elige{' '}
+                                    <strong className="text-admin-fg">“Agregar a inicio”</strong>.
+                                </p>
+                            )}
+                        </div>
+                    )}
+
+                    <form action={adminLogout}>
                         <button
-                            type="button"
-                            onClick={handleInstallClick}
-                            className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-admin-accent-soft hover:opacity-90 border border-admin-border rounded-xl text-admin-accent text-xs font-semibold transition-opacity cursor-pointer"
+                            type="submit"
+                            className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-transparent hover:bg-rose-500/10 border border-admin-border hover:border-rose-500/25 rounded-xl text-rose-600 admin-dark:text-rose-400 text-xs font-semibold transition-colors cursor-pointer"
                         >
-                            <Smartphone size={15} aria-hidden="true" /> Instalar App
+                            <LogOut size={15} aria-hidden="true" /> Cerrar Sesión
                         </button>
-                        {showIosHint && (
-                            <p className="text-[11px] text-admin-muted text-center leading-snug px-1">
-                                Toca <strong className="text-admin-fg">Compartir</strong> en Safari y elige{' '}
-                                <strong className="text-admin-fg">“Agregar a inicio”</strong>.
-                            </p>
-                        )}
-                    </div>
-                )}
-
-                <form action={adminLogout}>
-                    <button
-                        type="submit"
-                        className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-transparent hover:bg-rose-500/10 border border-admin-border hover:border-rose-500/25 rounded-xl text-rose-600 admin-dark:text-rose-400 text-xs font-semibold transition-colors cursor-pointer"
-                    >
-                        <LogOut size={15} aria-hidden="true" /> Cerrar Sesión
-                    </button>
-                </form>
-            </div>
+                    </form>
+                </div>
+            </nav>
         </>
     );
 

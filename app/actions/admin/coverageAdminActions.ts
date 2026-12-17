@@ -53,6 +53,7 @@ export async function deleteEventType(id: string) {
 
 // ── Cobertura (regiones / comunas) ───────────────────────────────────────
 function revalidateCoveragePaths() {
+    revalidatePath('/admin/cobertura');
     revalidatePath('/admin/settings');
     revalidatePath('/cotizar');
     revalidatePath('/eventos');

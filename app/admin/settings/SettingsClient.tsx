@@ -15,7 +15,6 @@ import {
 } from '@/app/actions/admin/coverageAdminActions';
 import { EVENT_CAPACITY_SETTING_KEY, parseEventCapacityConfig } from '@/lib/eventCapacity';
 import Modal from '@/components/admin/Modal';
-import CoverageSettings from '@/components/admin/CoverageSettings';
 import NumberInput from '@/components/admin/ui/NumberInput';
 import { adminTabHref, isUnmodifiedLeftClick, parseAdminTab, replaceAdminTab } from '@/lib/adminTabUrl';
 import { 
@@ -24,8 +23,8 @@ import {
 } from 'lucide-react';
 import { ICON_CATALOG, renderIconFromKey } from '@/lib/icons';
 
-type Tab = 'review' | 'events' | 'cobertura' | 'system';
-const TAB_IDS = ['review', 'events', 'cobertura', 'system'] as const;
+type Tab = 'review' | 'events' | 'system';
+const TAB_IDS = ['review', 'events', 'system'] as const;
 const DEFAULT_TAB: Tab = 'review';
 
 export default function SettingsClient({ 
@@ -33,8 +32,6 @@ export default function SettingsClient({
     reviewTemplate, 
     reviewLink, 
     eventTypes: initialEventTypes, 
-    regions,
-    comunas,
     siteSettings,
     initialTab,
 }: { 
@@ -42,14 +39,11 @@ export default function SettingsClient({
     reviewTemplate: string; 
     reviewLink: string; 
     eventTypes: any[]; 
-    regions: any[];
-    comunas: any[]; 
     siteSettings: any[];
     initialTab?: string;
 }) {
     const [tab, setTabState] = useState<Tab>(() => {
-        const normalized = initialTab === 'comunas' ? 'cobertura' : initialTab;
-        return parseAdminTab(normalized, TAB_IDS, DEFAULT_TAB);
+        return parseAdminTab(initialTab, TAB_IDS, DEFAULT_TAB);
     });
     const setTab = (next: Tab) => {
         setTabState(next);
@@ -178,7 +172,6 @@ export default function SettingsClient({
                     { id: 'review' as const, label: 'Post-Venta' },
                     { id: 'events' as const, label: 'Eventos' },
                     { id: 'system' as const, label: 'Cerebro Central' },
-                    { id: 'cobertura' as const, label: 'Cobertura' },
                 ].map((t) => (
                     <Link
                         key={t.id}
@@ -388,23 +381,6 @@ export default function SettingsClient({
                         </div>
                         </div>
                     </div>
-                )}
-
-                {/* ─── TAB: COBERTURA ────────────────────────────────────────────────── */}
-                {tab === 'cobertura' && (
-                    <CoverageSettings
-                        regions={regions}
-                        comunas={comunas}
-                        blueExpressRates={
-                            siteSettings.find((s: { key: string }) => s.key === 'blue_express_home_rates')?.value
-                        }
-                        blueExpressTransitDays={
-                            siteSettings.find((s: { key: string }) => s.key === 'blue_express_transit_days')?.value
-                        }
-                        shippingMethodsConfig={
-                            siteSettings.find((s: { key: string }) => s.key === 'shipping_methods_config')?.value
-                        }
-                    />
                 )}
 
                 {/* ─── TAB: SYSTEM (Cerebro Central) ────────────────────────────────── */}

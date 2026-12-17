@@ -1,13 +1,17 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
+    ArrowLeft,
+    Beer,
     Calendar,
     CalendarCheck,
     Check,
     Clock,
     Copy,
     DollarSign,
+    Edit2,
     Info,
     Lock,
     Package,
@@ -17,10 +21,19 @@ import {
     X,
 } from 'lucide-react';
 import {
+    bulkApplyRegionComunaRate,
+    saveBlueExpressRates,
+    saveBlueExpressTransitDays,
+    saveShippingMethodsSettings,
+    updateQuickRegionField,
+} from '@/app/actions/admin/coverageAdminActions';
+import { formatCurrency } from '@/lib/utils';
+import {
     WEEKDAY_LABELS,
     formatOffsetUnit,
     getFirstAvailableDate,
     getMinSelectableDate,
+    parseShippingMethodsConfig,
     resolveOffsetMode,
     type OffsetDaysMode,
     type ShippingMethodConfig,
@@ -36,30 +49,25 @@ import {
     type BlueExpressDeliveryDaysMode,
     type BlueExpressHomeRates,
     type BlueExpressTransitTimes,
+    type BlueExpressZone,
     getBlueExpressDeliveryDaysMode,
+    parseBlueExpressRates,
+    parseBlueExpressTransitDays,
 } from '@/lib/blueExpress';
 import CurrencyInput from '@/components/admin/ui/CurrencyInput';
 import NumberInput from '@/components/admin/ui/NumberInput';
-import type { AdminRegionRow, AdminComunaRow } from './CoverageSettings';
+import { isUnmodifiedLeftClick } from '@/lib/adminTabUrl';
+import type { AdminRegionRow } from './CoverageSettings';
+
+export type ShippingMethodSlug = 'reparto-propio' | 'blue-express' | 'eventos';
 
 interface Props {
-    config: ShippingMethodsSettings;
-    onChangeConfig: (next: ShippingMethodsSettings) => void;
-    onSaveConfig: () => Promise<void>;
-    isSavingConfig: boolean;
-    hasSavedConfig: boolean;
+    mode?: 'summary' | 'own_direct' | 'blue_express' | 'own_events';
     regions: AdminRegionRow[];
-    comunas: AdminComunaRow[];
-    onBulkApplyRate: (regionId: string, target: 'direct' | 'event', rate: number) => Promise<void>;
-    beRates: BlueExpressHomeRates;
-    onChangeBeRates: (next: BlueExpressHomeRates) => void;
-    onSaveBeRates: () => Promise<void>;
-    isSavingBeRates: boolean;
-    beTransitDays: BlueExpressTransitTimes;
-    onChangeBeTransitDays: (next: BlueExpressTransitTimes) => void;
-    onSaveBeTransitDays: () => Promise<void>;
-    isSavingBeTransitDays: boolean;
-    hasSavedBeTransitDays?: boolean;
+    initialConfig?: ShippingMethodsSettings | string | null;
+    initialBeRates?: BlueExpressHomeRates | string | null;
+    initialBeTransitDays?: BlueExpressTransitTimes | string | null;
+    onSelectMethod?: (slug: ShippingMethodSlug | null) => void;
 }
 
 function formatBlockedDateReadable(dateStr: string): string {
@@ -289,26 +297,34 @@ function AnticipationRuleEditor({
 }
 
 export default function ShippingMethodsCards({
-    config,
-    onChangeConfig,
-    onSaveConfig,
-    isSavingConfig,
-    hasSavedConfig,
-    regions,
-    onBulkApplyRate,
-    beRates,
-    onChangeBeRates,
-    onSaveBeRates,
-    isSavingBeRates,
-    beTransitDays,
-    onChangeBeTransitDays,
-    onSaveBeTransitDays,
-    isSavingBeTransitDays,
-    hasSavedBeTransitDays,
+    mode = 'summary',
+    regions: initialRegions,
+    initialConfig,
+    initialBeRates,
+    initialBeTransitDays,
+    onSelectMethod,
 }: Props) {
+    const [regions, setRegions] = useState<AdminRegionRow[]>(initialRegions);
+    const [config, setConfig] = useState<ShippingMethodsSettings>(() =>
+        parseShippingMethodsConfig(initialConfig)
+    );
+    const [isSavingConfig, setIsSavingConfig] = useState(false);
+    const [hasSavedConfig, setHasSavedConfig] = useState(false);
+
+    const [beRates, setBeRates] = useState<BlueExpressHomeRates>(() =>
+        parseBlueExpressRates(initialBeRates)
+    );
+    const [isSavingBeRates, setIsSavingBeRates] = useState(false);
+
+    const [beTransitDays, setBeTransitDays] = useState<BlueExpressTransitTimes>(() =>
+        parseBlueExpressTransitDays(initialBeTransitDays)
+    );
+    const [isSavingBeTransitDays, setIsSavingBeTransitDays] = useState(false);
+    const [hasSavedBeTransitDays, setHasSavedBeTransitDays] = useState(false);
+
     // ── Bulk Pricing State ───────────────────────────────────────────────────
     const [selectedBulkRegionId, setSelectedBulkRegionId] = useState<string>(() => {
-        return regions.find((r) => r.code === 'RM')?.id || regions[0]?.id || '';
+        return initialRegions.find((r) => r.code === 'RM')?.id || initialRegions[0]?.id || '';
     });
     const [bulkDirectRate, setBulkDirectRate] = useState<number>(4990);
     const [bulkEventRate, setBulkEventRate] = useState<number>(15000);
@@ -319,6 +335,74 @@ export default function ShippingMethodsCards({
     const [directNewBlockedDate, setDirectNewBlockedDate] = useState('');
     const [eventsNewBlockedDate, setEventsNewBlockedDate] = useState('');
     const [beNewBlockedDate, setBeNewBlockedDate] = useState('');
+
+    const onChangeConfig = setConfig;
+    const onChangeBeRates = setBeRates;
+    const onChangeBeTransitDays = setBeTransitDays;
+
+    const onSaveConfig = async () => {
+        setIsSavingConfig(true);
+        try {
+            await saveShippingMethodsSettings(config);
+            setHasSavedConfig(true);
+            setTimeout(() => setHasSavedConfig(false), 3000);
+        } catch (err: unknown) {
+            const message = err instanceof Error ? err.message : 'Error desconocido';
+            alert('Error al guardar métodos de envío: ' + message);
+        } finally {
+            setIsSavingConfig(false);
+        }
+    };
+
+    const onSaveBeRates = async () => {
+        setIsSavingBeRates(true);
+        try {
+            await saveBlueExpressRates(parseBlueExpressRates(beRates));
+        } catch (err: unknown) {
+            const message = err instanceof Error ? err.message : 'Error desconocido';
+            alert('Error al guardar tarifas Blue Express: ' + message);
+        } finally {
+            setIsSavingBeRates(false);
+        }
+    };
+
+    const onSaveBeTransitDays = async () => {
+        setIsSavingBeTransitDays(true);
+        try {
+            await saveBlueExpressTransitDays(beTransitDays);
+            setHasSavedBeTransitDays(true);
+            setTimeout(() => setHasSavedBeTransitDays(false), 2500);
+        } catch (err: unknown) {
+            const message = err instanceof Error ? err.message : 'Error desconocido';
+            alert('Error al guardar plazos de tránsito Blue Express: ' + message);
+        } finally {
+            setIsSavingBeTransitDays(false);
+        }
+    };
+
+    const onBulkApplyRate = async (regionId: string, target: 'direct' | 'event', rate: number) => {
+        await bulkApplyRegionComunaRate({ regionId, target, rate });
+    };
+
+    const onToggleRegionCarrier = async (regionId: string, carrier: 'own' | 'blue_express') => {
+        const region = regions.find((r) => r.id === regionId);
+        if (!region) return;
+        const zone: BlueExpressZone | null =
+            carrier === 'blue_express'
+                ? region.blue_express_zone || (region.code === 'RM' ? 'misma_zona' : 'centro')
+                : null;
+        await updateQuickRegionField(regionId, {
+            shipping_carrier: carrier,
+            blue_express_zone: zone,
+        });
+        setRegions((prev) =>
+            prev.map((r) =>
+                r.id === regionId
+                    ? { ...r, shipping_carrier: carrier, blue_express_zone: zone }
+                    : r
+            )
+        );
+    };
 
     const updateMethod = (key: 'own_direct' | 'own_events' | 'blue_express', updates: Partial<ShippingMethodConfig>) => {
         onChangeConfig({
@@ -415,47 +499,390 @@ export default function ShippingMethodsCards({
         };
     }, [config.blue_express, beTransitDays, beDeliveryDaysMode]);
 
+    const formatWeekdaysSummary = (days: number[]) => {
+        if (!days.length) return 'Sin días activos';
+        const order = [1, 2, 3, 4, 5, 6, 0];
+        const sorted = order.filter((d) => days.includes(d));
+        if (sorted.length === 7) return 'Todos los días';
+        if (sorted.length === 6 && !sorted.includes(0)) return 'Lun a Sáb';
+        if (sorted.length === 5 && !sorted.includes(6) && !sorted.includes(0)) return 'Lun a Vie';
+        return sorted.map((d) => WEEKDAY_LABELS[d]).join(', ');
+    };
+
+    const formatRuleSummary = (method: ShippingMethodConfig, defaultMode: OffsetDaysMode) => {
+        const mode = resolveOffsetMode(method, defaultMode);
+        const daysText = formatOffsetUnit(method.minOffsetDays, mode);
+        if (method.cutoffEnabled && method.cutoffTime) {
+            return `${daysText} · Corte ${method.cutoffTime} hrs`;
+        }
+        return daysText;
+    };
+
+    const ownDirectRegions = regions.filter(
+        (r) => r.is_active && r.available_for_direct && r.shipping_carrier !== 'blue_express'
+    );
+    const blueExpressRegions = regions.filter(
+        (r) => r.is_active && r.available_for_direct && r.shipping_carrier === 'blue_express'
+    );
+    const eventRegions = regions.filter((r) => r.is_active && r.available_for_events);
+
+    const editingTitle =
+        mode === 'own_direct'
+            ? config.own_direct.name
+            : mode === 'blue_express'
+              ? config.blue_express.name
+              : mode === 'own_events'
+                ? config.own_events.name
+                : '';
+
+    const editingMethod = mode === 'summary' ? null : mode;
+
     return (
         <div className="space-y-8 animate-in fade-in duration-300">
-            {/* ── Sticky/Top Bar: Guardar Cambios ──────────────────────────────── */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-admin-surface border border-admin-border shadow-xl">
-                <div>
-                    <h3 className="text-admin-fg text-base font-black flex items-center gap-2">
-                        <Truck size={20} className="text-admin-accent" />
-                        Centro de Métodos de Envío
-                    </h3>
-                    <p className="text-admin-fg-secondary text-xs mt-0.5">
-                        Define días operativos, anticipación en días hábiles o corridos, hora de corte, bloqueos y reglas de envío gratis.
-                    </p>
-                </div>
-                <div className="flex items-center gap-3">
-                    {hasSavedConfig && (
-                        <span className="text-xs font-bold text-emerald-700 admin-dark:text-emerald-300 bg-emerald-500/10 px-3 py-1.5 rounded-xl border border-emerald-500/20 flex items-center gap-1.5 animate-fade-in">
-                            <Check size={14} /> Guardado exitoso
-                        </span>
-                    )}
-                    <button
-                        type="button"
-                        onClick={() => void onSaveConfig()}
-                        disabled={isSavingConfig}
-                        className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#E2A049] text-black text-xs font-black uppercase tracking-wider hover:bg-[#d4933d] active:scale-95 transition-all shadow-lg shadow-[#E2A049]/15 disabled:opacity-50 cursor-pointer"
-                    >
-                        {isSavingConfig ? <RefreshCw size={14} className="animate-spin" /> : <Check size={14} />}
-                        {isSavingConfig ? 'Guardando...' : 'Guardar Configuración'}
-                    </button>
-                </div>
-            </div>
-
             {bulkNotice && (
                 <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 admin-dark:text-emerald-300 text-xs font-bold flex items-center gap-2 animate-fade-in">
                     <Check size={16} /> {bulkNotice}
                 </div>
             )}
 
+            {mode === 'summary' ? (
+            <>
+            {/* ═══════════════════════════════════════════════════════════════════ */}
+            {/* BLOQUE 1: VENTA DIRECTA — BARRILES 5L                              */}
+            {/* ═══════════════════════════════════════════════════════════════════ */}
+            <section aria-labelledby="direct-shipping-heading" className="space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-admin-border">
+                    <div className="flex items-center gap-2.5">
+                        <span className="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-700 admin-dark:text-sky-300 flex items-center justify-center">
+                            <Beer size={16} />
+                        </span>
+                        <div>
+                            <h3 id="direct-shipping-heading" className="text-admin-fg text-base font-black">
+                                Despacho Venta Directa (Barriles 5L)
+                            </h3>
+                            <p className="text-admin-fg-secondary text-xs">
+                                Fletes a domicilio para compra online de barriles desechables.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    {/* Resumen: Reparto Propio 5L */}
+                    <div className="bg-admin-surface rounded-2xl border border-admin-border p-5 shadow-lg flex flex-col justify-between gap-5">
+                        <div className="space-y-4">
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="flex items-center gap-3 min-w-0">
+                                    <div className="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-700 admin-dark:text-sky-300 flex items-center justify-center shrink-0">
+                                        <Truck size={19} />
+                                    </div>
+                                    <div className="min-w-0">
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                            <h4 className="text-admin-fg font-black text-base truncate">
+                                                {config.own_direct.name}
+                                            </h4>
+                                            <span
+                                                className={`text-[10px] px-2 py-0.5 rounded-md font-black uppercase tracking-wider ${
+                                                    config.own_direct.isActive
+                                                        ? 'bg-emerald-500/15 text-emerald-700 admin-dark:text-emerald-300'
+                                                        : 'bg-rose-500/15 text-rose-700 admin-dark:text-rose-300'
+                                                }`}
+                                            >
+                                                {config.own_direct.isActive ? 'Activo' : 'Inactivo'}
+                                            </span>
+                                        </div>
+                                        <p className="text-admin-fg-secondary text-xs mt-0.5 line-clamp-1">
+                                            {config.own_direct.description}
+                                        </p>
+                                    </div>
+                                </div>
+                                <Link
+                                    href="/admin/cobertura?tab=metodos&editar=reparto-propio"
+                                    scroll={false}
+                                    onClick={(e) => {
+                                        if (!onSelectMethod || !isUnmodifiedLeftClick(e)) return;
+                                        e.preventDefault();
+                                        onSelectMethod('reparto-propio');
+                                    }}
+                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-admin-elevated hover:bg-[#E2A049] hover:text-black text-admin-fg border border-admin-border text-xs font-black transition-colors shrink-0 no-underline"
+                                >
+                                    <Edit2 size={13} />
+                                    Editar
+                                </Link>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-3 text-xs">
+                                <div className="bg-admin-elevated/60 rounded-xl p-3 border border-admin-border">
+                                    <span className="block text-[10px] font-black uppercase tracking-wider text-admin-muted">
+                                        Días de reparto
+                                    </span>
+                                    <span className="block text-admin-fg font-bold mt-1">
+                                        {formatWeekdaysSummary(config.own_direct.availableWeekdays)}
+                                    </span>
+                                </div>
+                                <div className="bg-admin-elevated/60 rounded-xl p-3 border border-admin-border">
+                                    <span className="block text-[10px] font-black uppercase tracking-wider text-admin-muted">
+                                        Anticipación
+                                    </span>
+                                    <span className="block text-admin-fg font-bold mt-1">
+                                        {formatRuleSummary(config.own_direct, 'calendar')}
+                                    </span>
+                                </div>
+                                <div className="bg-admin-elevated/60 rounded-xl p-3 border border-admin-border">
+                                    <span className="block text-[10px] font-black uppercase tracking-wider text-admin-muted">
+                                        Envío gratis
+                                    </span>
+                                    <span className="block text-admin-fg font-bold mt-1">
+                                        {config.own_direct.freeShippingEnabled &&
+                                        config.own_direct.freeShippingThreshold &&
+                                        config.own_direct.freeShippingThreshold > 0
+                                            ? config.own_direct.freeShippingThresholdType === 'liters'
+                                                ? `Desde ${config.own_direct.freeShippingThreshold} L`
+                                                : `Desde ${formatCurrency(config.own_direct.freeShippingThreshold)}`
+                                            : 'Desactivado'}
+                                    </span>
+                                </div>
+                                <div className="bg-admin-elevated/60 rounded-xl p-3 border border-admin-border">
+                                    <span className="block text-[10px] font-black uppercase tracking-wider text-admin-muted">
+                                        Cobertura y bloqueos
+                                    </span>
+                                    <span className="block text-admin-fg font-bold mt-1">
+                                        {ownDirectRegions.length} región{ownDirectRegions.length === 1 ? '' : 'es'} ·{' '}
+                                        {config.own_direct.blockedDates?.length || 0} bloqueo
+                                        {(config.own_direct.blockedDates?.length || 0) === 1 ? '' : 's'}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Resumen: Blue Express */}
+                    <div className="bg-admin-surface rounded-2xl border border-admin-border p-5 shadow-lg flex flex-col justify-between gap-5">
+                        <div className="space-y-4">
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="flex items-center gap-3 min-w-0">
+                                    <div className="w-10 h-10 rounded-xl bg-violet-500/10 text-violet-700 admin-dark:text-violet-300 flex items-center justify-center shrink-0">
+                                        <Package size={19} />
+                                    </div>
+                                    <div className="min-w-0">
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                            <h4 className="text-admin-fg font-black text-base truncate">
+                                                {config.blue_express.name}
+                                            </h4>
+                                            <span
+                                                className={`text-[10px] px-2 py-0.5 rounded-md font-black uppercase tracking-wider ${
+                                                    config.blue_express.isActive
+                                                        ? 'bg-emerald-500/15 text-emerald-700 admin-dark:text-emerald-300'
+                                                        : 'bg-rose-500/15 text-rose-700 admin-dark:text-rose-300'
+                                                }`}
+                                            >
+                                                {config.blue_express.isActive ? 'Activo' : 'Inactivo'}
+                                            </span>
+                                        </div>
+                                        <p className="text-admin-fg-secondary text-xs mt-0.5 line-clamp-1">
+                                            {config.blue_express.description}
+                                        </p>
+                                    </div>
+                                </div>
+                                <Link
+                                    href="/admin/cobertura?tab=metodos&editar=blue-express"
+                                    scroll={false}
+                                    onClick={(e) => {
+                                        if (!onSelectMethod || !isUnmodifiedLeftClick(e)) return;
+                                        e.preventDefault();
+                                        onSelectMethod('blue-express');
+                                    }}
+                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-admin-elevated hover:bg-[#E2A049] hover:text-black text-admin-fg border border-admin-border text-xs font-black transition-colors shrink-0 no-underline"
+                                >
+                                    <Edit2 size={13} />
+                                    Editar y Tarifas
+                                </Link>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-3 text-xs">
+                                <div className="bg-admin-elevated/60 rounded-xl p-3 border border-admin-border">
+                                    <span className="block text-[10px] font-black uppercase tracking-wider text-admin-muted">
+                                        Entrega en sucursal
+                                    </span>
+                                    <span className="block text-admin-fg font-bold mt-1">
+                                        {formatWeekdaysSummary(config.blue_express.availableWeekdays)}
+                                    </span>
+                                </div>
+                                <div className="bg-admin-elevated/60 rounded-xl p-3 border border-admin-border">
+                                    <span className="block text-[10px] font-black uppercase tracking-wider text-admin-muted">
+                                        Preparación
+                                    </span>
+                                    <span className="block text-admin-fg font-bold mt-1">
+                                        {formatRuleSummary(config.blue_express, 'business')}
+                                    </span>
+                                </div>
+                                <div className="col-span-2 bg-admin-elevated/60 rounded-xl p-3 border border-admin-border">
+                                    <span className="block text-[10px] font-black uppercase tracking-wider text-admin-muted mb-1.5">
+                                        Tarifas vigentes (M 1 barril / L 2–4 barriles) · {blueExpressRegions.length} regiones
+                                    </span>
+                                    <div className="grid grid-cols-3 gap-2 text-[11px]">
+                                        <div>
+                                            <span className="text-admin-muted block">Misma zona</span>
+                                            <span className="text-violet-700 admin-dark:text-violet-300 font-black">
+                                                {formatCurrency(beRates.misma_zona.M)} / {formatCurrency(beRates.misma_zona.L)}
+                                            </span>
+                                        </div>
+                                        <div>
+                                            <span className="text-admin-muted block">Centro</span>
+                                            <span className="text-violet-700 admin-dark:text-violet-300 font-black">
+                                                {formatCurrency(beRates.centro.M)} / {formatCurrency(beRates.centro.L)}
+                                            </span>
+                                        </div>
+                                        <div>
+                                            <span className="text-admin-muted block">Extremo</span>
+                                            <span className="text-violet-700 admin-dark:text-violet-300 font-black">
+                                                {formatCurrency(beRates.extremo.M)} / {formatCurrency(beRates.extremo.L)}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {/* ═══════════════════════════════════════════════════════════════════ */}
+            {/* BLOQUE 2: EVENTOS — MUROS Y DISPENSADORES                          */}
+            {/* ═══════════════════════════════════════════════════════════════════ */}
+            <section aria-labelledby="events-shipping-heading" className="space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-admin-border">
+                    <div className="flex items-center gap-2.5">
+                        <span className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-700 admin-dark:text-amber-300 flex items-center justify-center">
+                            <Calendar size={16} />
+                        </span>
+                        <div>
+                            <h3 id="events-shipping-heading" className="text-admin-fg text-base font-black">
+                                Traslado y Montaje de Eventos
+                            </h3>
+                            <p className="text-admin-fg-secondary text-xs">
+                                Fletes, instalación y retiro de dispensadores portátiles y muros de coctelería.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="bg-admin-surface rounded-2xl border border-admin-border p-5 shadow-lg space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-700 admin-dark:text-amber-300 flex items-center justify-center shrink-0">
+                                <Calendar size={19} />
+                            </div>
+                            <div className="min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                    <h4 className="text-admin-fg font-black text-base truncate">
+                                        {config.own_events.name}
+                                    </h4>
+                                    <span
+                                        className={`text-[10px] px-2 py-0.5 rounded-md font-black uppercase tracking-wider ${
+                                            config.own_events.isActive
+                                                ? 'bg-emerald-500/15 text-emerald-700 admin-dark:text-emerald-300'
+                                                : 'bg-rose-500/15 text-rose-700 admin-dark:text-rose-300'
+                                        }`}
+                                    >
+                                        {config.own_events.isActive ? 'Activo' : 'Inactivo'}
+                                    </span>
+                                </div>
+                                <p className="text-admin-fg-secondary text-xs mt-0.5">
+                                    {config.own_events.description}
+                                </p>
+                            </div>
+                        </div>
+                        <Link
+                            href="/admin/cobertura?tab=metodos&editar=eventos"
+                            scroll={false}
+                            onClick={(e) => {
+                                if (!onSelectMethod || !isUnmodifiedLeftClick(e)) return;
+                                e.preventDefault();
+                                onSelectMethod('eventos');
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-admin-elevated hover:bg-[#E2A049] hover:text-black text-admin-fg border border-admin-border text-xs font-black transition-colors shrink-0 self-start sm:self-auto no-underline"
+                        >
+                            <Edit2 size={13} />
+                            Editar
+                        </Link>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                        <div className="bg-admin-elevated/60 rounded-xl p-3 border border-admin-border">
+                            <span className="block text-[10px] font-black uppercase tracking-wider text-admin-muted">
+                                Días operativos
+                            </span>
+                            <span className="block text-admin-fg font-bold mt-1">
+                                {formatWeekdaysSummary(config.own_events.availableWeekdays)}
+                            </span>
+                        </div>
+                        <div className="bg-admin-elevated/60 rounded-xl p-3 border border-admin-border">
+                            <span className="block text-[10px] font-black uppercase tracking-wider text-admin-muted">
+                                Anticipación mínima
+                            </span>
+                            <span className="block text-admin-fg font-bold mt-1">
+                                {formatRuleSummary(config.own_events, 'business')}
+                            </span>
+                        </div>
+                        <div className="bg-admin-elevated/60 rounded-xl p-3 border border-admin-border">
+                            <span className="block text-[10px] font-black uppercase tracking-wider text-admin-muted">
+                                Cobertura y bloqueos
+                            </span>
+                            <span className="block text-admin-fg font-bold mt-1">
+                                {eventRegions.length} región{eventRegions.length === 1 ? '' : 'es'} ·{' '}
+                                {config.own_events.blockedDates?.length || 0} bloqueo
+                                {(config.own_events.blockedDates?.length || 0) === 1 ? '' : 's'}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            </>
+            ) : (
+            <div className="space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-admin-border">
+                    <div className="space-y-1.5">
+                        <Link
+                            href="/admin/cobertura?tab=metodos"
+                            scroll={false}
+                            onClick={(e) => {
+                                if (!onSelectMethod || !isUnmodifiedLeftClick(e)) return;
+                                e.preventDefault();
+                                onSelectMethod(null);
+                            }}
+                            className="inline-flex items-center gap-1.5 text-xs font-bold text-admin-muted hover:text-admin-accent transition-colors no-underline"
+                        >
+                            <ArrowLeft size={14} />
+                            Volver a Métodos de Envío
+                        </Link>
+                        <h2 className="text-admin-fg text-xl font-black">{editingTitle}</h2>
+                    </div>
+                    <div className="flex items-center gap-2.5 self-start sm:self-auto">
+                        {hasSavedConfig && (
+                            <span className="text-xs font-bold text-emerald-700 admin-dark:text-emerald-300 bg-emerald-500/10 px-3 py-1.5 rounded-xl border border-emerald-500/20 flex items-center gap-1">
+                                <Check size={14} /> Guardado
+                            </span>
+                        )}
+                        <button
+                            type="button"
+                            onClick={() => void onSaveConfig()}
+                            disabled={isSavingConfig}
+                            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#E2A049] text-black text-xs font-black uppercase tracking-wider hover:bg-[#d4933d] active:scale-95 transition-all shadow-lg shadow-[#E2A049]/15 disabled:opacity-50 cursor-pointer"
+                        >
+                            {isSavingConfig ? <RefreshCw size={13} className="animate-spin" /> : <Check size={13} />}
+                            {isSavingConfig ? 'Guardando...' : 'Guardar Cambios'}
+                        </button>
+                    </div>
+                </div>
+
+                <div className="bg-admin-surface rounded-2xl border border-admin-border p-6 shadow-xl space-y-6">
+
             {/* ═══════════════════════════════════════════════════════════════════ */}
             {/* TARJETA 1: TRANSPORTE PROPIO (BARRILES DESECHABLES)               */}
             {/* ═══════════════════════════════════════════════════════════════════ */}
-            <div className="bg-admin-surface rounded-2xl border border-admin-border p-6 shadow-xl space-y-6">
+            {editingMethod === 'own_direct' && (
+            <div className="space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-admin-border">
                     <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-700 admin-dark:text-sky-300 flex items-center justify-center font-black">
@@ -751,11 +1178,13 @@ export default function ShippingMethodsCards({
                     </div>
                 </div>
             </div>
+            )}
 
             {/* ═══════════════════════════════════════════════════════════════════ */}
             {/* TARJETA 2: TRANSPORTE Y MONTAJE (EVENTOS)                         */}
             {/* ═══════════════════════════════════════════════════════════════════ */}
-            <div className="bg-admin-surface rounded-2xl border border-admin-border p-6 shadow-xl space-y-6">
+            {editingMethod === 'own_events' && (
+            <div className="space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-admin-border">
                     <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-700 admin-dark:text-amber-300 flex items-center justify-center font-black">
@@ -1019,11 +1448,13 @@ export default function ShippingMethodsCards({
                     </div>
                 </div>
             </div>
+            )}
 
             {/* ═══════════════════════════════════════════════════════════════════ */}
             {/* TARJETA 3: BLUE EXPRESS (COURIER NACIONAL)                        */}
             {/* ═══════════════════════════════════════════════════════════════════ */}
-            <div className="bg-admin-surface rounded-2xl border border-admin-border p-6 shadow-xl space-y-6">
+            {editingMethod === 'blue_express' && (
+            <div className="space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-admin-border">
                     <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-xl bg-violet-500/10 text-violet-700 admin-dark:text-violet-300 flex items-center justify-center font-black">
@@ -1158,6 +1589,52 @@ export default function ShippingMethodsCards({
                         )}
                     </div>
                 </div>
+
+                {onToggleRegionCarrier && (
+                    <div className="bg-admin-elevated/70 rounded-xl p-4 border border-admin-border space-y-2.5">
+                        <div>
+                            <span className="text-admin-fg text-xs font-black flex items-center gap-1.5">
+                                <Truck size={14} className="text-violet-700 admin-dark:text-violet-300" />
+                                Regiones que usan Blue Express (Barriles 5L)
+                            </span>
+                            <p className="text-admin-muted text-[11px] mt-0.5">
+                                Haz clic en una región para alternar entre <strong className="text-admin-fg">Blue Express</strong> y <strong className="text-admin-fg">Reparto propio</strong>. La zona (Misma zona / Centro / Extremo) y las excepciones por comuna en RM se ajustan en <em>Regiones y Comunas</em>.
+                            </p>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                            {[...regions]
+                                .sort((a, b) => a.display_order - b.display_order)
+                                .map((region) => {
+                                    const isBe = region.shipping_carrier === 'blue_express';
+                                    return (
+                                        <button
+                                            key={region.id}
+                                            type="button"
+                                            onClick={() =>
+                                                void onToggleRegionCarrier(
+                                                    region.id,
+                                                    isBe ? 'own' : 'blue_express'
+                                                )
+                                            }
+                                            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                                                isBe
+                                                    ? 'bg-violet-500/20 text-violet-700 admin-dark:text-violet-300 border-violet-500/40'
+                                                    : 'bg-admin-surface text-admin-muted border-admin-border hover:text-admin-fg'
+                                            }`}
+                                            title={
+                                                isBe
+                                                    ? `${region.name}: Blue Express (clic para cambiar a Reparto propio)`
+                                                    : `${region.name}: Reparto propio (clic para cambiar a Blue Express)`
+                                            }
+                                        >
+                                            {region.short_name}
+                                            {isBe ? ' · BE' : ''}
+                                        </button>
+                                    );
+                                })}
+                        </div>
+                    </div>
+                )}
 
                 {/* Tarifas Oficiales Blue Express (Domicilio) */}
                 <div className="bg-admin-elevated/70 rounded-xl p-5 border border-admin-border space-y-4">
@@ -1380,6 +1857,10 @@ export default function ShippingMethodsCards({
                     </div>
                 </div>
             </div>
+            )}
+                </div>
+            </div>
+            )}
         </div>
     );
 }

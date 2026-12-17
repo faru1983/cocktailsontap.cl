@@ -1,20 +1,19 @@
 'use client';
 
 import { useMemo, useState, Fragment } from 'react';
+import Link from 'next/link';
 import {
     updateQuickComunaField,
     updateQuickRegionField,
-    saveBlueExpressRates,
-    saveBlueExpressTransitDays,
     updateComunasCarrier,
-    saveShippingMethodsSettings,
-    bulkApplyRegionComunaRate,
 } from '@/app/actions/admin/coverageAdminActions';
 import ShippingMethodsCards from './ShippingMethodsCards';
 import {
-    parseShippingMethodsConfig,
-    type ShippingMethodsSettings,
-} from '@/lib/shippingMethods';
+    adminTabHref,
+    isUnmodifiedLeftClick,
+    parseAdminTab,
+} from '@/lib/adminTabUrl';
+import type { ShippingMethodsSettings } from '@/lib/shippingMethods';
 import {
     Beer,
     CalendarDays,
@@ -34,7 +33,6 @@ import {
     formatBlueExpressPacks,
     isBlueExpressZone,
     parseBlueExpressRates,
-    parseBlueExpressTransitDays,
     quoteBlueExpressHome,
     type BlueExpressHomeRates,
     type BlueExpressTransitTimes,
@@ -105,34 +103,45 @@ function effectiveCarrier(region: AdminRegionRow, comuna: AdminComunaRow): Shipp
     return comuna.shipping_carrier || region.shipping_carrier || 'own';
 }
 
-function comunaTransportValue(comuna: AdminComunaRow): string {
-    if (!comuna.shipping_carrier) return 'inherit';
-    if (comuna.shipping_carrier === 'own') return 'own';
-    return `be:${comuna.blue_express_zone || 'misma_zona'}`;
-}
-
-function parseTransportValue(raw: string): {
-    shipping_carrier: ShippingCarrier | null;
-    blue_express_zone: BlueExpressZone | null;
-} {
-    if (raw === 'inherit') return { shipping_carrier: null, blue_express_zone: null };
-    if (raw === 'own') return { shipping_carrier: 'own', blue_express_zone: null };
-    if (raw.startsWith('be:')) {
-        const zone = raw.slice(3);
-        return {
-            shipping_carrier: 'blue_express',
-            blue_express_zone: isBlueExpressZone(zone) ? zone : 'misma_zona',
-        };
-    }
-    return { shipping_carrier: null, blue_express_zone: null };
-}
-
 interface Props {
     regions: AdminRegionRow[];
     comunas: AdminComunaRow[];
     blueExpressRates?: BlueExpressHomeRates | string | null;
     blueExpressTransitDays?: BlueExpressTransitTimes | string | null;
     shippingMethodsConfig?: ShippingMethodsSettings | string | null;
+    initialTab?: string;
+    initialEditMethod?: string;
+}
+
+type CoverageTab = 'regiones' | 'metodos';
+type EditMethodSlug = 'reparto-propio' | 'blue-express' | 'eventos';
+const COVERAGE_TAB_IDS = ['regiones', 'metodos'] as const;
+const DEFAULT_COVERAGE_TAB: CoverageTab = 'regiones';
+const EDIT_METHOD_MAP: Record<EditMethodSlug, 'own_direct' | 'blue_express' | 'own_events'> = {
+    'reparto-propio': 'own_direct',
+    'blue-express': 'blue_express',
+    eventos: 'own_events',
+};
+
+function parseEditMethodSlug(value: string | undefined): EditMethodSlug | null {
+    if (value === 'reparto-propio' || value === 'blue-express' || value === 'eventos') {
+        return value;
+    }
+    return null;
+}
+
+function replaceCoverageUrl(tab: CoverageTab, editSlug: EditMethodSlug | null) {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (tab === DEFAULT_COVERAGE_TAB) {
+        url.searchParams.delete('tab');
+        url.searchParams.delete('editar');
+    } else {
+        url.searchParams.set('tab', tab);
+        if (editSlug) url.searchParams.set('editar', editSlug);
+        else url.searchParams.delete('editar');
+    }
+    window.history.replaceState({}, '', `${url.pathname}${url.search}`);
 }
 
 /**
@@ -213,55 +222,40 @@ export default function CoverageSettings({
     regions: initialRegions,
     comunas: initialComunas,
     blueExpressRates: initialBlueExpressRates,
-    blueExpressTransitDays: initialBlueExpressTransitDays,
-    shippingMethodsConfig: initialShippingMethodsConfig,
+    blueExpressTransitDays,
+    shippingMethodsConfig,
+    initialTab,
+    initialEditMethod,
 }: Props) {
+    const initialEditSlug = parseEditMethodSlug(initialEditMethod);
+    const [tab, setTabState] = useState<CoverageTab>(() =>
+        initialEditSlug ? 'metodos' : parseAdminTab(initialTab, COVERAGE_TAB_IDS, DEFAULT_COVERAGE_TAB)
+    );
+    const [editSlug, setEditSlugState] = useState<EditMethodSlug | null>(initialEditSlug);
+
+    const setTab = (next: CoverageTab) => {
+        setTabState(next);
+        setEditSlugState(null);
+        replaceCoverageUrl(next, null);
+    };
+
+    const setEditMethod = (next: EditMethodSlug | null) => {
+        setTabState('metodos');
+        setEditSlugState(next);
+        replaceCoverageUrl('metodos', next);
+    };
     const [regions, setRegions] = useState(initialRegions);
     const [comunas, setComunas] = useState(initialComunas);
-    const [activeSubTab, setActiveSubTab] = useState<'methods' | 'matrix'>('methods');
-    const [methodsConfig, setMethodsConfig] = useState<ShippingMethodsSettings>(() =>
-        parseShippingMethodsConfig(initialShippingMethodsConfig)
+    const beRates = useMemo(
+        () => parseBlueExpressRates(initialBlueExpressRates),
+        [initialBlueExpressRates]
     );
-    const [savingMethods, setSavingMethods] = useState(false);
-    const [hasSavedMethods, setHasSavedMethods] = useState(false);
-
-    const [beRates, setBeRates] = useState<BlueExpressHomeRates>(() =>
-        parseBlueExpressRates(initialBlueExpressRates)
-    );
-    const [savingRates, setSavingRates] = useState(false);
-
-    const [beTransitDays, setBeTransitDays] = useState<BlueExpressTransitTimes>(() =>
-        parseBlueExpressTransitDays(initialBlueExpressTransitDays)
-    );
-    const [savingTransitDays, setSavingTransitDays] = useState(false);
-    const [hasSavedTransitDays, setHasSavedTransitDays] = useState(false);
     const [selectedRegionId, setSelectedRegionId] = useState(
         () => initialRegions.find((r) => r.code === 'RM')?.id ?? initialRegions[0]?.id ?? ''
     );
     const [searchQuery, setSearchQuery] = useState('');
     const [highlightComunaId, setHighlightComunaId] = useState<string | null>(null);
     const [savingId, setSavingId] = useState<string | null>(null);
-
-    const handleSaveMethodsConfig = async () => {
-        setSavingMethods(true);
-        try {
-            await saveShippingMethodsSettings(methodsConfig);
-            setHasSavedMethods(true);
-            setTimeout(() => setHasSavedMethods(false), 3000);
-        } catch (err: any) {
-            alert('Error al guardar métodos de envío: ' + err.message);
-        } finally {
-            setSavingMethods(false);
-        }
-    };
-
-    const handleBulkApplyRate = async (regionId: string, target: 'direct' | 'event', rate: number) => {
-        await bulkApplyRegionComunaRate({ regionId, target, rate });
-        const updateField = target === 'direct' ? 'direct_sale_delivery_cost' : 'cost';
-        setComunas((prev) =>
-            prev.map((c) => (c.region_id === regionId ? { ...c, [updateField]: rate } : c))
-        );
-    };
 
     const sortedRegions = useMemo(
         () => [...regions].sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0)),
@@ -369,32 +363,6 @@ export default function CoverageSettings({
             alert('Error al guardar: ' + message);
         } finally {
             setSavingId(null);
-        }
-    };
-
-    const handleSaveBlueExpressRates = async () => {
-        setSavingRates(true);
-        try {
-            await saveBlueExpressRates(parseBlueExpressRates(beRates));
-        } catch (err: unknown) {
-            const message = err instanceof Error ? err.message : 'Error desconocido';
-            alert('Error al guardar configuración Blue Express: ' + message);
-        } finally {
-            setSavingRates(false);
-        }
-    };
-
-    const handleSaveBlueExpressTransitDays = async () => {
-        setSavingTransitDays(true);
-        try {
-            await saveBlueExpressTransitDays(beTransitDays);
-            setHasSavedTransitDays(true);
-            setTimeout(() => setHasSavedTransitDays(false), 2500);
-        } catch (err: unknown) {
-            const message = err instanceof Error ? err.message : 'Error desconocido';
-            alert('Error al guardar plazos de tránsito Blue Express: ' + message);
-        } finally {
-            setSavingTransitDays(false);
         }
     };
 
@@ -548,72 +516,60 @@ export default function CoverageSettings({
     );
 
     return (
-        <div className="flex flex-col gap-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-admin-border">
+        <div className="flex flex-col">
+            <div className="flex justify-between items-start sm:items-center mb-8 gap-4">
                 <div>
-                    <h2 className="text-admin-fg text-xl font-black flex items-center gap-2.5">
-                        <Truck size={22} className="text-admin-accent" />
-                        Cobertura y Despacho
-                    </h2>
-                    <p className="text-admin-fg-secondary text-xs mt-1">
-                        Gestiona las reglas operativas de tus métodos de envío y administra la cobertura por comuna.
-                    </p>
-                </div>
-                {/* Selector de Vistas / Sub-tabs */}
-                <div className="flex items-center gap-1.5 p-1 bg-admin-elevated/70 rounded-2xl border border-admin-border self-start sm:self-auto shadow-inner">
-                    <button
-                        type="button"
-                        onClick={() => setActiveSubTab('methods')}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
-                            activeSubTab === 'methods'
-                                ? 'bg-[#E2A049] text-black shadow-lg shadow-[#E2A049]/20'
-                                : 'text-admin-fg-secondary hover:text-admin-fg'
-                        }`}
-                    >
-                        <Truck size={14} />
-                        Métodos de Envío
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setActiveSubTab('matrix')}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
-                            activeSubTab === 'matrix'
-                                ? 'bg-[#E2A049] text-black shadow-lg shadow-[#E2A049]/20'
-                                : 'text-admin-fg-secondary hover:text-admin-fg'
-                        }`}
-                    >
-                        <MapPin size={14} />
-                        Matriz de Comunas
-                    </button>
+                    <h1 className="text-admin-fg text-2xl font-black mb-1">Cobertura</h1>
+                    <p className="text-admin-muted text-sm">Regiones, comunas y métodos de envío</p>
                 </div>
             </div>
 
-            {/* ─── VISTA 1: MÉTODOS DE ENVÍO ─── */}
-            {activeSubTab === 'methods' && (
+            {/* Tabs matching the admin standard */}
+            <div
+                role="tablist"
+                aria-label="Secciones de cobertura"
+                className="flex gap-1.5 border-b border-admin-border mb-8 pb-3 overflow-x-auto scrollbar-none"
+            >
+                {[
+                    { id: 'regiones' as const, label: 'Regiones y Comunas' },
+                    { id: 'metodos' as const, label: 'Métodos de Envío' },
+                ].map((t) => (
+                    <Link
+                        key={t.id}
+                        href={adminTabHref('/admin/cobertura', t.id, DEFAULT_COVERAGE_TAB)}
+                        scroll={false}
+                        role="tab"
+                        aria-selected={tab === t.id}
+                        aria-current={tab === t.id ? 'page' : undefined}
+                        onClick={(e) => {
+                            if (!isUnmodifiedLeftClick(e)) return;
+                            e.preventDefault();
+                            setTab(t.id);
+                        }}
+                        className={`px-4 py-2 rounded-lg text-sm font-bold transition-all whitespace-nowrap cursor-pointer no-underline ${
+                            tab === t.id
+                                ? 'bg-[#E2A049]/10 text-admin-accent'
+                                : 'text-admin-muted hover:text-admin-fg-secondary'
+                        }`}
+                    >
+                        {t.label}
+                    </Link>
+                ))}
+            </div>
+
+            {tab === 'metodos' && (
                 <ShippingMethodsCards
-                    config={methodsConfig}
-                    onChangeConfig={setMethodsConfig}
-                    onSaveConfig={handleSaveMethodsConfig}
-                    isSavingConfig={savingMethods}
-                    hasSavedConfig={hasSavedMethods}
+                    mode={editSlug ? EDIT_METHOD_MAP[editSlug] : 'summary'}
                     regions={regions}
-                    comunas={comunas}
-                    onBulkApplyRate={handleBulkApplyRate}
-                    beRates={beRates}
-                    onChangeBeRates={setBeRates}
-                    onSaveBeRates={handleSaveBlueExpressRates}
-                    isSavingBeRates={savingRates}
-                    beTransitDays={beTransitDays}
-                    onChangeBeTransitDays={setBeTransitDays}
-                    onSaveBeTransitDays={handleSaveBlueExpressTransitDays}
-                    isSavingBeTransitDays={savingTransitDays}
-                    hasSavedBeTransitDays={hasSavedTransitDays}
+                    initialConfig={shippingMethodsConfig}
+                    initialBeRates={initialBlueExpressRates}
+                    initialBeTransitDays={blueExpressTransitDays}
+                    onSelectMethod={setEditMethod}
                 />
             )}
 
-            {/* ─── VISTA 2: MATRIZ DE COMUNAS Y COBERTURA ─── */}
-            {activeSubTab === 'matrix' && (
-                <div className="space-y-6 animate-in fade-in duration-300">
+            {tab === 'regiones' && (
+            <div className="space-y-6 animate-in fade-in duration-300">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-admin-surface border border-admin-border">
                         <div>
                             <h3 className="text-admin-fg text-sm font-black flex items-center gap-2">
@@ -887,215 +843,236 @@ export default function CoverageSettings({
                                 </div>
                             </div>
 
-                            <div className="flex-1 overflow-auto">
-                                <table className="w-full border-collapse text-left min-w-[640px]">
-                                    <thead className="sticky top-0 bg-admin-surface z-10">
-                                        <tr className="bg-white/[0.02]">
-                                            <th className="px-6 py-3 text-admin-muted text-[10px] font-black uppercase tracking-widest border-b border-admin-border">
-                                                Comuna
-                                            </th>
-                                            <th className="px-4 py-3 text-admin-muted text-[10px] font-black uppercase tracking-widest border-b border-admin-border">
-                                                Transporte
-                                            </th>
-                                            <th className="px-4 py-3 text-admin-muted text-[10px] font-black uppercase tracking-widest border-b border-admin-border">
-                                                Desechable
-                                            </th>
-                                            <th className="px-4 py-3 text-admin-muted text-[10px] font-black uppercase tracking-widest border-b border-admin-border">
-                                                Evento
-                                            </th>
-                                            <th className="px-4 py-3 text-admin-muted text-[10px] font-black uppercase tracking-widest border-b border-admin-border">
-                                                Evento Gratis
-                                            </th>
-                                            <th className="px-4 py-3 text-admin-muted text-[10px] font-black uppercase tracking-widest border-b border-admin-border text-center">
-                                                Activa
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {groupedComunas.map((group) => (
-                                            <Fragment key={group.province}>
-                                                {groupedComunas.length > 1 && (
-                                                    <tr className="bg-white/[0.04]">
-                                                        <td
-                                                            colSpan={6}
-                                                            className="px-6 py-2 text-admin-fg-secondary text-[10px] font-black uppercase tracking-widest"
-                                                        >
-                                                            <div className="flex items-center justify-between gap-3">
-                                                                <span>Provincia {group.province}</span>
-                                                                {group.province !== 'Sin provincia' && (
-                                                                        <span className="flex gap-2 normal-case tracking-normal">
-                                                                            <button
-                                                                                type="button"
-                                                                                className="text-[10px] font-black uppercase text-violet-700 admin-dark:text-violet-300 hover:text-violet-200"
-                                                                                onClick={() =>
-                                                                                    void applyComunaCarrier(
-                                                                                        group.comunas.map((c) => c.id),
-                                                                                        'blue_express',
-                                                                                        'misma_zona'
-                                                                                    )
-                                                                                }
-                                                                            >
-                                                                                BE misma zona
-                                                                            </button>
-                                                                            <button
-                                                                                type="button"
-                                                                                className="text-[10px] font-black uppercase text-admin-muted hover:text-admin-fg-secondary"
-                                                                                onClick={() =>
-                                                                                    void applyComunaCarrier(
-                                                                                        group.comunas.map((c) => c.id),
-                                                                                        null,
-                                                                                        null
-                                                                                    )
-                                                                                }
-                                                                            >
-                                                                                Igual que la región
-                                                                            </button>
-                                                                        </span>
-                                                                    )}
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                )}
-                                                {group.comunas.map((comuna) => {
-                                            const highlighted = comuna.id === highlightComunaId;
-                                            const usesBlueExpress =
-                                                effectiveCarrier(selectedRegion, comuna) === 'blue_express';
-                                            return (
-                                                <tr
-                                                    key={comuna.id}
-                                                    className={`border-t border-white/[0.03] transition-colors ${
-                                                        highlighted
-                                                            ? 'bg-[#E2A049]/10'
-                                                            : 'hover:bg-white/[0.01]'
-                                                    } ${!comuna.is_active ? 'opacity-50' : ''}`}
-                                                >
-                                                    <td className="px-6 py-3 text-admin-fg font-bold text-sm">
-                                                        {comuna.name}
-                                                    </td>
-                                                    <td className="px-4 py-3">
-                                                        <select
-                                                            value={comunaTransportValue(comuna)}
-                                                            disabled={savingId?.startsWith('carrier-')}
-                                                            onChange={(e) => {
-                                                                const next = parseTransportValue(e.target.value);
-                                                                void applyComunaCarrier(
-                                                                    [comuna.id],
-                                                                    next.shipping_carrier,
-                                                                    next.blue_express_zone
-                                                                );
-                                                            }}
-                                                            className="w-full max-w-[11rem] bg-admin-elevated/70 border border-admin-border rounded-lg px-2 py-1.5 text-[11px] font-bold text-admin-fg outline-none"
-                                                        >
-                                                            <option value="inherit" className="bg-admin-surface">
-                                                                Como la región
-                                                            </option>
-                                                            <option value="own" className="bg-admin-surface">
-                                                                Traslado propio
-                                                            </option>
-                                                            {BLUE_EXPRESS_ZONE_OPTIONS.map((opt) => (
-                                                                <option
-                                                                    key={opt.value}
-                                                                    value={`be:${opt.value}`}
-                                                                    className="bg-admin-surface"
-                                                                >
-                                                                    BE {opt.label}
-                                                                </option>
-                                                            ))}
-                                                        </select>
-                                                    </td>
-                                                    <td className="px-4 py-3">
-                                                        {usesBlueExpress &&
-                                                        comuna.direct_sale_delivery_cost == null ? (
-                                                            <span
-                                                                className="text-admin-fg-secondary text-xs font-bold"
-                                                                title="Tarifa Blue Express según cantidad de barriles"
-                                                            >
-                                                                Según barriles
-                                                            </span>
-                                                        ) : (
-                                                            <ComunaRateCell
-                                                                comunaId={comuna.id}
-                                                                field="direct_sale_delivery_cost"
-                                                                value={comuna.direct_sale_delivery_cost}
-                                                                inherited={
-                                                                    usesBlueExpress
-                                                                        ? null
-                                                                        : selectedRegion.direct_sale_delivery_cost
-                                                                }
-                                                                prefix="$"
-                                                                colorClass="text-sky-700 admin-dark:text-sky-300"
-                                                                saving={
-                                                                    savingId ===
-                                                                    `${comuna.id}-direct_sale_delivery_cost`
-                                                                }
-                                                                onCommit={(v) =>
-                                                                    handleComunaRateCommit(
-                                                                        comuna,
-                                                                        'direct_sale_delivery_cost',
-                                                                        v
-                                                                    )
-                                                                }
-                                                            />
-                                                        )}
-                                                    </td>
-                                                    <td className="px-4 py-3">
-                                                        <ComunaRateCell
-                                                            comunaId={comuna.id}
-                                                            field="cost"
-                                                            value={comuna.cost}
-                                                            inherited={selectedRegion.cost}
-                                                            prefix="$"
-                                                            colorClass="text-admin-accent"
-                                                            saving={savingId === `${comuna.id}-cost`}
-                                                            onCommit={(v) =>
-                                                                handleComunaRateCommit(comuna, 'cost', v)
-                                                            }
-                                                        />
-                                                    </td>
-                                                    <td className="px-4 py-3">
-                                                        <ComunaRateCell
-                                                            comunaId={comuna.id}
-                                                            field="free_from"
-                                                            value={comuna.free_from}
-                                                            inherited={selectedRegion.free_from}
-                                                            suffix="L"
-                                                            colorClass="text-emerald-700 admin-dark:text-emerald-300"
-                                                            saving={savingId === `${comuna.id}-free_from`}
-                                                            onCommit={(v) =>
-                                                                handleComunaRateCommit(comuna, 'free_from', v)
-                                                            }
-                                                        />
-                                                    </td>
-                                                    <td className="px-4 py-3 text-center">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleComunaToggle(comuna)}
-                                                            disabled={savingId === `${comuna.id}-is_active`}
-                                                            className="inline-flex items-center justify-center p-1 rounded-lg hover:bg-admin-elevated transition-colors disabled:opacity-50"
-                                                            title={comuna.is_active ? 'Desactivar comuna' : 'Activar comuna'}
-                                                        >
-                                                            {savingId === `${comuna.id}-is_active` ? (
-                                                                <RefreshCw size={18} className="animate-spin text-admin-accent" />
-                                                            ) : comuna.is_active ? (
-                                                                <ToggleRight size={20} className="text-emerald-700 admin-dark:text-emerald-300" />
-                                                            ) : (
-                                                                <ToggleLeft size={20} className="text-admin-muted" />
-                                                            )}
-                                                        </button>
-                                                    </td>
+                            {(() => {
+                                const showComunaTransport =
+                                    selectedRegion.code === 'RM' ||
+                                    regionComunas.some((c) => c.shipping_carrier != null);
+                                const regionDefaultZone: BlueExpressZone =
+                                    selectedRegion.blue_express_zone ||
+                                    (selectedRegion.code === 'RM' ? 'misma_zona' : 'centro');
+
+                                return (
+                                    <div className="flex-1 overflow-auto">
+                                        <table className="w-full border-collapse text-left min-w-[600px]">
+                                            <thead className="sticky top-0 bg-admin-surface z-10">
+                                                <tr className="bg-white/[0.02]">
+                                                    <th className="px-6 py-3 text-admin-muted text-[10px] font-black uppercase tracking-widest border-b border-admin-border">
+                                                        Comuna
+                                                    </th>
+                                                    {showComunaTransport && (
+                                                        <th className="px-4 py-3 text-admin-muted text-[10px] font-black uppercase tracking-widest border-b border-admin-border">
+                                                            Envío 5L
+                                                        </th>
+                                                    )}
+                                                    <th className="px-4 py-3 text-admin-muted text-[10px] font-black uppercase tracking-widest border-b border-admin-border">
+                                                        Desechable
+                                                    </th>
+                                                    <th className="px-4 py-3 text-admin-muted text-[10px] font-black uppercase tracking-widest border-b border-admin-border">
+                                                        Evento
+                                                    </th>
+                                                    <th className="px-4 py-3 text-admin-muted text-[10px] font-black uppercase tracking-widest border-b border-admin-border">
+                                                        Evento Gratis
+                                                    </th>
+                                                    <th className="px-4 py-3 text-admin-muted text-[10px] font-black uppercase tracking-widest border-b border-admin-border text-center">
+                                                        Activa
+                                                    </th>
                                                 </tr>
-                                            );
-                                                })}
-                                            </Fragment>
-                                        ))}
-                                    </tbody>
-                                </table>
-                                {regionComunas.length === 0 && (
-                                    <p className="text-admin-muted text-sm text-center py-12">
-                                        No hay comunas en esta región
-                                    </p>
-                                )}
-                            </div>
+                                            </thead>
+                                            <tbody>
+                                                {groupedComunas.map((group) => (
+                                                    <Fragment key={group.province}>
+                                                        {groupedComunas.length > 1 && (
+                                                            <tr className="bg-white/[0.04]">
+                                                                <td
+                                                                    colSpan={showComunaTransport ? 6 : 5}
+                                                                    className="px-6 py-2 text-admin-fg-secondary text-[10px] font-black uppercase tracking-widest"
+                                                                >
+                                                                    <div className="flex items-center justify-between gap-3">
+                                                                        <span>Provincia {group.province}</span>
+                                                                        {showComunaTransport && group.province !== 'Sin provincia' && (
+                                                                            <span className="flex gap-3 normal-case tracking-normal">
+                                                                                <button
+                                                                                    type="button"
+                                                                                    className="text-[10px] font-black uppercase text-violet-700 admin-dark:text-violet-300 hover:underline cursor-pointer"
+                                                                                    onClick={() =>
+                                                                                        void applyComunaCarrier(
+                                                                                            group.comunas.map((c) => c.id),
+                                                                                            'blue_express',
+                                                                                            regionDefaultZone
+                                                                                        )
+                                                                                    }
+                                                                                >
+                                                                                    Toda la provincia → Blue Express
+                                                                                </button>
+                                                                                <button
+                                                                                    type="button"
+                                                                                    className="text-[10px] font-black uppercase text-admin-muted hover:text-admin-fg cursor-pointer"
+                                                                                    onClick={() =>
+                                                                                        void applyComunaCarrier(
+                                                                                            group.comunas.map((c) => c.id),
+                                                                                            selectedRegion.shipping_carrier === 'blue_express'
+                                                                                                ? 'own'
+                                                                                                : null,
+                                                                                            null
+                                                                                        )
+                                                                                    }
+                                                                                >
+                                                                                    Toda la provincia → Propio
+                                                                                </button>
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+                                                                </td>
+                                                            </tr>
+                                                        )}
+                                                        {group.comunas.map((comuna) => {
+                                                            const highlighted = comuna.id === highlightComunaId;
+                                                            const usesBlueExpress =
+                                                                effectiveCarrier(selectedRegion, comuna) === 'blue_express';
+                                                            return (
+                                                                <tr
+                                                                    key={comuna.id}
+                                                                    className={`border-t border-white/[0.03] transition-colors ${
+                                                                        highlighted
+                                                                            ? 'bg-[#E2A049]/10'
+                                                                            : 'hover:bg-white/[0.01]'
+                                                                    } ${!comuna.is_active ? 'opacity-50' : ''}`}
+                                                                >
+                                                                    <td className="px-6 py-3 text-admin-fg font-bold text-sm">
+                                                                        {comuna.name}
+                                                                    </td>
+                                                                    {showComunaTransport && (
+                                                                        <td className="px-4 py-3">
+                                                                            <button
+                                                                                type="button"
+                                                                                disabled={savingId?.startsWith('carrier-')}
+                                                                                onClick={() => {
+                                                                                    if (usesBlueExpress) {
+                                                                                        void applyComunaCarrier(
+                                                                                            [comuna.id],
+                                                                                            selectedRegion.shipping_carrier === 'blue_express'
+                                                                                                ? 'own'
+                                                                                                : null,
+                                                                                            null
+                                                                                        );
+                                                                                    } else {
+                                                                                        void applyComunaCarrier(
+                                                                                            [comuna.id],
+                                                                                            'blue_express',
+                                                                                            regionDefaultZone
+                                                                                        );
+                                                                                    }
+                                                                                }}
+                                                                                title={
+                                                                                    usesBlueExpress
+                                                                                        ? 'Envío por Blue Express (clic para cambiar a Reparto propio)'
+                                                                                        : 'Envío por Reparto propio (clic para cambiar a Blue Express)'
+                                                                                }
+                                                                                className={`px-2.5 py-1 rounded-lg text-[11px] font-black border transition-colors cursor-pointer disabled:opacity-50 ${
+                                                                                    usesBlueExpress
+                                                                                        ? 'bg-violet-500/15 text-violet-700 admin-dark:text-violet-300 border-violet-500/30 hover:bg-violet-500/25'
+                                                                                        : 'bg-admin-elevated text-admin-fg-secondary border-admin-border hover:border-admin-fg-secondary'
+                                                                                }`}
+                                                                            >
+                                                                                {usesBlueExpress ? 'Blue Express' : 'Propio'}
+                                                                            </button>
+                                                                        </td>
+                                                                    )}
+                                                                    <td className="px-4 py-3">
+                                                                        {usesBlueExpress &&
+                                                                        comuna.direct_sale_delivery_cost == null ? (
+                                                                            <span
+                                                                                className="text-admin-fg-secondary text-xs font-bold"
+                                                                                title="Tarifa Blue Express según cantidad de barriles"
+                                                                            >
+                                                                                Según barriles
+                                                                            </span>
+                                                                        ) : (
+                                                                            <ComunaRateCell
+                                                                                comunaId={comuna.id}
+                                                                                field="direct_sale_delivery_cost"
+                                                                                value={comuna.direct_sale_delivery_cost}
+                                                                                inherited={
+                                                                                    usesBlueExpress
+                                                                                        ? null
+                                                                                        : selectedRegion.direct_sale_delivery_cost
+                                                                                }
+                                                                                prefix="$"
+                                                                                colorClass="text-sky-700 admin-dark:text-sky-300"
+                                                                                saving={
+                                                                                    savingId ===
+                                                                                    `${comuna.id}-direct_sale_delivery_cost`
+                                                                                }
+                                                                                onCommit={(v) =>
+                                                                                    handleComunaRateCommit(
+                                                                                        comuna,
+                                                                                        'direct_sale_delivery_cost',
+                                                                                        v
+                                                                                    )
+                                                                                }
+                                                                            />
+                                                                        )}
+                                                                    </td>
+                                                                    <td className="px-4 py-3">
+                                                                        <ComunaRateCell
+                                                                            comunaId={comuna.id}
+                                                                            field="cost"
+                                                                            value={comuna.cost}
+                                                                            inherited={selectedRegion.cost}
+                                                                            prefix="$"
+                                                                            colorClass="text-admin-accent"
+                                                                            saving={savingId === `${comuna.id}-cost`}
+                                                                            onCommit={(v) =>
+                                                                                handleComunaRateCommit(comuna, 'cost', v)
+                                                                            }
+                                                                        />
+                                                                    </td>
+                                                                    <td className="px-4 py-3">
+                                                                        <ComunaRateCell
+                                                                            comunaId={comuna.id}
+                                                                            field="free_from"
+                                                                            value={comuna.free_from}
+                                                                            inherited={selectedRegion.free_from}
+                                                                            suffix="L"
+                                                                            colorClass="text-emerald-700 admin-dark:text-emerald-300"
+                                                                            saving={savingId === `${comuna.id}-free_from`}
+                                                                            onCommit={(v) =>
+                                                                                handleComunaRateCommit(comuna, 'free_from', v)
+                                                                            }
+                                                                        />
+                                                                    </td>
+                                                                    <td className="px-4 py-3 text-center">
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => handleComunaToggle(comuna)}
+                                                                            disabled={savingId === `${comuna.id}-is_active`}
+                                                                            className="inline-flex items-center justify-center p-1 rounded-lg hover:bg-admin-elevated transition-colors disabled:opacity-50"
+                                                                            title={comuna.is_active ? 'Desactivar comuna' : 'Activar comuna'}
+                                                                        >
+                                                                            {savingId === `${comuna.id}-is_active` ? (
+                                                                                <RefreshCw size={18} className="animate-spin text-admin-accent" />
+                                                                            ) : comuna.is_active ? (
+                                                                                <ToggleRight size={20} className="text-emerald-700 admin-dark:text-emerald-300" />
+                                                                            ) : (
+                                                                                <ToggleLeft size={20} className="text-admin-muted" />
+                                                                            )}
+                                                                        </button>
+                                                                    </td>
+                                                                </tr>
+                                                            );
+                                                        })}
+                                                    </Fragment>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                        {regionComunas.length === 0 && (
+                                            <p className="text-admin-muted text-sm text-center py-12">
+                                                No hay comunas en esta región
+                                            </p>
+                                        )}
+                                    </div>
+                                );
+                            })()}
                         </div>
                     )}
                 </div>
